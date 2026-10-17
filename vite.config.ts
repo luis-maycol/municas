@@ -64,7 +64,10 @@ export default defineConfig({
         singleAttributePerLine: false,
         htmlWhitespaceSensitivity: 'css',
         ignorePatterns: [
+            '.ai/**',
+            '.claude/**',
             '.github/**',
+            '.specify/**',
             'composer.json',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
