@@ -32,7 +32,7 @@ Patrón de siete piezas de la Guía Base del Stack: Migration → Model (`#[Fill
 
 ## Calidad (antes de dar una tarea por terminada)
 - `composer check`: `pint --test`, `phpstan analyse` (Larastan nivel 7, sin baseline) y `php artisan test` (Pest v4 sobre MySQL `municas_test`, nunca SQLite)
-- `npm run check`: ESLint, Prettier y `tsc --noEmit`
+- `npm run check`: lint y formato del frontend con Vite+ (Oxlint y Oxfmt, no ESLint ni Prettier) más `tsc --noEmit`
 - Las pruebas del cierre fijan la hora relativa a la BD (`SELECT CURRENT_TIMESTAMP(6)`): `travelTo()` no cambia el reloj de MySQL.
 - Un commit por tarea de `tasks.md`, mensaje en español con el ID de la tarea (ej. `T012: política de convocatorias`).
 
