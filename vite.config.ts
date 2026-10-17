@@ -32,9 +32,11 @@ export default defineConfig({
         watch: {
             ignored: [
                 '**/.agents/**',
+                '**/.ai/**',
                 '**/.claude/**',
                 '**/.cursor/**',
                 '**/.junie/**',
+                '**/.specify/**',
                 '**/vendor/**',
             ],
         },
