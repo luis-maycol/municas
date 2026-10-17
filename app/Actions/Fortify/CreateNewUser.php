@@ -15,6 +15,9 @@ class CreateNewUser implements CreatesNewUsers
     /**
      * Validate and create a newly registered user.
      *
+     * El registro público solo crea cuentas de postulante (ciudadanos): no recibe
+     * ni asigna roles. El personal municipal y el Súper Admin se crean por invitación.
+     *
      * @param  array<string, string>  $input
      */
     public function create(array $input): User
