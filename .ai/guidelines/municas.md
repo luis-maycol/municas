@@ -21,6 +21,7 @@ MuniCAS es un SaaS multitenant para que las municipalidades del Perú gestionen 
 7. **Fechas:** se guardan en UTC; se muestran en `America/Lima`.
 8. **Rutas:** en React solo funciones de Wayfinder (`@/actions/...`, `@/routes/...`). Cero URLs escritas a mano.
 9. **Firma:** el acuse se emite a través de la interfaz `FirmadorDocumental`; el adaptador por defecto es `SelloIntegridadFirmador` (SHA-256 + QR). No integrar Firma Perú real.
+10. **Tablas:** con el pluralizador en español, todo modelo declara su tabla con `#[Table('nombre')]` y su migración usa el mismo nombre.
 
 ## Registro de usuarios
 - El registro público de Fortify queda ACTIVO, pero solo crea cuentas de **postulante** (ciudadanos).
