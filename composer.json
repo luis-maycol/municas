@@ -67,6 +67,12 @@
             "npm run types:check",
             "@test"
         ],
+        "check": [
+            "@php artisan config:clear --ansi",
+            "pint --parallel --test",
+            "phpstan analyse --memory-limit=1G",
+            "@php artisan test"
+        ],
         "types:check": [
             "phpstan analyse"
         ],
