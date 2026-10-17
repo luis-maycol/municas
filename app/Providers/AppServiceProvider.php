@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Passkey;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
@@ -10,6 +11,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Pluralizer;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Passkeys\Passkeys;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -37,6 +39,8 @@ class AppServiceProvider extends ServiceProvider
         Schema::defaultStringLength(191);
 
         Pluralizer::useLanguage('spanish');
+
+        Passkeys::usePasskeyModel(Passkey::class);
 
         Model::shouldBeStrict(! app()->isProduction());
 
