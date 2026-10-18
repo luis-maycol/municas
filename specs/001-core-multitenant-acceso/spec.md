@@ -44,7 +44,7 @@
 - Q: ¿Cómo se tramita la corrección de identidad? → A: Con motivo y dato correcto, sin adjuntos; el Súper Admin la revisa en 5 días hábiles, valida con el postulante por correo, y el resultado se audita y notifica (FR-010a).
 - Q: ¿Qué topes y datos obligatorios tienen formación y experiencia? → A: Máximo 20 formaciones y 30 experiencias; campos obligatorios definidos en FR-013.
 
-## User Scenarios & Testing *(mandatory)*
+## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - El Súper Admin da de alta una municipalidad con su primer administrador (Priority: P1)
 
@@ -195,7 +195,7 @@ Cubren los requisitos que no tenían escenario propio en las historias anteriore
 - El Súper Admin intenta corregir el identificador corto de una municipalidad que ya tiene convocatorias publicadas: se rechaza (FR-002c).
 - El identificador corto tiene mayúsculas o coincide con una palabra reservada (admin, api, login, convocatorias): se rechaza indicando el motivo.
 
-## Requirements *(mandatory)*
+## Requirements _(mandatory)_
 
 ### Functional Requirements
 
@@ -240,7 +240,7 @@ Cubren los requisitos que no tenían escenario propio en las historias anteriore
 - **FR-018**: El sistema MUST registrar quién y cuándo realizó las altas, suspensiones, bajas, invitaciones y desactivaciones. Cada registro de auditoría MUST contener quién, qué acción, sobre qué, cuándo (UTC) y la municipalidad (vacía en acciones de plataforma), sin tokens ni contraseñas. RRHH MUST poder consultar la auditoría de su municipalidad y el Súper Admin la de acciones de plataforma; nadie puede editar ni borrar registros. El plazo de conservación se valida con asesoría legal (ver Assumptions).
 - **FR-019**: El ciudadano MUST poder solicitar la rectificación o la eliminación de sus datos (derechos ARCO, Ley N.° 29733). La rectificación de identidad sigue FR-010a; la eliminación MUST atenderse como solicitud revisada y auditada. La eliminación MUST NOT borrar datos de procesos ya enviados, que se conservan por transparencia del concurso. Los plazos de atención y de conservación no se fijan aquí (ver Assumptions).
 
-### Key Entities *(include if feature involves data)*
+### Key Entities _(include if feature involves data)_
 
 - **Municipalidad**: el tenant. Razón social, RUC, ubigeo, tipo (provincial/distrital), logo, identificador corto, estado (activa, suspendida, de baja) y plan asignado.
 - **Plan**: límites de convocatorias activas, usuarios y almacenamiento aplicables a una municipalidad.
@@ -251,7 +251,7 @@ Cubren los requisitos que no tenían escenario propio en las historias anteriore
 - **Solicitud de eliminación de cuenta**: pedido del ciudadano para eliminar sus datos (FR-019), con estado (pendiente, aprobada, rechazada), revisor y observación; queda auditada.
 - **Formación y experiencia del postulante**: antecedentes académicos y laborales guardados en el perfil del postulante para reutilizarse.
 
-## Success Criteria *(mandatory)*
+## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 

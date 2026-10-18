@@ -11,30 +11,31 @@ No quedaron marcas `NEEDS CLARIFICATION`; este documento fija las decisiones té
 
 ## R-02 Resolución de la municipalidad en un único punto (FR-002, FR-002b)
 
-- **Decisión**: ruta `/{municipalidad:slug}/...` para pantallas del tenant; middleware `ResolverMunicipalidad` carga la municipalidad y la registra en el singleton `MunicipalidadActual` (único lugar que sabe *cómo* se obtiene el tenant). Añadir subdominios más adelante solo cambia ese middleware.
+- **Decisión**: ruta `/{municipalidad:slug}/...` para pantallas del tenant; middleware `ResolverMunicipalidad` carga la municipalidad y la registra en el singleton `MunicipalidadActual` (único lugar que sabe _cómo_ se obtiene el tenant). Añadir subdominios más adelante solo cambia ese middleware.
 - **Slug**: `[a-z0-9-]{3,40}`, único, validado con la regla `SlugMunicipalidad` contra `config('municas.slugs_reservados')`. La lista incluye `admin`, `api`, `login`, `convocatorias` y, para evitar colisión con rutas de primer nivel existentes, `register`, `logout`, `dashboard`, `settings`, `forgot-password`, `reset-password`, `email`, `two-factor-challenge`, `user`, `invitaciones`, `postulante`, `rrhh`, `up`, `storage`, `build`. Una prueba arquitectónica compara la lista con `Route::getRoutes()` para que no se desfase.
 - **Identificador inmutable (FR-002c)**: el slug no se acepta en el `PATCH` de edición salvo por la acción `CorregirIdentificadorCorto` del Súper Admin, que consulta el puerto `ConvocatoriasPublicadasDeLaMunicipalidad` (adaptador por defecto `SinConvocatoriasPublicadas`, devuelve `false`; lo reemplaza la feature de convocatorias) y rechaza si hay publicadas. La corrección se audita (`municipalidad.slug_corregido`). Al no haber convocatorias publicadas, no hay direcciones públicas que se rompan.
-- **Aislamiento**: si el usuario autenticado es de personal y su `tenant_id` ≠ municipalidad de la ruta ⇒ `abort(404)`. El *route model binding* de recursos hijos se acota al tenant (el Global Scope hace que lo ajeno “no exista”), de modo que ID ajeno y ID inexistente devuelven la misma respuesta (SC-002).
+- **Aislamiento**: si el usuario autenticado es de personal y su `tenant_id` ≠ municipalidad de la ruta ⇒ `abort(404)`. El _route model binding_ de recursos hijos se acota al tenant (el Global Scope hace que lo ajeno “no exista”), de modo que ID ajeno y ID inexistente devuelven la misma respuesta (SC-002).
 - **Alternativas**: subdominio desde ya (requiere DNS comodín; la spec pide ruta); tenant tomado de la sesión (el usuario podría manipularlo; rechazada, FR edge case “cambiar identificador en una petición”: el `tenant_id` nunca se acepta del request, `#[Fillable]` no lo incluye).
 
 ## R-03 `BelongsToTenant` que falla cerrado (Principio I)
 
-- **Decisión**: trait con `TenantScope` y *creating hook*. El scope se resuelve en este orden:
-  1. Hay municipalidad actual en `MunicipalidadActual` ⇒ añade `WHERE tenant_id = :id`.
-  2. No hay, pero el código declaró un contexto global con `MunicipalidadActual::sinAislamiento(Closure $callback)` ⇒ no filtra, solo dentro del *closure* (el contexto se restaura en `finally`, también ante excepciones).
-  3. Ninguna de las dos ⇒ lanza `ContextoDeTenantNoDefinidoException` y la consulta no se ejecuta. **Nunca** devuelve filas de todas las municipalidades por omisión.
-- **Creación**: el *creating hook* asigna `tenant_id` desde la municipalidad actual. Con contexto global exige `tenant_id` explícito en la acción (p. ej. `RegistrarMunicipalidad` al crear la invitación del primer RRHH), salvo en `Auditoria`, donde `null` es válido para acciones de plataforma. Sin contexto y sin declaración ⇒ la misma excepción (evita filas huérfanas). Un `User` con rol `postulante` o `super_admin` se crea con `tenant_id` nulo (lo exige el `CHECK`) y el hook lo permite solo para esos roles. Aplica a `User`, `Invitacion` y `Auditoria`.
-- **Quién puede llamar `sinAislamiento()`** (lista cerrada): 
-  - `Auth\ProveedorDeUsuarios`: recupera al usuario por credenciales, por id de sesión, por *remember token* y para restablecer contraseña; sin esto el login lanzaría la excepción antes de conocer al tenant.
-  - `Http\Middleware\ContextoGlobalDeSuperAdmin`: envuelve el grupo `/admin` tras comprobar `rol:super_admin`.
-  - `Console\Commands\*`: p. ej. `municas:crear-super-admin`.
-  - `Actions\Invitaciones\AceptarInvitacion` y el controlador que muestra la invitación: la buscan por `token_hash` antes de conocer la municipalidad; al encontrarla fijan el tenant y salen del contexto global.
-  - `Services\MunicipalidadActual`: solo la definición del método.
-  
-  Cualquier otra clase que lo necesite exige actualizar la lista en la prueba de arquitectura y justificarlo en `plan.md`.
+- **Decisión**: trait con `TenantScope` y _creating hook_. El scope se resuelve en este orden:
+    1. Hay municipalidad actual en `MunicipalidadActual` ⇒ añade `WHERE tenant_id = :id`.
+    2. No hay, pero el código declaró un contexto global con `MunicipalidadActual::sinAislamiento(Closure $callback)` ⇒ no filtra, solo dentro del _closure_ (el contexto se restaura en `finally`, también ante excepciones).
+    3. Ninguna de las dos ⇒ lanza `ContextoDeTenantNoDefinidoException` y la consulta no se ejecuta. **Nunca** devuelve filas de todas las municipalidades por omisión.
+- **Creación**: el _creating hook_ asigna `tenant_id` desde la municipalidad actual. Con contexto global exige `tenant_id` explícito en la acción (p. ej. `RegistrarMunicipalidad` al crear la invitación del primer RRHH), salvo en `Auditoria`, donde `null` es válido para acciones de plataforma. Sin contexto y sin declaración ⇒ la misma excepción (evita filas huérfanas). Un `User` con rol `postulante` o `super_admin` se crea con `tenant_id` nulo (lo exige el `CHECK`) y el hook lo permite solo para esos roles. Aplica a `User`, `Invitacion` y `Auditoria`.
+- **Quién puede llamar `sinAislamiento()`** (lista cerrada):
+    - `Auth\ProveedorDeUsuarios`: recupera al usuario por credenciales, por id de sesión, por _remember token_ y para restablecer contraseña; sin esto el login lanzaría la excepción antes de conocer al tenant.
+    - `Http\Middleware\ContextoGlobalDeSuperAdmin`: envuelve el grupo `/admin` tras comprobar `rol:super_admin`.
+    - `Console\Commands\*`: p. ej. `municas:crear-super-admin`.
+    - `Actions\Invitaciones\AceptarInvitacion` y el controlador que muestra la invitación: la buscan por `token_hash` antes de conocer la municipalidad; al encontrarla fijan el tenant y salen del contexto global.
+    - `Services\MunicipalidadActual`: solo la definición del método.
+
+    Cualquier otra clase que lo necesite exige actualizar la lista en la prueba de arquitectura y justificarlo en `plan.md`.
+
 - **Colas**: jobs y notificaciones llevan `tenantId` explícito y lo establecen al inicio con `MunicipalidadActual::establecer()`; un job sin él falla en vez de leer todos los tenants.
 - **Escapes nativos de Eloquent**: `withoutGlobalScopes()` y `withoutGlobalScope(TenantScope::class)` quedan prohibidos en `app/` fuera de `Concerns/BelongsToTenant`; el único camino sin filtro es `sinAislamiento()`, que es fácil de buscar y está vigilado.
-- **Pruebas**: consulta sin contexto lanza la excepción; `sinAislamiento()` solo vale dentro del *closure*; prueba de arquitectura de llamadores permitidos (detalle en data-model.md §Aislamiento).
+- **Pruebas**: consulta sin contexto lanza la excepción; `sinAislamiento()` solo vale dentro del _closure_; prueba de arquitectura de llamadores permitidos (detalle en data-model.md §Aislamiento).
 - **Súper Admin y expedientes**: aun con contexto global, ningún controlador `Admin\*` consulta expedientes (no existen aún; SC-006 se cumple porque ninguna pantalla los expone).
 - **Alternativas rechazadas**: scope que no filtra cuando no hay contexto (versión anterior de este documento: un middleware omitido o un job sin tenant filtraría en silencio datos de todas las municipalidades); filtrar a mano en cada consulta (error humano).
 
@@ -73,9 +74,9 @@ No quedaron marcas `NEEDS CLARIFICATION`; este documento fija las decisiones té
 ## R-09 Reglas que dependen de postulaciones aún inexistentes
 
 - **FR-002c / FR-010c / FR-010d / FR-012**: se definen puertos para no bloquear esta feature (Principio V):
-  - `PostulacionesAbiertasDelPostulante::existe(Postulante): bool`; la implementación por defecto (`SinPostulaciones`) devuelve `false`, y la feature de postulaciones la reemplaza. `ResolverCorreccionIdentidad` la consulta.
-  - `ConvocatoriasPublicadasDeLaMunicipalidad::existe(Municipalidad): bool`, con adaptador por defecto `SinConvocatoriasPublicadas` (`false`) hasta que exista la feature de convocatorias (FR-002c).
-  - La gate `postular` (en `PostulantePolicy`) devuelve falso con motivo si `email_verified_at` es nulo (FR-012); la feature de postulaciones la usará. FR-010d (copia de identidad al enviar) queda explícitamente fuera de las tareas de esta feature.
+    - `PostulacionesAbiertasDelPostulante::existe(Postulante): bool`; la implementación por defecto (`SinPostulaciones`) devuelve `false`, y la feature de postulaciones la reemplaza. `ResolverCorreccionIdentidad` la consulta.
+    - `ConvocatoriasPublicadasDeLaMunicipalidad::existe(Municipalidad): bool`, con adaptador por defecto `SinConvocatoriasPublicadas` (`false`) hasta que exista la feature de convocatorias (FR-002c).
+    - La gate `postular` (en `PostulantePolicy`) devuelve falso con motivo si `email_verified_at` es nulo (FR-012); la feature de postulaciones la usará. FR-010d (copia de identidad al enviar) queda explícitamente fuera de las tareas de esta feature.
 
 ## R-10 Registro ciudadano y datos de identidad (FR-010, FR-010a-c)
 
@@ -91,7 +92,7 @@ No quedaron marcas `NEEDS CLARIFICATION`; este documento fija las decisiones té
 
 ## R-12 Último administrador (FR-009)
 
-- **Decisión**: `DesactivarUsuario` y `AsignarRol` abren transacción, bloquean con `lockForUpdate()` las filas de RRHH activos *del tenant* (no la convocatoria; Regla 2 no aplica) y rechazan si el resultado dejaría 0 administradores.
+- **Decisión**: `DesactivarUsuario` y `AsignarRol` abren transacción, bloquean con `lockForUpdate()` las filas de RRHH activos _del tenant_ (no la convocatoria; Regla 2 no aplica) y rechazan si el resultado dejaría 0 administradores.
 
 ## R-13 Súper Admin inicial
 
@@ -104,8 +105,8 @@ No quedaron marcas `NEEDS CLARIFICATION`; este documento fija las decisiones té
 ## R-15 Limitación de intentos de acceso (FR-014c)
 
 - **Decisión**: dos limitadores con `RateLimiter::for` (Laravel/Fortify, almacén de caché; sin dependencias nuevas), registrados en `FortifyServiceProvider` y asignados en `config/fortify.php` (`limiters.login` y `limiters.two-factor`):
-  1. **Tasa**: 5 intentos por minuto con clave `correo|IP` (en el desafío de 2FA el correo es el del usuario en proceso de login).
-  2. **Bloqueo**: un contador de fallos consecutivos con la misma clave; al llegar a 10 fallos se bloquea esa clave 15 minutos. Un acceso exitoso reinicia el contador. El mensaje informa el tiempo restante.
+    1. **Tasa**: 5 intentos por minuto con clave `correo|IP` (en el desafío de 2FA el correo es el del usuario en proceso de login).
+    2. **Bloqueo**: un contador de fallos consecutivos con la misma clave; al llegar a 10 fallos se bloquea esa clave 15 minutos. Un acceso exitoso reinicia el contador. El mensaje informa el tiempo restante.
 - **Pruebas**: el intento 6 del minuto devuelve 429; 10 fallos consecutivos bloquean 15 minutos aunque pase el minuto; un éxito reinicia el contador; otra IP u otro correo no se ve afectado.
 - **Alternativa rechazada**: paquete de bloqueo de cuentas (dependencia nueva).
 

@@ -17,43 +17,43 @@ postulantes 1───N solicitudes_eliminacion_cuenta
 
 ## Enums (PHP, `app/Enums`)
 
-| Enum | Valores |
-|------|---------|
-| `Rol` | `super_admin`, `rrhh`, `evaluador`, `postulante` |
-| `EstadoMunicipalidad` | `activa`, `suspendida`, `de_baja` |
-| `TipoMunicipalidad` | `provincial`, `distrital` |
-| `EstadoInvitacion` | `pendiente`, `usada`, `reemplazada` (el estado *vencida* se deriva de `vence_en`) |
-| `EstadoSolicitud` | `pendiente`, `aprobada`, `rechazada` (también para solicitudes de eliminación) |
+| Enum                  | Valores                                                                           |
+| --------------------- | --------------------------------------------------------------------------------- |
+| `Rol`                 | `super_admin`, `rrhh`, `evaluador`, `postulante`                                  |
+| `EstadoMunicipalidad` | `activa`, `suspendida`, `de_baja`                                                 |
+| `TipoMunicipalidad`   | `provincial`, `distrital`                                                         |
+| `EstadoInvitacion`    | `pendiente`, `usada`, `reemplazada` (el estado _vencida_ se deriva de `vence_en`) |
+| `EstadoSolicitud`     | `pendiente`, `aprobada`, `rechazada` (también para solicitudes de eliminación)    |
 
 ## `planes` — modelo `Plan` (global, sin tenant)
 
-| Columna | Tipo | Reglas |
-|---------|------|--------|
-| id | bigint PK | |
-| nombre | varchar(60) | único |
-| max_convocatorias_activas | unsigned int | ≥ 1 |
-| max_usuarios | unsigned int | ≥ 1 |
-| max_almacenamiento_mb | unsigned int | ≥ 1 |
-| timestamps | | |
+| Columna                   | Tipo         | Reglas |
+| ------------------------- | ------------ | ------ |
+| id                        | bigint PK    |        |
+| nombre                    | varchar(60)  | único  |
+| max_convocatorias_activas | unsigned int | ≥ 1    |
+| max_usuarios              | unsigned int | ≥ 1    |
+| max_almacenamiento_mb     | unsigned int | ≥ 1    |
+| timestamps                |              |        |
 
 Solo el Súper Admin crea/edita planes (FR-005, Assumptions).
 
 ## `municipalidades` — modelo `Municipalidad` (el tenant; sin `BelongsToTenant`)
 
-| Columna | Tipo | Reglas |
-|---------|------|--------|
-| id | bigint PK | |
-| razon_social | varchar(200) | requerido |
-| ruc | char(11) | **UNIQUE**; 11 dígitos, empieza con `20`, dígito verificador módulo 11 (regla `Ruc`) |
-| ubigeo | char(6) | 6 dígitos (regla `Ubigeo`) |
-| tipo | enum(`provincial`,`distrital`) | |
-| slug | varchar(40) | **UNIQUE**; `[a-z0-9-]{3,40}`, minúsculas, no reservado (FR-002a); inmutable: solo `CorregirIdentificadorCorto` del Súper Admin y sin convocatorias publicadas (FR-002c) |
-| logo_ruta | varchar(255) null | PNG/JPG/WebP ≤ 1 MB, sin SVG (FR-001a); ver research R-07 |
-| estado | enum(`activa`,`suspendida`,`de_baja`) | default `activa` |
-| plan_id | FK planes | restrictOnDelete |
-| almacenamiento_usado_bytes | unsigned bigint | default 0 (lo actualizará la feature de expedientes) |
-| suspendida_en / dada_de_baja_en | timestamp null | UTC |
-| timestamps | | |
+| Columna                         | Tipo                                  | Reglas                                                                                                                                                                   |
+| ------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| id                              | bigint PK                             |                                                                                                                                                                          |
+| razon_social                    | varchar(200)                          | requerido                                                                                                                                                                |
+| ruc                             | char(11)                              | **UNIQUE**; 11 dígitos, empieza con `20`, dígito verificador módulo 11 (regla `Ruc`)                                                                                     |
+| ubigeo                          | char(6)                               | 6 dígitos (regla `Ubigeo`)                                                                                                                                               |
+| tipo                            | enum(`provincial`,`distrital`)        |                                                                                                                                                                          |
+| slug                            | varchar(40)                           | **UNIQUE**; `[a-z0-9-]{3,40}`, minúsculas, no reservado (FR-002a); inmutable: solo `CorregirIdentificadorCorto` del Súper Admin y sin convocatorias publicadas (FR-002c) |
+| logo_ruta                       | varchar(255) null                     | PNG/JPG/WebP ≤ 1 MB, sin SVG (FR-001a); ver research R-07                                                                                                                |
+| estado                          | enum(`activa`,`suspendida`,`de_baja`) | default `activa`                                                                                                                                                         |
+| plan_id                         | FK planes                             | restrictOnDelete                                                                                                                                                         |
+| almacenamiento_usado_bytes      | unsigned bigint                       | default 0 (lo actualizará la feature de expedientes)                                                                                                                     |
+| suspendida_en / dada_de_baja_en | timestamp null                        | UTC                                                                                                                                                                      |
+| timestamps                      |                                       |                                                                                                                                                                          |
 
 **Transiciones**: `activa → suspendida → activa`; `activa|suspendida → de_baja` (definitiva). `de_baja` no vuelve. Cada transición se audita (FR-018).
 
@@ -61,45 +61,45 @@ Solo el Súper Admin crea/edita planes (FR-005, Assumptions).
 
 Columnas nuevas sobre la tabla actual (`name`, `email` único, `password`, columnas de 2FA, `email_verified_at`):
 
-| Columna | Tipo | Reglas |
-|---------|------|--------|
-| rol | enum(`super_admin`,`rrhh`,`evaluador`,`postulante`) | default `postulante` |
-| tenant_id | FK municipalidades null | `restrictOnDelete`; **CHECK**: `(rol IN ('super_admin','postulante') AND tenant_id IS NULL) OR (rol IN ('rrhh','evaluador') AND tenant_id IS NOT NULL)` |
-| desactivado_en | timestamp null | no nulo ⇒ sin acceso desde la siguiente petición (FR-009) |
+| Columna        | Tipo                                                | Reglas                                                                                                                                                  |
+| -------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| rol            | enum(`super_admin`,`rrhh`,`evaluador`,`postulante`) | default `postulante`                                                                                                                                    |
+| tenant_id      | FK municipalidades null                             | `restrictOnDelete`; **CHECK**: `(rol IN ('super_admin','postulante') AND tenant_id IS NULL) OR (rol IN ('rrhh','evaluador') AND tenant_id IS NOT NULL)` |
+| desactivado_en | timestamp null                                      | no nulo ⇒ sin acceso desde la siguiente petición (FR-009)                                                                                               |
 
 Índices: `(tenant_id, rol)`, `(tenant_id, desactivado_en)`. Las consultas a `users` fuera de una ruta de tenant (login, sesión, Súper Admin, comandos) ocurren dentro de `sinAislamiento()` desde los llamadores permitidos (research R-03). `tenant_id` y `rol` **no** están en `#[Fillable]`; se asignan solo desde las acciones. El `email` único global implementa FR-011a.
 
 ## `invitaciones` — modelo `Invitacion` (`BelongsToTenant`)
 
-| Columna | Tipo | Reglas |
-|---------|------|--------|
-| id | bigint PK | |
-| tenant_id | FK municipalidades | requerido |
-| email | varchar(255) | correo invitado, fijo |
-| nombre | varchar(150) | nombre del invitado |
-| rol | enum(`rrhh`,`evaluador`) | |
-| token_hash | char(64) | **UNIQUE**; SHA-256 |
-| estado | enum(`pendiente`,`usada`,`reemplazada`) | |
-| vence_en | datetime(6) | emisión + 7 días |
-| usada_en | datetime(6) null | |
-| invitado_por | FK users null | `null` solo para la emitida al registrar la municipalidad por Súper Admin (se guarda `invitado_por` = Súper Admin) |
-| timestamps | | |
+| Columna      | Tipo                                    | Reglas                                                                                                             |
+| ------------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| id           | bigint PK                               |                                                                                                                    |
+| tenant_id    | FK municipalidades                      | requerido                                                                                                          |
+| email        | varchar(255)                            | correo invitado, fijo                                                                                              |
+| nombre       | varchar(150)                            | nombre del invitado                                                                                                |
+| rol          | enum(`rrhh`,`evaluador`)                |                                                                                                                    |
+| token_hash   | char(64)                                | **UNIQUE**; SHA-256                                                                                                |
+| estado       | enum(`pendiente`,`usada`,`reemplazada`) |                                                                                                                    |
+| vence_en     | datetime(6)                             | emisión + 7 días                                                                                                   |
+| usada_en     | datetime(6) null                        |                                                                                                                    |
+| invitado_por | FK users null                           | `null` solo para la emitida al registrar la municipalidad por Súper Admin (se guarda `invitado_por` = Súper Admin) |
+| timestamps   |                                         |                                                                                                                    |
 
 Índice `(tenant_id, email, estado)`. Una sola `pendiente` por `(tenant_id, email)` (se garantiza al reemplazar en transacción). Transición: `pendiente → usada` (consumo atómico, R-04) o `pendiente → reemplazada`.
 
 ## `postulantes` — modelo `Postulante` (global, **sin** `tenant_id`)
 
-| Columna | Tipo | Reglas |
-|---------|------|--------|
-| id | bigint PK | |
-| user_id | FK users | **UNIQUE**, restrictOnDelete |
-| dni | char(8) | **UNIQUE**; 8 dígitos; inmutable desde el perfil (FR-010a) |
-| nombres | varchar(150) | inmutable desde el perfil |
-| fecha_nacimiento | date | inmutable desde el perfil; edad 18–100 |
-| celular | char(9) | modificable; empieza con 9 |
-| politica_aceptada_en | datetime(6) | UTC; requerido: sin aceptación no se crea la cuenta (FR-010f) |
-| politica_version | varchar(20) | versión de la política aceptada (FR-010f) |
-| timestamps | | |
+| Columna              | Tipo         | Reglas                                                        |
+| -------------------- | ------------ | ------------------------------------------------------------- |
+| id                   | bigint PK    |                                                               |
+| user_id              | FK users     | **UNIQUE**, restrictOnDelete                                  |
+| dni                  | char(8)      | **UNIQUE**; 8 dígitos; inmutable desde el perfil (FR-010a)    |
+| nombres              | varchar(150) | inmutable desde el perfil                                     |
+| fecha_nacimiento     | date         | inmutable desde el perfil; edad 18–100                        |
+| celular              | char(9)      | modificable; empieza con 9                                    |
+| politica_aceptada_en | datetime(6)  | UTC; requerido: sin aceptación no se crea la cuenta (FR-010f) |
+| politica_version     | varchar(20)  | versión de la política aceptada (FR-010f)                     |
+| timestamps           |              |                                                               |
 
 Normalización antes de validar (FR-010): `email` en minúsculas y sin espacios; `nombres` sin espacios sobrantes.
 
@@ -127,15 +127,15 @@ Relación: `User::postulante()`; `Postulante::user()`. `email` y su verificació
 
 ## `auditorias` — modelo `Auditoria` (`BelongsToTenant`, solo inserción)
 
-| Columna | Tipo | Notas |
-|---------|------|-------|
-| id | bigint PK | |
-| tenant_id | FK null | null en acciones de plataforma |
-| actor_id | FK users null | quién (FR-018) |
-| accion | varchar(60) | p. ej. `municipalidad.registrada`, `municipalidad.suspendida`, `municipalidad.dada_de_baja`, `invitacion.emitida`, `invitacion.usada`, `usuario.desactivado`, `usuario.rol_cambiado`, `doble_factor.restablecido`, `identidad.corregida`, `municipalidad.slug_corregido`, `cuenta.eliminacion_solicitada`, `cuenta.eliminacion_aprobada`, `cuenta.eliminacion_rechazada` |
-| sujeto_tipo / sujeto_id | varchar(60) / bigint | |
-| detalle | json null | antes/después sin secretos |
-| creado_en | datetime(6) | `CURRENT_TIMESTAMP(6)` |
+| Columna                 | Tipo                 | Notas                                                                                                                                                                                                                                                                                                                                                                    |
+| ----------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| id                      | bigint PK            |                                                                                                                                                                                                                                                                                                                                                                          |
+| tenant_id               | FK null              | null en acciones de plataforma                                                                                                                                                                                                                                                                                                                                           |
+| actor_id                | FK users null        | quién (FR-018)                                                                                                                                                                                                                                                                                                                                                           |
+| accion                  | varchar(60)          | p. ej. `municipalidad.registrada`, `municipalidad.suspendida`, `municipalidad.dada_de_baja`, `invitacion.emitida`, `invitacion.usada`, `usuario.desactivado`, `usuario.rol_cambiado`, `doble_factor.restablecido`, `identidad.corregida`, `municipalidad.slug_corregido`, `cuenta.eliminacion_solicitada`, `cuenta.eliminacion_aprobada`, `cuenta.eliminacion_rechazada` |
+| sujeto_tipo / sujeto_id | varchar(60) / bigint |                                                                                                                                                                                                                                                                                                                                                                          |
+| detalle                 | json null            | antes/después sin secretos                                                                                                                                                                                                                                                                                                                                               |
+| creado_en               | datetime(6)          | `CURRENT_TIMESTAMP(6)`                                                                                                                                                                                                                                                                                                                                                   |
 
 Sin `updated_at`, sin rutas de edición o borrado. Cada registro responde quién (`actor_id`), qué (`accion`), sobre qué (`sujeto_*`), cuándo (`creado_en`, UTC) y municipalidad (`tenant_id`) (FR-018). Consulta: RRHH ve las filas de su `tenant_id`; el Súper Admin ve las de `tenant_id IS NULL` (acciones de plataforma). Plazo de conservación: por validar con asesoría legal.
 
@@ -147,7 +147,7 @@ Modelos con `BelongsToTenant`: `User` (personal), `Invitacion`, `Auditoria`. Par
 2. `show/update/delete` de un ID de B desde A responde 404 idéntico al de un ID inexistente.
 3. **Una consulta sin contexto falla cerrado**: con `MunicipalidadActual` vacía y sin `sinAislamiento()`, `Modelo::query()->get()` (y `count()`, `find()`, `exists()`) lanza `ContextoDeTenantNoDefinidoException` aunque existan filas de varias municipalidades; no devuelve ninguna.
 4. **Crear sin contexto falla**: `Modelo::create([...])` sin municipalidad actual ni contexto global lanza la misma excepción y no inserta nada.
-5. **`sinAislamiento()` está acotado**: dentro del *closure* la consulta ve todas las municipalidades; al terminar (o al lanzar una excepción dentro) el contexto se restaura y la siguiente consulta vuelve a fallar.
+5. **`sinAislamiento()` está acotado**: dentro del _closure_ la consulta ve todas las municipalidades; al terminar (o al lanzar una excepción dentro) el contexto se restaura y la siguiente consulta vuelve a fallar.
 6. El `tenant_id` enviado en el request se ignora.
 
 Prueba de arquitectura (`tests/Arch/AislamientoTest.php`):
