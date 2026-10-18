@@ -24,11 +24,11 @@ Enfoque técnico: una sola tabla `users` autenticable (Fortify, un solo guard) c
 
 **Project Type**: Aplicación web monolítica (Laravel + Inertia/React).
 
-**Performance Goals**: Alta de municipalidad + invitación en < 3 min de operador (SC-001); desactivación/suspensión efectiva en < 1 min (SC-007) — se logra comprobando estado en cada petición. Esta feature no está en la ruta crítica del pico de cierre.
+**Performance Goals**: Alta de municipalidad + invitación en < 3 min de operador (SC-001); desactivación/suspensión efectiva desde la siguiente petición del afectado (SC-007) — se logra comprobando estado en cada petición, sin caché. Esta feature no está en la ruta crítica del pico de cierre.
 
-**Constraints**: Acceso cruzado ⇒ 404 idéntico al recurso inexistente; fechas UTC en BD y `America/Lima` en pantalla; WCAG 2.1 AA; textos en español; sin `DB::table()` ni SQL crudo en el dominio salvo el consumo atómico de la invitación (ver research R-04, sentencia con `tenant_id` explícito).
+**Constraints**: Acceso cruzado ⇒ 404 idéntico al recurso inexistente (mismo código y mismo contenido; sin exigir igualdad de tiempos); contraseña mínima de 12 caracteres y sesión que expira a los 60 min de inactividad (personal) o 120 (postulante) (R-19); intentos de login y 2FA limitados a 5/min por correo e IP, con bloqueo de 15 min tras 10 fallos consecutivos (FR-014c); fechas UTC en BD y `America/Lima` en pantalla; WCAG 2.1 AA; textos en español; sin `DB::table()` ni SQL crudo en el dominio salvo el consumo atómico de la invitación (ver research R-04, sentencia con `tenant_id` explícito).
 
-**Scale/Scope**: Cientos de municipalidades, decenas de usuarios de personal por municipalidad, cientos de miles de postulantes globales. ~6 historias, 9 modelos nuevos, ~20 pantallas.
+**Scale/Scope**: Cientos de municipalidades, decenas de usuarios de personal por municipalidad, cientos de miles de postulantes globales. ~6 historias, 10 modelos nuevos, ~21 pantallas.
 
 ## Constitution Check
 
@@ -42,7 +42,7 @@ Enfoque técnico: una sola tabla `users` autenticable (Fortify, un solo guard) c
 | IV. Integridad en BD | ✅ | `UNIQUE` en `ruc`, `slug`, `dni`, `email`; `CHECK` rol/tenant; FKs `restrictOnDelete`; jobs/notificaciones con `ShouldDispatchAfterCommit` y `tenant_id` explícito. |
 | V. Monolito y simplicidad | ✅ | Sin dependencias nuevas. Puertos para lo externo y lo aún inexistente: `PostulacionesAbiertasDelPostulante` (R-09), `Auditor`. Correo vía Notifications de Laravel. |
 | VI. Pruebas primero | ✅ | Matriz FR → prueba en [quickstart.md](./quickstart.md). |
-| VII. Seguridad y datos personales | ✅ | 2FA obligatorio por middleware; auditoría de altas/bajas/invitaciones/reset 2FA; tokens de invitación almacenados como SHA-256. |
+| VII. Seguridad y datos personales | ✅ | 2FA obligatorio por middleware; auditoría de altas/bajas/invitaciones/reset 2FA/solicitudes ARCO; tokens de invitación almacenados como SHA-256; limitación de intentos de login y 2FA con los limitadores de Laravel/Fortify (R-15); mensajes neutros que no revelan si un correo existe (R-17); derechos ARCO por solicitud auditada (R-18); aceptación de la política de privacidad con fecha y versión (FR-010f); contraseña de 12 caracteres, sesiones por inactividad y verificación de correo de 60 min (R-19); el Súper Admin solo ve datos de la entidad y agregados (R-20). |
 | VIII. Accesibilidad | ✅ | Pantallas mobile-first, etiquetas y errores anunciados; horas formateadas en Lima. |
 | IX. Trazabilidad SDD | ✅ | `tasks.md` (siguiente paso) referenciará FR-xxx por tarea. |
 
@@ -76,27 +76,30 @@ app/
 │   ├── Usuarios/                      # CrearUsuarioDeMunicipalidad, DesactivarUsuario,
 │   │                                  # ReactivarUsuario, AsignarRol, RestablecerDobleFactor
 │   └── Postulantes/                   # SolicitarCambioCorreo, ConfirmarCambioCorreo,
-│                                      # SolicitarCorreccionIdentidad, ResolverCorreccionIdentidad
+│                                      # SolicitarCorreccionIdentidad, ResolverCorreccionIdentidad,
+│                                      # SolicitarEliminacionCuenta, ResolverEliminacionCuenta
 ├── Auth/ProveedorDeUsuarios.php       # UserProvider: recupera usuarios en contexto global (login, sesión)
 ├── Concerns/BelongsToTenant.php       # trait: Global Scope que falla cerrado + tenant_id automático
 ├── Exceptions/ContextoDeTenantNoDefinidoException.php
-├── Contracts/PostulacionesAbiertasDelPostulante.php
+├── Contracts/                         # PostulacionesAbiertasDelPostulante,
+│                                      # ConvocatoriasPublicadasDeLaMunicipalidad
 ├── Enums/                             # Rol, EstadoMunicipalidad, TipoMunicipalidad,
 │                                      # EstadoInvitacion, EstadoSolicitud
 ├── Http/
 │   ├── Controllers/
-│   │   ├── Admin/                     # MunicipalidadController, PlanController, MetricasController,
+│   │   ├── Admin/                     # EliminacionCuentaController, AuditoriaController (acciones de plataforma),
+│   │   │                              # MunicipalidadController, PlanController, MetricasController,
 │   │   │                              # InvitacionController, CorreccionIdentidadController
-│   │   ├── Rrhh/                      # UsuarioController, InvitacionController
+│   │   ├── Rrhh/                      # UsuarioController, InvitacionController, AuditoriaController
 │   │   ├── Postulante/                # PerfilController, FormacionController, ExperienciaController
 │   │   └── InvitacionAceptacionController.php
 │   ├── Middleware/                    # ResolverMunicipalidad, ExigirDobleFactor, ModoSoloLectura,
-│   │                                  # UsuarioActivo, EsRol,
+│   │                                  # UsuarioActivo, EsRol, ExpirarSesionPorInactividad,
 │   │                                  # ContextoGlobalDeSuperAdmin
 │   └── Requests/                      # un FormRequest por acción de escritura
 ├── Models/                            # Municipalidad, Plan, User, Invitacion, Postulante,
 │                                      # FormacionAcademica, ExperienciaLaboral, CambioCorreo,
-│                                      # SolicitudCorreccionIdentidad, Auditoria
+│                                      # SolicitudCorreccionIdentidad, SolicitudEliminacionCuenta, Auditoria
 ├── Notifications/                     # InvitacionRecibida, DobleFactorRestablecido,
 │                                      # CorreoAnteriorCambiado, VerificarCorreoNuevo
 ├── Policies/                          # Municipalidad, User, Invitacion, Postulante, Plan

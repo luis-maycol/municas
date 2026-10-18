@@ -18,6 +18,32 @@
 - Q: ¿Qué datos de la cuenta del ciudadano puede cambiar después de registrarse? → A: Solo correo y celular; DNI, nombres y fecha de nacimiento se corrigen por solicitud revisada por el Súper Admin con auditoría. El correo nuevo no reemplaza al actual hasta verificarse y el anterior recibe aviso; no se corrigen datos de identidad con una postulación enviada en convocatoria abierta; cada postulación enviada conserva una copia de la identidad al enviarse.
 - Q: ¿Puede una misma persona tener cuenta de personal y de postulante con el mismo correo, y trabajar en varias municipalidades? → A: No; cuentas separadas por tipo, el personal pertenece a una sola municipalidad y no comparte correo con una cuenta de postulante.
 
+### Session 2026-10-18 (revisión del checklist `seguridad-tenant-cuenta`)
+
+- Q: ¿Qué límite de intentos se aplica al inicio de sesión y al doble factor? → A: 5 intentos por minuto por correo e IP, con bloqueo temporal de 15 minutos tras 10 fallos consecutivos, usando los limitadores de tasa de Laravel/Fortify (FR-014c).
+- Q: ¿Puede cambiar el identificador corto? → A: Es inmutable una vez creado; solo el Súper Admin puede corregirlo mientras la municipalidad no tenga convocatorias publicadas (FR-002c).
+- Q: ¿Qué cuenta contra el límite de usuarios del plan? → A: Los usuarios activos y las invitaciones pendientes; los desactivados no cuentan (FR-005).
+- Q: ¿Qué mensajes evitan revelar si una cuenta existe? → A: El restablecimiento de contraseña y la recuperación de cuenta responden siempre con el mismo mensaje neutro; el registro informa que el correo ya está en uso solo después de pasar el limitador de tasa (FR-010e).
+- Q: ¿Cuándo se corta el acceso de un usuario desactivado? → A: En su siguiente petición; SC-007 se mide con ese criterio.
+- Q: ¿Qué pasa con la eliminación de cuenta y los derechos ARCO (Ley N.° 29733)? → A: El ciudadano puede solicitar rectificación o eliminación; la eliminación no borra datos de procesos ya enviados, que se conservan por transparencia del concurso; se atiende por solicitud revisada y auditada (FR-019).
+
+### Session 2026-10-18 (cierre de los ítems abiertos del checklist)
+
+- Q: ¿Qué se exige a la respuesta del acceso cruzado? → A: Igualdad de contenido y de código de estado (404 idéntico); no se exige igualdad de tiempos de respuesta (FR-015).
+- Q: ¿Qué ve el Súper Admin de cada municipalidad? → A: Solo datos de la entidad y conteos agregados; nunca nombres ni datos de postulantes ni expedientes (FR-016).
+- Q: ¿Qué registra la auditoría y quién la consulta? → A: Quién, qué acción, sobre qué, cuándo (UTC) y municipalidad; RRHH consulta la de su municipalidad y el Súper Admin la de acciones de plataforma (FR-018).
+- Q: ¿Qué política de contraseña y de sesión aplica? → A: Contraseña de al menos 12 caracteres; sesión del personal de 60 minutos de inactividad y del postulante de 120 (FR-014d, FR-014e).
+- Q: ¿Qué consentimiento se pide al registrarse? → A: Aceptar la política de privacidad y el tratamiento de datos para la gestión de concursos CAS, guardando fecha y versión (FR-010f).
+- Q: ¿Qué puede hacer el personal con la municipalidad suspendida? → A: Iniciar y cerrar sesión, configurar su doble factor, leer y descargar sus documentos; toda escritura queda bloqueada (FR-004).
+- Q: ¿Qué pasa con una municipalidad dada de baja de cara al público? → A: Sus convocatorias y resultados publicados siguen visibles con aviso, los postulantes conservan su historial y su personal no entra (FR-004c).
+- Q: ¿Qué es una convocatoria activa y qué pasa si el plan baja? → A: Las que están publicada, en postulación, cerrada o en evaluación; no se cierra nada y solo se impide crear nuevas hasta quedar bajo el límite (FR-005).
+- Q: ¿Qué reglas tiene el logo? → A: PNG, JPG o WebP (sin SVG) de hasta 1 MB; si falla la carga, mensaje claro e iniciales de la municipalidad (FR-001a).
+- Q: ¿Cómo se normalizan los datos del registro? → A: Correo en minúsculas y sin espacios; nombres sin espacios sobrantes; DNI de 8 dígitos y celular de 9 que empieza con 9 (FR-010).
+- Q: ¿Cuánto vale el enlace de verificación de correo? → A: 60 minutos, con hasta 6 reenvíos por hora (FR-012a).
+- Q: ¿Qué puede hacer un postulante con el correo sin verificar? → A: Iniciar sesión y editar su perfil, pero no postular (FR-012).
+- Q: ¿Cómo se tramita la corrección de identidad? → A: Con motivo y dato correcto, sin adjuntos; el Súper Admin la revisa en 5 días hábiles, valida con el postulante por correo, y el resultado se audita y notifica (FR-010a).
+- Q: ¿Qué topes y datos obligatorios tienen formación y experiencia? → A: Máximo 20 formaciones y 30 experiencias; campos obligatorios definidos en FR-013.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - El Súper Admin da de alta una municipalidad con su primer administrador (Priority: P1)
@@ -63,8 +89,8 @@ RRHH crea usuarios de su municipalidad por invitación, los desactiva y asigna a
 **Acceptance Scenarios**:
 
 1. **Given** RRHH autenticado con doble factor, **When** crea un usuario con su rol, **Then** el usuario recibe una invitación de un solo uso y, al activarla, queda asociado solo a esa municipalidad.
-2. **Given** un usuario activo, **When** RRHH lo desactiva, **Then** pierde el acceso de inmediato y su historial se conserva.
-3. **Given** una municipalidad que alcanzó el límite de usuarios de su plan, **When** RRHH intenta crear otro, **Then** el sistema lo impide e informa el límite alcanzado.
+2. **Given** un usuario activo, **When** RRHH lo desactiva, **Then** pierde el acceso desde su siguiente petición y su historial se conserva.
+3. **Given** una municipalidad cuyos usuarios activos más invitaciones pendientes alcanzan el límite de usuarios de su plan, **When** RRHH intenta crear otro, **Then** el sistema lo impide e informa el límite alcanzado.
 
 ---
 
@@ -80,7 +106,7 @@ Un ciudadano se registra una sola vez en toda la plataforma con DNI, nombres, fe
 
 1. **Given** un ciudadano sin cuenta, **When** se registra con datos válidos, **Then** se crea una cuenta de postulante (nunca de personal municipal) y recibe un correo de verificación.
 2. **Given** un ciudadano con correo sin verificar, **When** intenta postular, **Then** el sistema se lo impide y le indica cómo verificar su correo.
-3. **Given** un DNI ya registrado, **When** otra persona intenta registrarse con ese DNI, **Then** el sistema lo rechaza con un mensaje claro.
+3. **Given** un DNI ya registrado, **When** otra persona intenta registrarse con ese DNI y ya pasó el limitador de tasa, **Then** el sistema lo rechaza con un mensaje claro (FR-010e).
 4. **Given** un postulante con formación y experiencia guardadas, **When** inicia una nueva postulación en cualquier municipalidad, **Then** puede reutilizar esos datos sin volver a escribirlos.
 
 ---
@@ -118,20 +144,55 @@ El Súper Admin puede suspender una municipalidad (acceso bloqueado, reversible)
 
 ---
 
+### Escenarios de aceptación complementarios
+
+Cubren los requisitos que no tenían escenario propio en las historias anteriores.
+
+- **FR-002b** (historia 2): **Dado** una petición a `/{identificador}/...`, **cuando** el sistema la procesa, **entonces** la municipalidad se obtiene en un único punto; **y dado** un identificador que no existe, **cuando** se solicita, **entonces** responde 404 igual que un recurso inexistente.
+- **FR-002c** (historia 1): **Dado** una municipalidad sin convocatorias publicadas, **cuando** el Súper Admin corrige su identificador corto, **entonces** el cambio se aplica y se audita; **y dado** una con convocatorias publicadas, **cuando** lo intenta, **entonces** se rechaza con el motivo.
+- **FR-001a** (historia 1): **Dado** un logo SVG o mayor de 1 MB, **cuando** el Súper Admin lo sube, **entonces** se rechaza indicando el motivo; **y dado** un logo que falla al cargar, **cuando** se muestra la municipalidad, **entonces** aparece un mensaje claro y sus iniciales.
+- **FR-004** (historia 6): **Dado** una municipalidad suspendida, **cuando** su personal inicia sesión, cierra sesión, configura su doble factor o descarga sus documentos, **entonces** la operación procede; **y cuando** intenta cualquier escritura, **entonces** se rechaza.
+- **FR-004a** (historia 6): **Dado** una convocatoria publicada de una municipalidad suspendida, **cuando** un ciudadano la consulta, **entonces** la ve con un aviso y no puede enviar una postulación nueva; **y** conserva sus tickets previos.
+- **FR-004c** (historia 6): **Dado** una municipalidad dada de baja, **cuando** el público consulta sus convocatorias y resultados publicados, **entonces** los ve con un aviso de baja; **y cuando** su personal intenta entrar, **entonces** se le impide.
+- **FR-005** (historia 3): **Dado** un plan que baja sus límites por debajo del uso actual, **cuando** RRHH intenta crear un usuario, **entonces** se rechaza; **y** ningún usuario ni convocatoria existente se cierra.
+- **FR-007** (historia 1): **Dado** una invitación pendiente, **cuando** dos personas la aceptan a la vez, **entonces** solo una cuenta queda activada y la otra recibe el mensaje de invitación inválida.
+- **FR-009** (historia 3): **Dado** una municipalidad con un solo administrador RRHH activo, **cuando** se intenta desactivarlo o cambiarle el rol, **entonces** se rechaza; **y cuando** un RRHH intenta desactivarse a sí mismo, **entonces** también se rechaza.
+- **FR-010a** (historia 4): **Dado** un postulante sin postulaciones enviadas, **cuando** solicita corregir su DNI con motivo y dato correcto, **entonces** el Súper Admin la revisa en 5 días hábiles, valida con el postulante por correo, y el resultado queda auditado y se le notifica.
+- **FR-010b** (historia 4): **Dado** un postulante que pide un correo nuevo, **cuando** aún no lo confirma, **entonces** su correo actual sigue vigente; **y cuando** lo confirma, **entonces** el correo anterior recibe un aviso.
+- **FR-010c** (historia 4): **Dado** un postulante con una postulación enviada en una convocatoria abierta, **cuando** solicita corregir su identidad, **entonces** la solicitud se rechaza hasta que la convocatoria cierre.
+- **FR-010e** (historia 4): **Dado** un correo registrado y otro que no lo está, **cuando** se solicita restablecer la contraseña de cada uno, **entonces** se muestra el mismo mensaje neutro; **y cuando** el registro excede 5 intentos por minuto por correo e IP, **entonces** se bloquea sin informar si el DNI o el correo existen.
+- **FR-010f** (historia 4): **Dado** un registro sin aceptar la política de privacidad, **cuando** se envía, **entonces** no se crea la cuenta; **y** con la aceptación se guardan la fecha y la versión.
+- **FR-011 y FR-011a** (historia 5): **Dado** un correo que ya pertenece a una cuenta de personal, **cuando** un ciudadano intenta registrarse con él, **entonces** el registro se rechaza; **y** no existe ninguna ruta pública que cree personal o Súper Admin.
+- **FR-012a** (historia 4): **Dado** un enlace de verificación con más de 60 minutos, **cuando** se usa, **entonces** se rechaza y se ofrece reenviarlo; **y cuando** se piden más de 6 reenvíos en una hora, **entonces** se informa cuánto esperar.
+- **FR-013** (historia 4): **Dado** un postulante con 20 formaciones, **cuando** intenta añadir otra, **entonces** se rechaza indicando el tope; **y** una experiencia sin fecha de fin ni marca «actual» se rechaza.
+- **FR-014a y FR-014b** (historia 5): **Dado** un evaluador sin acceso a su doble factor, **cuando** RRHH de su municipalidad lo restablece, **entonces** sus sesiones y códigos anteriores dejan de valer, recibe un aviso por correo, debe configurar un factor nuevo al iniciar sesión y existe registro de auditoría; **y** nadie puede restablecer su propio factor.
+- **FR-014c** (historia 5): **Dado** un usuario que falla el inicio de sesión, **cuando** hace un 6.º intento en un minuto, **entonces** se rechaza con el tiempo de espera; **y tras** 10 fallos consecutivos, **entonces** queda bloqueado 15 minutos.
+- **FR-014d y FR-014e** (historia 5): **Dado** una contraseña de 11 caracteres, **cuando** se define, **entonces** se rechaza; **y dado** una sesión de personal inactiva por más de 60 minutos (120 en postulante), **cuando** hace una petición, **entonces** debe iniciar sesión de nuevo.
+- **FR-015a** (historia 2): **Dado** un trabajo en cola o un comando sin municipalidad definida, **cuando** intenta leer o escribir datos de un tenant, **entonces** falla sin tocar datos de ninguna municipalidad.
+- **FR-016** (historia 6): **Dado** el detalle de una municipalidad en el panel del Súper Admin, **cuando** lo consulta, **entonces** ve datos de la entidad y conteos agregados, y no ve nombres ni datos de postulantes ni expedientes.
+- **FR-018** (historia 6): **Dado** una suspensión, una baja o una desactivación, **cuando** ocurre, **entonces** existe un registro con quién, qué acción, sobre qué, cuándo (UTC) y municipalidad; **y** RRHH ve solo el de su municipalidad.
+- **FR-019** (historia 4): **Dado** un ciudadano que solicita eliminar su cuenta, **cuando** el Súper Admin la aprueba, **entonces** se eliminan sus datos no vinculados a procesos enviados, los vinculados se conservan, y la solicitud y su resolución quedan auditadas.
+- **FR-017** (transversal): **Dado** una fecha guardada en UTC, **cuando** se muestra en pantalla, **entonces** aparece en hora de Lima; **y dado** un formulario, **cuando** falla la validación, **entonces** cada error se anuncia a lectores de pantalla junto a su campo.
+- Nota: el escenario de FR-010d (copia de identidad al enviar la postulación) se especifica en la feature de postulaciones.
+
+---
+
 ### Edge Cases
 
 - Se reutiliza una invitación vencida, ya usada o enviada a un correo distinto del invitado.
+- Dos personas (o dos pestañas) intentan aceptar la misma invitación a la vez: solo una aceptación tiene éxito y la otra recibe el mensaje de invitación inválida.
 - El primer administrador pierde su invitación: el Súper Admin puede emitir una nueva y la anterior deja de ser válida.
-- Se suspende una municipalidad mientras su personal tiene sesión abierta: la sesión pasa de inmediato a modo solo lectura.
+- Se suspende una municipalidad mientras su personal tiene sesión abierta: la sesión pasa a modo solo lectura desde su siguiente petición.
 - Se reactiva una municipalidad cuyo cierre de postulación ya pasó: la postulación no se reabre hasta que RRHH registre la prórroga.
 - Un usuario de municipalidad intenta cambiar su identificador de municipalidad en una petición.
 - Un ciudadano intenta registrarse con un DNI o correo ya existente, o con un DNI de formato inválido.
 - Un postulante cambia su correo: el actual sigue vigente (y verificado) hasta que confirme el nuevo, y el correo anterior recibe un aviso.
 - Un postulante pide corregir su DNI, nombres o fecha de nacimiento teniendo una postulación enviada en una convocatoria abierta: la solicitud se rechaza hasta que la convocatoria cierre.
 - Un usuario de personal pierde su dispositivo de segundo factor y sus códigos de recuperación: otra persona con rol superior lo restablece (FR-014a); nunca él mismo.
-- Un Súper Admin pierde su segundo factor y no hay otro Súper Admin: el restablecimiento queda como operación de plataforma fuera de esta feature.
+- Un Súper Admin pierde su segundo factor y no hay otro Súper Admin: el restablecimiento queda como operación de plataforma a cargo del equipo de plataforma, fuera de esta feature.
 - RRHH desactiva al único otro administrador o a sí mismo: la municipalidad nunca debe quedar sin un administrador activo.
-- El plan de la municipalidad baja sus límites por debajo del uso actual: lo ya existente se conserva, pero no se permiten nuevas altas.
+- El plan de la municipalidad baja sus límites por debajo del uso actual: lo ya existente se conserva y no se cierra nada; solo se impiden nuevas altas hasta quedar bajo el límite (FR-005).
+- El Súper Admin intenta corregir el identificador corto de una municipalidad que ya tiene convocatorias publicadas: se rechaza (FR-002c).
 - El identificador corto tiene mayúsculas o coincide con una palabra reservada (admin, api, login, convocatorias): se rechaza indicando el motivo.
 
 ## Requirements *(mandatory)*
@@ -139,34 +200,45 @@ El Súper Admin puede suspender una municipalidad (acceso bloqueado, reversible)
 ### Functional Requirements
 
 - **FR-001**: El Súper Admin MUST poder registrar una municipalidad con razón social, RUC, ubigeo, tipo (provincial o distrital), logo e identificador corto único para su dirección.
-- **FR-002**: El sistema MUST rechazar RUC o identificador corto repetidos y validar el formato del RUC y del ubigeo, indicando cuál dato es inválido.
-- **FR-002a**: El identificador corto MUST ser único, estar en minúsculas y no coincidir con palabras reservadas del sistema (al menos: admin, api, login, convocatorias); la dirección de cada municipalidad MUST ser una ruta (`municas.pe/{identificador}`).
+- **FR-001a**: El logo MUST ser PNG, JPG o WebP (SVG no se admite) de hasta 1 MB. Si la imagen falla al cargar, el sistema MUST mostrar un mensaje claro y, como reemplazo, las iniciales de la municipalidad; la imagen MUST llevar texto alternativo con la razón social.
+- **FR-002**: El sistema MUST rechazar RUC o identificador corto repetidos y validar el formato del RUC (11 dígitos, empieza con `20`, dígito verificador módulo 11) y del ubigeo (6 dígitos), indicando cuál dato es inválido.
+- **FR-002a**: El identificador corto MUST ser único, tener entre 3 y 40 caracteres entre minúsculas, dígitos y guion, y no coincidir con palabras reservadas del sistema (al menos: admin, api, login, convocatorias); la lista completa vive en la configuración del sistema (`config/municas.php`) y una prueba la compara con las rutas existentes para que no se desfase. La dirección de cada municipalidad MUST ser una ruta (`municas.pe/{identificador}`).
+- **FR-002c**: El identificador corto MUST ser inmutable una vez creado. Solo el Súper Admin puede corregirlo, y únicamente mientras la municipalidad no tenga convocatorias publicadas; con convocatorias publicadas la corrección MUST rechazarse. Como la corrección solo es posible antes de publicar, no hay direcciones públicas de convocatorias que dejen de funcionar.
 - **FR-002b**: La municipalidad a la que pertenece una petición MUST determinarse en un único punto del sistema, de modo que añadir subdominios más adelante no obligue a cambiar el resto de la funcionalidad.
-- **FR-003**: El Súper Admin MUST poder suspender (reversible) y dar de baja una municipalidad; en ambos casos el historial MUST conservarse y nunca borrarse.
-- **FR-004**: Una municipalidad suspendida MUST permitir a su personal entrar solo en modo lectura a sus propios datos, sin poder crear ni modificar nada; una dada de baja MUST NOT admitir nuevas operaciones.
+- **FR-003**: El Súper Admin MUST poder suspender (reversible) y dar de baja una municipalidad; en ambos casos el historial MUST conservarse y nunca borrarse. La baja es definitiva: una municipalidad de baja MUST NOT volver a otro estado.
+- **FR-004**: Una municipalidad suspendida MUST permitir a su personal entrar solo en modo lectura a sus propios datos: puede iniciar y cerrar sesión, configurar su doble factor, y leer y descargar sus propios documentos; toda escritura (crear, modificar, desactivar, invitar, publicar) MUST quedar bloqueada. Una municipalidad dada de baja MUST NOT admitir ninguna operación ni el ingreso de su personal. El Súper Admin conserva sus operaciones de plataforma en ambos estados. El modo solo lectura MUST aplicarse desde la siguiente petición del personal tras el cambio de estado.
 - **FR-004a**: Mientras una municipalidad esté suspendida, sus convocatorias publicadas MUST seguir visibles en el portal público con un aviso y MUST NOT aceptar postulaciones nuevas; los postulantes MUST conservar sus datos y tickets.
+- **FR-004c**: Con la municipalidad dada de baja, sus convocatorias y resultados ya publicados MUST seguir visibles al público con un aviso de baja, los postulantes MUST conservar su historial, y su personal MUST NOT poder entrar.
 - **FR-004b**: La suspensión MUST NOT modificar las fechas del cronograma. Si al reactivar la municipalidad el cierre ya pasó, RRHH MUST registrar una prórroga con motivo y documento, igual que cualquier otra prórroga.
-- **FR-005**: Cada municipalidad MUST tener un plan con límites de convocatorias activas, usuarios y almacenamiento, y el sistema MUST impedir nuevas altas que excedan esos límites informando el motivo.
-- **FR-006**: Al registrar una municipalidad, el sistema MUST crear a su primer administrador (RRHH) y enviarle una invitación de un solo uso con vigencia limitada.
-- **FR-007**: Una invitación MUST poder usarse una única vez; usada, vencida o reemplazada, MUST rechazarse con un mensaje claro.
+- **FR-005**: Cada municipalidad MUST tener un plan con límites de convocatorias activas, usuarios y almacenamiento, y el sistema MUST impedir nuevas altas que excedan esos límites informando el motivo. El límite de usuarios cuenta los usuarios activos y las invitaciones pendientes (no usadas, no reemplazadas y no vencidas); los usuarios desactivados no cuentan. Reactivar a un usuario desactivado se trata como una alta y está sujeto al mismo límite. Una «convocatoria activa» es la que está en estado publicada, en postulación, cerrada o en evaluación. Si el plan baja sus límites por debajo del uso actual, el sistema MUST NOT cerrar ni eliminar nada existente y solo MUST impedir nuevas altas hasta quedar bajo el límite. El almacenamiento se mide en MB.
+- **FR-006**: Al registrar una municipalidad, el sistema MUST crear a su primer administrador (RRHH) y enviarle una invitación de un solo uso con vigencia de 7 días (valor por defecto configurable).
+- **FR-007**: Una invitación MUST poder usarse una única vez, también ante intentos simultáneos (solo uno tiene éxito); usada, vencida o reemplazada, MUST rechazarse con un mensaje claro que no distingue la causa. El correo del invitado queda fijo: el formulario de activación MUST NOT permitir cambiarlo.
 - **FR-008**: RRHH MUST poder crear (por invitación) y desactivar usuarios de su propia municipalidad, y asignar el rol de evaluador.
-- **FR-009**: Un usuario desactivado MUST perder el acceso de inmediato y su historial MUST conservarse; la municipalidad MUST NOT quedar sin un administrador activo.
-- **FR-010**: Los ciudadanos MUST poder registrarse una sola vez en toda la plataforma con DNI único, nombres, fecha de nacimiento, correo y celular; el registro público MUST crear únicamente cuentas de postulante.
-- **FR-010a**: El postulante MUST poder cambiar libremente su correo y su celular; DNI, nombres y fecha de nacimiento MUST quedar bloqueados y corregirse solo mediante una solicitud revisada por el Súper Admin, con auditoría.
+- **FR-009**: Un usuario desactivado MUST perder el acceso desde su siguiente petición y su historial MUST conservarse. La municipalidad MUST NOT quedar sin un administrador activo: la regla se aplica a desactivar usuarios y a cambiar roles, incluso con operaciones simultáneas, y nadie puede desactivarse a sí mismo. Restablecer un doble factor no altera esta regla.
+- **FR-010**: Los ciudadanos MUST poder registrarse una sola vez en toda la plataforma con DNI único (8 dígitos), nombres, fecha de nacimiento (edad entre 18 y 100 años), correo y celular (9 dígitos que empieza con 9); el registro público MUST crear únicamente cuentas de postulante. Antes de validar, el sistema MUST normalizar el correo (minúsculas, sin espacios) y los nombres (sin espacios sobrantes). Todo error de validación MUST mostrarse en español claro, indicando el campo y el motivo.
+- **FR-010a**: El postulante MUST poder cambiar libremente su correo y su celular; DNI, nombres y fecha de nacimiento MUST quedar bloqueados y corregirse solo mediante una solicitud revisada por el Súper Admin, con auditoría. La solicitud MUST llevar el motivo y el dato correcto, sin adjuntos en esta feature. El Súper Admin MUST revisarla en un plazo de 5 días hábiles, validar con el postulante por correo, y el resultado MUST quedar auditado y notificarse al postulante.
 - **FR-010b**: Un correo nuevo MUST NOT reemplazar al actual hasta verificarse, y el correo anterior MUST recibir un aviso del cambio.
 - **FR-010c**: Mientras el ciudadano tenga una postulación enviada en una convocatoria abierta, el sistema MUST NOT corregir su DNI, nombres ni fecha de nacimiento.
 - **FR-010d**: Cada postulación enviada MUST conservar una copia de los datos de identidad del postulante tal como estaban al enviarse; este requisito se aplica al implementar las postulaciones.
+- **FR-010e**: El restablecimiento de contraseña y la recuperación de cuenta MUST responder siempre con el mismo mensaje neutro, exista o no el correo. El registro MUST informar que el DNI o el correo ya están en uso solo después de pasar el limitador de tasa (el de FR-014c, 5 intentos por minuto por correo e IP). El inicio de sesión fallido MUST usar un mensaje genérico que no indica si el correo existe.
+- **FR-010f**: Al registrarse, el ciudadano MUST aceptar la política de privacidad y el tratamiento de sus datos personales para la gestión de concursos CAS; el sistema MUST guardar la fecha (UTC) y la versión de la política aceptada, y MUST NOT crear la cuenta sin esa aceptación.
 - **FR-011**: El personal municipal y el Súper Admin MUST NOT poder autoregistrarse; sus cuentas se crean solo por invitación con rol asignado.
 - **FR-011a**: Las cuentas de personal municipal y de postulante MUST ser distintas: el personal pertenece a una sola municipalidad y su correo MUST NOT coincidir con el de una cuenta de postulante; quien quiera postular usa una cuenta de postulante con otro correo.
-- **FR-012**: Un postulante MUST verificar su correo antes de poder postular; mientras no lo haga, el sistema MUST bloquear la postulación y explicar cómo verificarlo.
-- **FR-013**: La formación y la experiencia del postulante MUST guardarse en su cuenta y estar disponibles para reutilizarse en cualquier municipalidad.
+- **FR-012**: Un postulante MUST verificar su correo antes de poder postular; mientras no lo haga, el sistema MUST bloquear la postulación y explicar cómo verificarlo. Con el correo sin verificar, el postulante MUST poder iniciar sesión y editar su perfil, pero MUST NOT poder postular.
+- **FR-012a**: El enlace de verificación de correo MUST valer 60 minutos y poder reenviarse hasta 6 veces por hora; superado el límite, el sistema MUST informar cuánto debe esperar.
+- **FR-013**: La formación y la experiencia del postulante MUST guardarse en su cuenta, poder editarse y eliminarse por su dueño, y estar disponibles para reutilizarse en cualquier municipalidad. Cada postulante MUST poder tener como máximo 20 formaciones y 30 experiencias. La formación MUST exigir nivel, institución, carrera o grado y fecha de obtención; la experiencia MUST exigir entidad, cargo, fecha de inicio y fecha de fin o la marca «actual».
 - **FR-014**: El personal municipal y el Súper Admin MUST usar doble factor para acceder; los postulantes no están obligados.
-- **FR-014a**: RRHH MUST poder restablecer el doble factor del personal de su municipalidad, y el Súper Admin el de los administradores RRHH y de otros Súper Admin; nadie MUST poder restablecer el suyo propio.
-- **FR-014b**: Un restablecimiento MUST invalidar las sesiones abiertas y los códigos de recuperación anteriores del usuario, obligarlo a configurar un nuevo factor en su siguiente inicio de sesión, avisarle por correo y quedar registrado en auditoría.
-- **FR-015**: Ningún usuario de una municipalidad MUST poder ver ni modificar recursos de otra; todo acceso cruzado MUST responder igual que un recurso inexistente.
-- **FR-016**: El Súper Admin MUST poder ver métricas de uso por municipalidad (usuarios, convocatorias activas, almacenamiento frente a su plan) y MUST NOT tener acceso al contenido de los expedientes.
+- **FR-014a**: RRHH MUST poder restablecer el doble factor del personal de su municipalidad (evaluadores y otros RRHH), y el Súper Admin el de los administradores RRHH y de otros Súper Admin; nadie MUST poder restablecer el suyo propio.
+- **FR-014b**: Un restablecimiento MUST ejecutarse como una sola operación atómica (igual que el reemplazo de una invitación pendiente al emitir otra) que invalide las sesiones abiertas y los códigos de recuperación anteriores del usuario, obligarlo a configurar un nuevo factor en su siguiente inicio de sesión, avisarle por correo y quedar registrado en auditoría.
+- **FR-014c**: El inicio de sesión y el desafío de doble factor MUST limitar los intentos a 5 por minuto por correo e IP, con bloqueo temporal de 15 minutos tras 10 fallos consecutivos de esa misma combinación (un acceso exitoso reinicia la cuenta de fallos). El límite MUST implementarse con los limitadores de tasa de Laravel/Fortify, sin dependencias nuevas. Al bloquear, el sistema MUST informar en español claro cuánto debe esperar el usuario.
+- **FR-014d**: Toda contraseña MUST tener al menos 12 caracteres.
+- **FR-014e**: La sesión del personal municipal y del Súper Admin MUST expirar tras 60 minutos de inactividad y la del postulante tras 120 minutos, con la configuración de sesiones de Laravel y sin dependencias nuevas.
+- **FR-015**: Ningún usuario de una municipalidad MUST poder ver ni modificar recursos de otra; todo acceso cruzado MUST responder igual que un recurso inexistente (mismo código de estado y mismo contenido); no se exige igualdad de tiempos de respuesta. Esto cubre toda lectura o escritura de un recurso con municipalidad: pantallas, listados, detalle, edición, desactivación, descargas, exportaciones y acciones masivas, tanto por enlace directo como por identificadores manipulados.
+- **FR-015a**: El aislamiento MUST aplicarse también a trabajos en cola, notificaciones y comandos de consola: sin municipalidad definida ni contexto global declarado, la operación MUST fallar en vez de leer o escribir datos de otras municipalidades.
+- **FR-016**: El Súper Admin MUST poder ver métricas de uso por municipalidad (usuarios, convocatorias activas, almacenamiento frente a su plan) y MUST NOT tener acceso al contenido de los expedientes. De cada municipalidad el Súper Admin MUST ver solo los datos de la entidad (razón social, RUC, ubigeo, tipo, plan y estado) y conteos agregados (usuarios, convocatorias, almacenamiento); MUST NOT ver nombres ni datos de postulantes.
 - **FR-017**: Las fechas MUST guardarse en UTC y mostrarse en hora de Lima; los textos y mensajes MUST estar en español claro y la interfaz MUST ser accesible (WCAG 2.1 AA) y usable en celular.
-- **FR-018**: El sistema MUST registrar quién y cuándo realizó las altas, suspensiones, bajas, invitaciones y desactivaciones.
+- **FR-018**: El sistema MUST registrar quién y cuándo realizó las altas, suspensiones, bajas, invitaciones y desactivaciones. Cada registro de auditoría MUST contener quién, qué acción, sobre qué, cuándo (UTC) y la municipalidad (vacía en acciones de plataforma), sin tokens ni contraseñas. RRHH MUST poder consultar la auditoría de su municipalidad y el Súper Admin la de acciones de plataforma; nadie puede editar ni borrar registros. El plazo de conservación se valida con asesoría legal (ver Assumptions).
+- **FR-019**: El ciudadano MUST poder solicitar la rectificación o la eliminación de sus datos (derechos ARCO, Ley N.° 29733). La rectificación de identidad sigue FR-010a; la eliminación MUST atenderse como solicitud revisada y auditada. La eliminación MUST NOT borrar datos de procesos ya enviados, que se conservan por transparencia del concurso. Los plazos de atención y de conservación no se fijan aquí (ver Assumptions).
 
 ### Key Entities *(include if feature involves data)*
 
@@ -176,6 +248,7 @@ El Súper Admin puede suspender una municipalidad (acceso bloqueado, reversible)
 - **Súper Admin**: usuario de plataforma, no pertenece a ninguna municipalidad; usa doble factor.
 - **Invitación**: acceso de un solo uso, con destinatario, rol, municipalidad, vigencia y estado (pendiente, usada, vencida, reemplazada).
 - **Postulante**: ciudadano con cuenta global (DNI único, nombres, fecha de nacimiento, correo, celular, correo verificado); no pertenece a ninguna municipalidad.
+- **Solicitud de eliminación de cuenta**: pedido del ciudadano para eliminar sus datos (FR-019), con estado (pendiente, aprobada, rechazada), revisor y observación; queda auditada.
 - **Formación y experiencia del postulante**: antecedentes académicos y laborales guardados en el perfil del postulante para reutilizarse.
 
 ## Success Criteria *(mandatory)*
@@ -188,8 +261,8 @@ El Súper Admin puede suspender una municipalidad (acceso bloqueado, reversible)
 - **SC-004**: El 100 % de las invitaciones funcionan una sola vez; ningún segundo uso crea ni modifica una cuenta.
 - **SC-005**: El 100 % de las cuentas de personal municipal y Súper Admin acceden únicamente con doble factor activo.
 - **SC-006**: Ninguna pantalla ni reporte del Súper Admin permite abrir o descargar el contenido de un expediente.
-- **SC-007**: Un usuario desactivado pierde el acceso, y el personal de una municipalidad suspendida pasa a solo lectura, en menos de 1 minuto, sin pérdida de datos.
-- **SC-008**: Al menos el 90 % de los ciudadanos de prueba completa el registro a la primera, sin ayuda.
+- **SC-007**: En el 100 % de los casos, la primera petición de un usuario desactivado posterior a la desactivación es rechazada, y la primera petición de escritura del personal de una municipalidad suspendida posterior a la suspensión es rechazada, sin pérdida de datos.
+- **SC-008**: Al menos el 90 % de los ciudadanos de prueba completa el registro a la primera, sin ayuda. El protocolo de medición (tarea, muestra y criterio de éxito) está en `quickstart.md`.
 
 ## Assumptions
 
@@ -197,9 +270,17 @@ El Súper Admin puede suspender una municipalidad (acceso bloqueado, reversible)
 - Los planes son pocos y los define el Súper Admin; el cobro y la facturación están fuera de alcance.
 - Los roles de esta feature son Súper Admin, administrador RRHH, evaluador y postulante; el comité de evaluación y sus permisos finos se detallan en la feature de evaluación.
 - La validación de DNI es de formato (8 dígitos) y unicidad; no se consulta RENIEC en esta versión.
-- El «correo verificado» se confirma con un enlace enviado al correo del ciudadano.
+- El «correo verificado» se confirma con un enlace enviado al correo del ciudadano, válido 60 minutos (FR-012a).
 - Las invitaciones vencen a los 7 días por defecto.
 - «Dar de baja» es una baja lógica: nunca se borran registros históricos.
 - Al configurar el segundo factor se entregan códigos de recuperación de un solo uso; si también se pierden, aplica el restablecimiento por un rol superior (FR-014a).
 - Cuando una persona del personal quiera postular a una convocatoria, deberá usar una cuenta de postulante con otro correo; impedir que evalúe su propia postulación se especifica en la feature de evaluación.
+- Las convocatorias publicadas de una municipalidad se consultan mediante un puerto cuyo adaptador por defecto devuelve que no hay ninguna (FR-002c); la feature de convocatorias lo reemplazará.
+- La prórroga obligatoria al reactivar una municipalidad con cierre vencido (FR-004b) se especifica e implementa en la feature de convocatorias; esta feature solo expone el estado y `aceptaPostulaciones()`, y queda como dependencia declarada.
+- Hasta que exista la feature de postulaciones, el adaptador por defecto de «postulaciones abiertas del postulante» devuelve que no hay ninguna (FR-010c), por lo que las correcciones de identidad no se bloquean por ese motivo.
+- El restablecimiento del doble factor del último Súper Admin es una operación de plataforma a cargo del equipo de plataforma, fuera de esta feature.
+- Plazos de conservación y de atención de solicitudes ARCO: por validar con RRHH y asesoría legal. No se fijan plazos en esta feature.
+- El plazo de conservación de los registros de auditoría: por validar con asesoría legal.
+- Los 5 días hábiles de revisión de las correcciones de identidad (FR-010a) son un plazo de servicio de esta feature, distinto de los plazos ARCO por validar.
+- El texto y la versión de la política de privacidad (FR-010f) los provee el área legal; esta feature solo registra la aceptación.
 - Las convocatorias, postulaciones, expedientes, reclamos y evaluaciones se especifican en otras features; aquí solo se establece la base de identidad, tenancy y límites.

@@ -12,6 +12,7 @@ users 1───0..1 postulantes 1───N formaciones_academicas
                            1───N experiencias_laborales
                            1───N solicitudes_correccion_identidad
 users 1───N cambios_correo
+postulantes 1───N solicitudes_eliminacion_cuenta
 ```
 
 ## Enums (PHP, `app/Enums`)
@@ -22,7 +23,7 @@ users 1───N cambios_correo
 | `EstadoMunicipalidad` | `activa`, `suspendida`, `de_baja` |
 | `TipoMunicipalidad` | `provincial`, `distrital` |
 | `EstadoInvitacion` | `pendiente`, `usada`, `reemplazada` (el estado *vencida* se deriva de `vence_en`) |
-| `EstadoSolicitud` | `pendiente`, `aprobada`, `rechazada` |
+| `EstadoSolicitud` | `pendiente`, `aprobada`, `rechazada` (también para solicitudes de eliminación) |
 
 ## `planes` — modelo `Plan` (global, sin tenant)
 
@@ -46,8 +47,8 @@ Solo el Súper Admin crea/edita planes (FR-005, Assumptions).
 | ruc | char(11) | **UNIQUE**; 11 dígitos, empieza con `20`, dígito verificador módulo 11 (regla `Ruc`) |
 | ubigeo | char(6) | 6 dígitos (regla `Ubigeo`) |
 | tipo | enum(`provincial`,`distrital`) | |
-| slug | varchar(40) | **UNIQUE**; `[a-z0-9-]`, minúsculas, no reservado (FR-002a) |
-| logo_ruta | varchar(255) null | ver research R-07 |
+| slug | varchar(40) | **UNIQUE**; `[a-z0-9-]{3,40}`, minúsculas, no reservado (FR-002a); inmutable: solo `CorregirIdentificadorCorto` del Súper Admin y sin convocatorias publicadas (FR-002c) |
+| logo_ruta | varchar(255) null | PNG/JPG/WebP ≤ 1 MB, sin SVG (FR-001a); ver research R-07 |
 | estado | enum(`activa`,`suspendida`,`de_baja`) | default `activa` |
 | plan_id | FK planes | restrictOnDelete |
 | almacenamiento_usado_bytes | unsigned bigint | default 0 (lo actualizará la feature de expedientes) |
@@ -64,7 +65,7 @@ Columnas nuevas sobre la tabla actual (`name`, `email` único, `password`, colum
 |---------|------|--------|
 | rol | enum(`super_admin`,`rrhh`,`evaluador`,`postulante`) | default `postulante` |
 | tenant_id | FK municipalidades null | `restrictOnDelete`; **CHECK**: `(rol IN ('super_admin','postulante') AND tenant_id IS NULL) OR (rol IN ('rrhh','evaluador') AND tenant_id IS NOT NULL)` |
-| desactivado_en | timestamp null | no nulo ⇒ sin acceso inmediato (FR-009) |
+| desactivado_en | timestamp null | no nulo ⇒ sin acceso desde la siguiente petición (FR-009) |
 
 Índices: `(tenant_id, rol)`, `(tenant_id, desactivado_en)`. Las consultas a `users` fuera de una ruta de tenant (login, sesión, Súper Admin, comandos) ocurren dentro de `sinAislamiento()` desde los llamadores permitidos (research R-03). `tenant_id` y `rol` **no** están en `#[Fillable]`; se asignan solo desde las acciones. El `email` único global implementa FR-011a.
 
@@ -96,17 +97,21 @@ Columnas nuevas sobre la tabla actual (`name`, `email` único, `password`, colum
 | nombres | varchar(150) | inmutable desde el perfil |
 | fecha_nacimiento | date | inmutable desde el perfil; edad 18–100 |
 | celular | char(9) | modificable; empieza con 9 |
+| politica_aceptada_en | datetime(6) | UTC; requerido: sin aceptación no se crea la cuenta (FR-010f) |
+| politica_version | varchar(20) | versión de la política aceptada (FR-010f) |
 | timestamps | | |
+
+Normalización antes de validar (FR-010): `email` en minúsculas y sin espacios; `nombres` sin espacios sobrantes.
 
 Relación: `User::postulante()`; `Postulante::user()`. `email` y su verificación viven en `users` (FR-012 usa `email_verified_at`).
 
 ## `formaciones_academicas` — `FormacionAcademica` (del postulante)
 
-`id`, `postulante_id` FK, `nivel` (enum: secundaria, tecnico, universitario, maestria, doctorado, otro), `institucion` varchar(200), `carrera` varchar(200), `fecha_inicio` date null, `fecha_fin` date null, `en_curso` bool, `timestamps`. CHECK `fecha_fin IS NULL OR fecha_inicio IS NULL OR fecha_fin >= fecha_inicio`. Solo el dueño la ve/edita (FR-013).
+`id`, `postulante_id` FK, `nivel` (enum: secundaria, tecnico, universitario, maestria, doctorado, otro; requerido), `institucion` varchar(200) requerido, `carrera` varchar(200) requerido (carrera o grado), `fecha_obtencion` date requerido, `timestamps`. Solo el dueño la ve, edita y elimina (FR-013). Tope de 20 por postulante, verificado en la acción dentro de una transacción.
 
 ## `experiencias_laborales` — `ExperienciaLaboral` (del postulante)
 
-`id`, `postulante_id` FK, `entidad` varchar(200), `cargo` varchar(200), `funciones` text null, `fecha_inicio` date, `fecha_fin` date null, `es_sector_publico` bool, `timestamps`. Mismo CHECK de fechas.
+`id`, `postulante_id` FK, `entidad` varchar(200) requerido, `cargo` varchar(200) requerido, `funciones` text null, `fecha_inicio` date requerido, `fecha_fin` date null, `actual` bool (marca «actual»), `es_sector_publico` bool, `timestamps`. CHECK: `(actual = 1 AND fecha_fin IS NULL) OR (actual = 0 AND fecha_fin IS NOT NULL AND fecha_fin >= fecha_inicio)`. Solo el dueño la ve, edita y elimina. Tope de 30 por postulante, verificado en la acción dentro de una transacción (FR-013).
 
 ## `cambios_correo` — modelo `CambioCorreo` (del usuario)
 
@@ -114,7 +119,11 @@ Relación: `User::postulante()`; `Postulante::user()`. `email` y su verificació
 
 ## `solicitudes_correccion_identidad` — `SolicitudCorreccionIdentidad`
 
-`id`, `postulante_id` FK, `campo` enum(`dni`,`nombres`,`fecha_nacimiento`), `valor_actual` varchar(150), `valor_solicitado` varchar(150), `motivo` text, `estado` (`EstadoSolicitud`), `revisada_por` FK users null, `revisada_en` datetime(6) null, `observacion` text null, `timestamps`. Se rechaza si el puerto `PostulacionesAbiertasDelPostulante` indica postulación abierta (FR-010c).
+`id`, `postulante_id` FK, `campo` enum(`dni`,`nombres`,`fecha_nacimiento`), `valor_actual` varchar(150), `valor_solicitado` varchar(150), `motivo` text, `estado` (`EstadoSolicitud`), `revisada_por` FK users null, `revisada_en` datetime(6) null, `observacion` text null, `notificada_en` datetime(6) null, `revision_vence_en` datetime(6) (5 días hábiles desde la solicitud), `timestamps`. Sin adjuntos en esta feature; `motivo` y `valor_solicitado` son obligatorios. Se rechaza si el puerto `PostulacionesAbiertasDelPostulante` indica postulación abierta (FR-010c). El Súper Admin valida con el postulante por correo; el resultado se audita y se notifica (`notificada_en`) (FR-010a).
+
+## `solicitudes_eliminacion_cuenta` — `SolicitudEliminacionCuenta` (FR-019)
+
+`id`, `postulante_id` FK, `motivo` text null, `estado` (`EstadoSolicitud`), `revisada_por` FK users null, `revisada_en` datetime(6) null, `observacion` text null, `timestamps`. Una sola `pendiente` por postulante. Al aprobar solo se eliminan datos no referenciados por procesos enviados (research R-18); no se fijan plazos.
 
 ## `auditorias` — modelo `Auditoria` (`BelongsToTenant`, solo inserción)
 
@@ -123,12 +132,12 @@ Relación: `User::postulante()`; `Postulante::user()`. `email` y su verificació
 | id | bigint PK | |
 | tenant_id | FK null | null en acciones de plataforma |
 | actor_id | FK users null | quién (FR-018) |
-| accion | varchar(60) | p. ej. `municipalidad.registrada`, `municipalidad.suspendida`, `municipalidad.dada_de_baja`, `invitacion.emitida`, `invitacion.usada`, `usuario.desactivado`, `usuario.rol_cambiado`, `doble_factor.restablecido`, `identidad.corregida` |
+| accion | varchar(60) | p. ej. `municipalidad.registrada`, `municipalidad.suspendida`, `municipalidad.dada_de_baja`, `invitacion.emitida`, `invitacion.usada`, `usuario.desactivado`, `usuario.rol_cambiado`, `doble_factor.restablecido`, `identidad.corregida`, `municipalidad.slug_corregido`, `cuenta.eliminacion_solicitada`, `cuenta.eliminacion_aprobada`, `cuenta.eliminacion_rechazada` |
 | sujeto_tipo / sujeto_id | varchar(60) / bigint | |
 | detalle | json null | antes/después sin secretos |
 | creado_en | datetime(6) | `CURRENT_TIMESTAMP(6)` |
 
-Sin `updated_at`, sin rutas de edición o borrado.
+Sin `updated_at`, sin rutas de edición o borrado. Cada registro responde quién (`actor_id`), qué (`accion`), sobre qué (`sujeto_*`), cuándo (`creado_en`, UTC) y municipalidad (`tenant_id`) (FR-018). Consulta: RRHH ve las filas de su `tenant_id`; el Súper Admin ve las de `tenant_id IS NULL` (acciones de plataforma). Plazo de conservación: por validar con asesoría legal.
 
 ## Aislamiento (Principio I) — pruebas obligatorias
 

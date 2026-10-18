@@ -14,6 +14,18 @@ interface PostulacionesAbiertasDelPostulante
 - Adaptador por defecto: `SinPostulaciones` (devuelve `false`). La feature de postulaciones registra el adaptador real en el contenedor.
 - Consumidor en esta feature: `ResolverCorreccionIdentidad` (FR-010c).
 
+```php
+// app/Contracts/ConvocatoriasPublicadasDeLaMunicipalidad.php
+interface ConvocatoriasPublicadasDeLaMunicipalidad
+{
+    /** Indica si la municipalidad tiene al menos una convocatoria publicada. */
+    public function existe(Municipalidad $municipalidad): bool;
+}
+```
+
+- Adaptador por defecto: `SinConvocatoriasPublicadas` (devuelve `false`); la feature de convocatorias lo reemplaza.
+- Consumidor en esta feature: `CorregirIdentificadorCorto` (FR-002c).
+
 ## Servicios de dominio
 
 | Servicio | Contrato | Garantía |
@@ -38,7 +50,7 @@ El enlace de invitación contiene el token en claro una sola vez; en BD solo exi
 
 | Policy | Habilidades | Regla común |
 |--------|-------------|-------------|
-| `MunicipalidadPolicy` | `viewAny/create/update/suspender/reactivar/darDeBaja` | solo `super_admin` |
+| `MunicipalidadPolicy` | `viewAny/create/update/corregirIdentificador/suspender/reactivar/darDeBaja` | solo `super_admin`; `corregirIdentificador` además exige que no existan convocatorias publicadas |
 | `UserPolicy` | `viewAny/view/create/update/desactivar/reactivar/restablecerDobleFactor` | actor `rrhh` y `actor.tenant_id === usuario.tenant_id`; no sobre sí mismo para desactivar/restablecer; Súper Admin solo para RRHH/Súper Admin |
 | `InvitacionPolicy` | `create/reemitir` | actor `rrhh` del mismo `tenant_id` o `super_admin` |
 | `PostulantePolicy` | `view/update/postular` | dueño; `postular` exige `email_verified_at` (FR-012) |
