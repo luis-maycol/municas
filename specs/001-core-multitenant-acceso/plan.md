@@ -16,7 +16,7 @@ Enfoque técnico: una sola tabla `users` autenticable (Fortify, un solo guard) c
 
 **Primary Dependencies**: Laravel 13, Laravel Fortify (auth, 2FA, verificación de correo), Inertia v3 + React 19, Wayfinder, Tailwind v4 + shadcn/ui, Pest v4, Larastan nivel 7, Pint. **Sin dependencias nuevas** (roles por columna `rol` con enum; auditoría propia; sin paquetes de permisos ni de tenancy).
 
-**Storage**: MySQL 8 (esquema compartido, `tenant_id` por fila; pruebas sobre `municas_test`), Redis/BD para colas y sesiones según `.env`, disco de archivos configurable solo para el logo (imagen ≤ 1 MB; los PDF de expedientes no intervienen en esta feature).
+**Storage**: MySQL 8 (esquema compartido, `tenant_id` por fila; pruebas sobre `municas_test`), driver `database` para sesión, caché y colas hasta el Sprint 3 y Redis desde entonces, cambiando solo `.env` (ver Complexity Tracking), disco de archivos configurable solo para el logo (imagen ≤ 1 MB; los PDF de expedientes no intervienen en esta feature).
 
 **Testing**: Pest v4 sobre MySQL. Pruebas de aislamiento entre tenants por cada modelo con `tenant_id`; pruebas de invitación de un solo uso, 2FA, solo lectura, último administrador y límites de plan. Ver [quickstart.md](./quickstart.md).
 
@@ -26,9 +26,9 @@ Enfoque técnico: una sola tabla `users` autenticable (Fortify, un solo guard) c
 
 **Performance Goals**: Alta de municipalidad + invitación en < 3 min de operador (SC-001); desactivación/suspensión efectiva desde la siguiente petición del afectado (SC-007) — se logra comprobando estado en cada petición, sin caché. Esta feature no está en la ruta crítica del pico de cierre.
 
-**Constraints**: Acceso cruzado ⇒ 404 idéntico al recurso inexistente (mismo código y mismo contenido; sin exigir igualdad de tiempos); contraseña mínima de 12 caracteres y sesión que expira a los 60 min de inactividad (personal) o 120 (postulante) (R-19); intentos de login y 2FA limitados a 5/min por correo e IP, con bloqueo de 15 min tras 10 fallos consecutivos (FR-014c); fechas UTC en BD y `America/Lima` en pantalla; WCAG 2.1 AA; textos en español; sin `DB::table()` ni SQL crudo en el dominio salvo el consumo atómico de la invitación (ver research R-04, sentencia con `tenant_id` explícito).
+**Constraints**: Acceso cruzado ⇒ 404 idéntico al recurso inexistente (mismo código y mismo contenido; sin exigir igualdad de tiempos); contraseña mínima de 12 caracteres y sesión que expira a los 60 min de inactividad (personal) o 120 (postulante) (R-19); intentos de login y 2FA limitados a 5/min por correo e IP, con bloqueo de 15 min tras 10 fallos consecutivos (FR-014c); fechas UTC en BD y `America/Lima` en pantalla; WCAG 2.1 AA; textos en español; sin `DB::table()` ni SQL crudo en el dominio, con dos excepciones cerradas y vigiladas por la prueba de arquitectura: (1) `App\Services\RelojDeBaseDeDatos`, único lugar con SQL de hora (`SELECT CURRENT_TIMESTAMP(6)` y la expresión `CURRENT_TIMESTAMP(6)` para comparar columnas), que usan la emisión y el conteo de invitaciones, el cambio de correo y los plazos de solicitudes; (2) el consumo atómico de la invitación en `AceptarInvitacion` (ver research R-04, sentencia con `tenant_id` explícito).
 
-**Scale/Scope**: Cientos de municipalidades, decenas de usuarios de personal por municipalidad, cientos de miles de postulantes globales. ~6 historias, 10 modelos nuevos, ~21 pantallas.
+**Scale/Scope**: Cientos de municipalidades, decenas de usuarios de personal por municipalidad, cientos de miles de postulantes globales. ~6 historias, 10 modelos nuevos, ~25 pantallas.
 
 ## Constitution Check
 
@@ -46,7 +46,7 @@ _GATE: debe pasar antes de la Fase 0. Se reevaluó tras el diseño de la Fase 1.
 | VIII. Accesibilidad               | ✅     | Pantallas mobile-first, etiquetas y errores anunciados; horas formateadas en Lima.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | IX. Trazabilidad SDD              | ✅     | `tasks.md` (siguiente paso) referenciará FR-xxx por tarea.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
-**Re-evaluación post-diseño**: sin violaciones. El Global Scope de `BelongsToTenant` **falla cerrado**: si no hay municipalidad actual y el código no declaró un contexto global con `MunicipalidadActual::sinAislamiento()`, lanza una excepción en lugar de devolver filas de todas las municipalidades. `sinAislamiento()` solo puede llamarse desde una lista cerrada de clases (proveedor de usuarios del login, middleware del Súper Admin, comandos de consola, aceptación de invitaciones), vigilada por una prueba de arquitectura. Toda ruta de RRHH pasa antes por `ResolverMunicipalidad`, que fija el contexto, y las Policies vuelven a comparar. Ver Complexity Tracking.
+**Re-evaluación post-diseño**: sin violaciones. El Global Scope de `BelongsToTenant` **falla cerrado**: si no hay municipalidad actual y el código no declaró un contexto global con `MunicipalidadActual::sinAislamiento()`, lanza una excepción en lugar de devolver filas de todas las municipalidades. `sinAislamiento()` solo puede llamarse desde una lista cerrada de clases (proveedor de usuarios del login, middleware del Súper Admin, middleware `ContextoGlobal` acotado al registro, al desafío de doble factor y a `/postulante/*`, comandos de consola, aceptación de invitaciones), vigilada por una prueba de arquitectura. Toda ruta de RRHH pasa antes por `ResolverMunicipalidad`, que fija el contexto, y las Policies vuelven a comparar. Ver Complexity Tracking.
 
 ## Project Structure
 
@@ -70,16 +70,20 @@ specs/001-core-multitenant-acceso/
 app/
 ├── Actions/
 │   ├── Fortify/                       # CreateNewUser (ahora crea User + Postulante)
-│   ├── Municipalidades/               # RegistrarMunicipalidad, SuspenderMunicipalidad,
-│   │                                  # ReactivarMunicipalidad, DarDeBajaMunicipalidad
+│   ├── Municipalidades/               # RegistrarMunicipalidad, CorregirIdentificadorCorto,
+│   │                                  # SuspenderMunicipalidad, ReactivarMunicipalidad,
+│   │                                  # DarDeBajaMunicipalidad
 │   ├── Invitaciones/                  # EmitirInvitacion, ReemplazarInvitacion, AceptarInvitacion
 │   ├── Usuarios/                      # CrearUsuarioDeMunicipalidad, DesactivarUsuario,
 │   │                                  # ReactivarUsuario, AsignarRol, RestablecerDobleFactor
 │   └── Postulantes/                   # SolicitarCambioCorreo, ConfirmarCambioCorreo,
-│                                      # SolicitarCorreccionIdentidad, ResolverCorreccionIdentidad,
+│                                      # SolicitarCorreccionIdentidad, PedirValidacionCorreccion,
+│                                      # ResolverCorreccionIdentidad,
 │                                      # SolicitarEliminacionCuenta, ResolverEliminacionCuenta
 ├── Auth/ProveedorDeUsuarios.php       # UserProvider: recupera usuarios en contexto global (login, sesión)
 ├── Concerns/BelongsToTenant.php       # trait: Global Scope que falla cerrado + tenant_id automático
+├── Concerns/TenantScope.php           # el Global Scope del trait
+├── Jobs/Concerns/ConTenant.php        # trait de jobs y notificaciones con tenantId explícito
 ├── Exceptions/ContextoDeTenantNoDefinidoException.php
 ├── Contracts/                         # PostulacionesAbiertasDelPostulante,
 │                                      # ConvocatoriasPublicadasDeLaMunicipalidad
@@ -87,42 +91,58 @@ app/
 │                                      # EstadoInvitacion, EstadoSolicitud
 ├── Http/
 │   ├── Controllers/
-│   │   ├── Admin/                     # EliminacionCuentaController, AuditoriaController (acciones de plataforma),
-│   │   │                              # MunicipalidadController, PlanController, MetricasController,
-│   │   │                              # InvitacionController, CorreccionIdentidadController
-│   │   ├── Rrhh/                      # UsuarioController, InvitacionController, AuditoriaController
+│   │   ├── Admin/                     # EliminacionCuentaController, AuditoriaController,
+│   │   │                              # MunicipalidadController, IdentificadorController,
+│   │   │                              # EstadoMunicipalidadController, PlanController, MetricasController,
+│   │   │                              # InvitacionController, CorreccionIdentidadController,
+│   │   │                              # DobleFactorController
+│   │   ├── Rrhh/                      # UsuarioController, InvitacionController, AuditoriaController,
+│   │   │                              # DobleFactorController
 │   │   ├── Postulante/                # PerfilController, FormacionController, ExperienciaController
 │   │   └── InvitacionAceptacionController.php
 │   ├── Middleware/                    # ResolverMunicipalidad, ExigirDobleFactor, ModoSoloLectura,
 │   │                                  # UsuarioActivo, EsRol, ExpirarSesionPorInactividad,
-│   │                                  # ContextoGlobalDeSuperAdmin
+│   │                                  # ContextoGlobalDeSuperAdmin, ContextoGlobal
 │   └── Requests/                      # un FormRequest por acción de escritura
 ├── Models/                            # Municipalidad, Plan, User, Invitacion, Postulante,
 │                                      # FormacionAcademica, ExperienciaLaboral, CambioCorreo,
 │                                      # SolicitudCorreccionIdentidad, SolicitudEliminacionCuenta, Auditoria
 ├── Notifications/                     # InvitacionRecibida, DobleFactorRestablecido,
-│                                      # CorreoAnteriorCambiado, VerificarCorreoNuevo
+│                                      # CorreoAnteriorCambiado, VerificarCorreoNuevo,
+│                                      # ValidacionCorreccionIdentidad, CorreccionIdentidadResuelta,
+│                                      # EliminacionCuentaResuelta
 ├── Policies/                          # Municipalidad, User, Invitacion, Postulante, Plan
 ├── Rules/                             # Ruc, Ubigeo, Dni, SlugMunicipalidad
 ├── Services/
 │   ├── MunicipalidadActual.php        # único punto de resolución del tenant
+│   ├── SinConvocatoriasPublicadas.php # adaptador por defecto del puerto (false)
+│   ├── SinPostulaciones.php           # adaptador por defecto del puerto (false)
 │   ├── LimitesDelPlan.php             # valida altas contra el plan
 │   ├── MetricasDeUso.php
+│   ├── RelojDeBaseDeDatos.php         # único lugar con SQL de hora (CURRENT_TIMESTAMP(6))
 │   └── Auditor.php
 └── Console/Commands/CrearSuperAdmin.php   # municas:crear-super-admin
 
 config/municas.php                     # slugs reservados, vigencia de invitación (7 días)
 database/{migrations,factories,seeders}/
-routes/{web.php,admin.php,rrhh.php,postulante.php}
-resources/js/pages/
-├── admin/{municipalidades,planes,metricas,correcciones}/
-├── rrhh/usuarios/
-├── postulante/{perfil,formacion,experiencia}/
-└── invitaciones/aceptar.tsx
+routes/{web.php,admin.php,rrhh.php,postulante.php}   # web.php: invitaciones y /politica-privacidad
+resources/js/
+├── components/logo-municipalidad.tsx  # alt + iniciales de respaldo
+├── lib/fecha.ts                       # único helper de fechas en America/Lima
+└── pages/
+    ├── admin/{municipalidades,planes,metricas,correcciones,eliminaciones,auditoria}/
+    ├── rrhh/{usuarios,auditoria}/
+    ├── postulante/{perfil,formacion,experiencia}/
+    ├── invitaciones/aceptar.tsx
+    ├── legal/politica-privacidad.tsx  # texto provisional
+    └── errors/no-encontrado.tsx       # 404 idéntico para inexistente y ajeno
 tests/
-├── Feature/{Municipalidades,Invitaciones,Aislamiento,Usuarios,Postulantes,DobleFactor,SoloLectura}/
-├── Arch/                              # modelos con tenant usan BelongsToTenant; sinAislamiento() y
-│                                      # withoutGlobalScope(s) solo en la lista cerrada de clases
+├── Datasets/ModelosConTenant.php
+├── Feature/{Municipalidades,Invitaciones,Aislamiento,Usuarios,Postulantes,DobleFactor,SoloLectura,
+│            Acceso,Auditoria}/
+├── Arch/                              # modelos con tenant usan BelongsToTenant; sinAislamiento(),
+│                                      # withoutGlobalScope(s) y SQL crudo solo en la lista cerrada;
+│                                      # slugs reservados frente a las rutas registradas
 └── Unit/Rules/
 ```
 
@@ -130,7 +150,8 @@ tests/
 
 ## Complexity Tracking
 
-| Decisión                                                                                                                                    | Por qué es necesaria                                                                                                                                                                                    | Alternativa más simple rechazada porque                                                                                                                                                                                                                                          |
-| ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `users` única con `rol` y `tenant_id` nullable + `postulantes` 1:1 (en vez de dos tablas/guards)                                            | Fortify admite un solo guard; el correo único global implementa FR-011a sin código extra                                                                                                                | Dos tablas y dos guards obligan a duplicar Fortify (2FA, verificación, reset) y a validar a mano la exclusión de correos                                                                                                                                                         |
-| Scope de `BelongsToTenant` que **falla cerrado** + escape explícito `MunicipalidadActual::sinAislamiento()` con lista cerrada de llamadores | El login, la recuperación de la sesión, el Súper Admin, los comandos de consola y la aceptación de invitaciones consultan sin municipalidad actual; el escape debe existir pero no puede ser silencioso | El scope que devuelve todas las filas sin contexto (versión anterior de este plan): un middleware omitido o un job sin tenant filtraría datos entre municipalidades. Ahora el olvido produce una excepción, y una prueba de arquitectura impide usar el escape fuera de la lista |
+| Decisión                                                                                                                                    | Por qué es necesaria                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Alternativa más simple rechazada porque                                                                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users` única con `rol` y `tenant_id` nullable + `postulantes` 1:1 (en vez de dos tablas/guards)                                            | Fortify admite un solo guard; el correo único global implementa FR-011a sin código extra                                                                                                                                                                                                                                                                                                                                                                              | Dos tablas y dos guards obligan a duplicar Fortify (2FA, verificación, reset) y a validar a mano la exclusión de correos                                                                                                                                                         |
+| Scope de `BelongsToTenant` que **falla cerrado** + escape explícito `MunicipalidadActual::sinAislamiento()` con lista cerrada de llamadores | El login, la recuperación de la sesión, el desafío de doble factor, el registro público, las rutas del postulante (cuenta global), el Súper Admin, los comandos de consola y la aceptación de invitaciones consultan sin municipalidad actual; el escape debe existir pero no puede ser silencioso                                                                                                                                                                    | El scope que devuelve todas las filas sin contexto (versión anterior de este plan): un middleware omitido o un job sin tenant filtraría datos entre municipalidades. Ahora el olvido produce una excepción, y una prueba de arquitectura impide usar el escape fuera de la lista |
+| Driver `database` para sesión, caché y colas hasta el Sprint 3 (la constitución fija Redis)                                                 | Los entornos de desarrollo (Laragon) y de pruebas de los Sprints 1–2 no tienen Redis; el código no depende del driver: la expiración por inactividad guarda la última actividad en la propia sesión y el restablecimiento de 2FA invalida sesiones con `users.sesiones_invalidadas_en`, sin leer la tabla `sessions` ni usar `DB::table()`. En el Sprint 3 se incorpora Redis y migrar es solo cambiar `SESSION_DRIVER`, `CACHE_STORE` y `QUEUE_CONNECTION` en `.env` | Instalar y operar Redis desde el Sprint 1 añade infraestructura que esta feature no necesita aún; atar el código a `sessions.last_activity` o borrar filas de `sessions` impediría migrar a Redis sin cambiar código                                                             |
