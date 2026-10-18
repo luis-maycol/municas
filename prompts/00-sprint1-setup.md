@@ -3,10 +3,10 @@
 Lee AGENTS.md (Boost ahí junta las reglas de MuniCAS). Vamos a configurar la base de MuniCAS siguiendo la Fase 3 de nuestra guía del stack, más las reglas propias del proyecto. No crees ninguna funcionalidad de negocio todavía. Haz una cosa a la vez y muéstrame la verificación de cada punto:
 
 1. **AppServiceProvider, en `configureDefaults()`:**
-   - `Schema::defaultStringLength(191)` (estándar de la guía).
-   - `Pluralizer::useLanguage('spanish')`
-   - `Model::shouldBeStrict(! app()->isProduction())`
-   - `Date::use(CarbonImmutable::class)`
+    - `Schema::defaultStringLength(191)` (estándar de la guía).
+    - `Pluralizer::useLanguage('spanish')`
+    - `Model::shouldBeStrict(! app()->isProduction())`
+    - `Date::use(CarbonImmutable::class)`
 2. **Registro:** el registro público de Fortify queda activo, pero solo para cuentas de postulante. La regla del personal por invitación ya está en `.ai/guidelines/municas.md` y se implementa en la feature 001: no la implementes ahora.
 3. **Larastan nivel 7:** `larastan/larastan` y `phpstan.neon` ya existen en el starter kit: sube a `level: 7` sobre `app/` y `routes/`, sin baseline. Corrige los errores del código del starter kit.
 4. **Pint, ESLint, Prettier y TypeScript:** verifica que los scripts de lint del starter kit funcionen. Agrega el script de npm `check` que ejecute ESLint, Prettier en modo verificación y `tsc --noEmit`.
