@@ -1,50 +1,84 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+Sync Impact Report
+- Version change: (plantilla sin ratificar) → 1.0.0
+- Principios modificados: ninguno renombrado; se definen I–IX por primera vez
+- Secciones añadidas: Principios Fundamentales (I–IX), Stack y Restricciones Técnicas,
+  Flujo de Desarrollo y Puertas de Calidad, Gobernanza
+- Secciones eliminadas: ninguna
+- TODOs diferidos: ninguno
+-->
+# Constitución de MuniCAS
 
-## Core Principles
+MuniCAS es un SaaS multitenant para que las municipalidades del Perú gestionen convocatorias CAS
+(D. Leg. 1057) de forma 100 % digital.
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+## Principios Fundamentales
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### I. Aislamiento multitenant (NO NEGOCIABLE)
+La base de datos y el esquema son compartidos, con `tenant_id` en cada fila. Toda entidad de
+negocio, salvo la cuenta global del postulante, MUST filtrarse con Global Scope y MUST volver a
+verificarse en la Policy. Un acceso cruzado entre municipalidades MUST responder 404. Cada entidad
+nueva MUST incluir pruebas de aislamiento entre tenants.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### II. Fuente única de tiempo (NO NEGOCIABLE)
+Que una postulación o un reclamo esté en plazo lo decide únicamente `CURRENT_TIMESTAMP(6)` del
+nodo Primary, sincronizado por NTP, dentro de la misma sentencia que registra el dato, con
+intervalo semiabierto [inicio, cierre). Está prohibido usar la hora de PHP o del navegador para
+esa decisión y está prohibido bloquear la fila de la convocatoria (`lockForUpdate()`).
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### III. Expedientes fuera del servidor de aplicación
+Los PDF (máx. 50 MB) MUST subirse directo a S3 con URL prefirmadas. Nunca pasan por PHP ni se
+guardan en MySQL o en el disco local. La base de datos guarda solo metadatos y la huella SHA-256.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### IV. Integridad en la base de datos
+Las reglas que no pueden fallar (una postulación por convocatoria y postulante; claves foráneas
+con `restrictOnDelete`) MUST expresarse como restricciones de MySQL, no solo como validaciones en
+PHP. Las operaciones críticas MUST ser transacciones ACID y los jobs MUST despacharse después del
+commit.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+### V. Monolito modular y simplicidad
+No hay microservicios. No se añaden dependencias sin justificación escrita en `plan.md`. Las
+integraciones externas (firma digital, correo, almacenamiento) MUST usarse detrás de interfaces
+(puertos y adaptadores).
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### VI. Pruebas primero y calidad automática
+Cada requisito MUST tener pruebas Pest ejecutadas sobre MySQL. Nada se integra si falla Pest,
+Larastan nivel 7 o Pint. Las pruebas de plazo MUST fijar la hora con la base de datos, no con
+el reloj de PHP.
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+### VII. Seguridad y datos personales
+Se cumple la Ley N.° 29733: mínimo privilegio, doble factor para el personal municipal, DNI
+parcialmente oculto en publicaciones, y auditoría de accesos a expedientes y de cambios de
+puntajes.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+### VIII. Accesibilidad y uso real
+La interfaz MUST ser mobile-first, cumplir WCAG 2.1 AA, usar español claro y sin jerga, y estar
+pensada para conexiones lentas. La hora mostrada al ciudadano MUST provenir del servidor.
 
-## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
+### IX. Trazabilidad SDD
+Ningún código sin tarea en `tasks.md`. Cada tarea MUST referenciar su requisito (RF/RNF) y
+integrarse en un commit propio.
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+## Stack y Restricciones Técnicas
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+Stack fijo: Laravel 13 (PHP 8.3+), React 19 + TypeScript con Inertia v3, Tailwind v4 + shadcn/ui,
+Laravel Fortify, Laravel Wayfinder, Pest v4, MySQL 8 (Primary-Replica), Redis (caché, colas,
+sesiones) y almacenamiento compatible con S3. Cambiar o ampliar este stack exige enmendar esta
+constitución o justificarlo en `plan.md` (Principio V).
+
+## Flujo de Desarrollo y Puertas de Calidad
+
+- El flujo es Spec Kit: `spec.md` → `plan.md` → `tasks.md` → implementación.
+- Una tarea de `tasks.md` equivale a un commit, con el ID de la tarea en el mensaje.
+- Antes de dar una tarea por terminada MUST pasar Pest, Larastan nivel 7 y Pint.
+- Si una tarea contradice esta constitución, MUST detenerse y escalarse; no se corrige en silencio.
+
+## Gobernanza
+
+Esta constitución prevalece sobre cualquier otra práctica. Toda enmienda MUST registrarse con
+fecha, motivo e impacto, y aumentar la versión según semver: MAJOR por eliminar o redefinir un
+principio de forma incompatible, MINOR por añadir o ampliar un principio o sección, PATCH por
+aclaraciones. Toda revisión de código y de plan MUST verificar el cumplimiento de estos
+principios; las desviaciones se justifican por escrito en `plan.md`.
+
+**Version**: 1.0.0 | **Ratified**: 2026-10-18 | **Last Amended**: 2026-10-18
