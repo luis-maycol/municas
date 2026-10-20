@@ -6,8 +6,9 @@
         "build": "vp build",
         "build:ssr": "vp build && vp build --ssr",
         "dev": "vp dev",
-        "check": "vp check && tsc --noEmit",
+        "check": "vp check && tsc --noEmit && npm run test:js",
         "check:fix": "vp check --fix",
+        "test:js": "vp test run --passWithNoTests",
         "types:check": "tsc --noEmit"
     },
     "dependencies": {
