@@ -42,6 +42,7 @@ description: 'Lista de tareas de la feature 001: core multitenant y acceso'
 - [ ] T004 [P] Ajustar `config/session.php` y `.env.example`: `SESSION_DRIVER=database`, `CACHE_STORE=database` y `QUEUE_CONNECTION=database` hasta el Sprint 3 (luego Redis cambiando solo `.env`; ver Complexity Tracking del plan), `SESSION_LIFETIME=120`; y `config/auth.php`: `verification.expire` = 60 minutos (FR-014e, FR-012a, R-05, R-19)
 - [ ] T005 [P] Crear el helper único de fechas `resources/js/lib/fecha.ts` con `formatearFecha(iso)` y `formatearFechaHora(iso)` usando `Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima' })`; confirmar que `config('app.timezone')` es `UTC` (FR-017, R-14)
 - [ ] T129 [P] Configurar las pruebas del frontend: **primero verificar que `vp test` existe** en la versión de Vite+ instalada (`npx vp test --help`; Vitest viene incluido en Vite+, sin dependencias nuevas). Si existe, añadir a `package.json` el script `test:js` (`vp test run`) e incluirlo en `check` (`vp check && tsc --noEmit && npm run test:js`). Si **no** existe, no tocar `package.json`, anotarlo en el commit y hacer T122 como prueba Pest del lado del servidor (FR-017, Principio VI, R-14)
+- [ ] T131 [P] Aplicar los tokens de `docs/design.md` en `resources/css/app.css` como variables CSS de shadcn/Tailwind v4 (`--primary` #306066, `--background`, `--foreground`, `--muted-foreground`, `--border`, `--input`, `--ring`, `--destructive`, `--radius` 0.5rem), configurar Public Sans y JetBrains Mono como archivos woff2 en `resources/fonts` con `@font-face`, y ajustar los componentes shadcn ya instalados en `resources/js/components/ui/` a esos tokens. Sin colores literales en componentes. Verificar con `npm run check` (Principio VIII de la constitución v1.1.0; FR-017: accesibilidad WCAG 2.1 AA, contraste y foco visible)
 
 ---
 
@@ -308,6 +309,7 @@ description: 'Lista de tareas de la feature 001: core multitenant y acceso'
 ### Phase Dependencies
 
 - **Setup (Phase 1)**: sin dependencias.
+- **T131 (Setup, sistema de diseño)**: precede a toda tarea de página de interfaz (login, registro, invitación, panel de municipalidades, usuarios, perfil del postulante: T054, T055, T056, T064, T074, T093, T100, T101 y cualquier otra página `.tsx`). Esas pantallas siguen el prototipo y `docs/design.md`, sin colores literales.
 - **Foundational (Phase 2)**: depende de Setup y BLOQUEA todas las historias. Dentro de la fase, T006 y T130 van primero; las tablas y modelos con `tenant_id` y los globales de la misma fase (T012–T019) dependen de T130, así que la prueba de arquitectura vigila el código de tenancy desde su primer commit.
 - **US1 (Phase 3)** y **US2 (Phase 4)**: P1, dependen solo de Foundational. US2 reutiliza `InvitacionRecibida` (T042) en T065; si se hace antes que US1, T065 se aplica al terminar T042. T058 (US2) amplía el archivo de T130 y no lo reemplaza.
 - **US3 (Phase 5)**: depende de Foundational y usa `EmitirInvitacion`/`ReemplazarInvitacion` de US1 (T043) y `UsuarioController` de US2 (T063).
@@ -323,7 +325,7 @@ description: 'Lista de tareas de la feature 001: core multitenant y acceso'
 
 ### Parallel Opportunities
 
-- Setup: T002–T005 y T129 en paralelo tras T001.
+- Setup: T002–T005, T129 y T131 en paralelo tras T001.
 - Foundational: T006 y T130 en paralelo al inicio; T015, T016 en paralelo; T018, T019 en paralelo; T022–T024 en paralelo.
 - Pruebas de cada historia marcadas [P] en paralelo (archivos distintos).
 - US1: T037–T041 en paralelo; T047, T048 en paralelo; T053, T055, T056 en paralelo.
