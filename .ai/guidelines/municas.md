@@ -42,3 +42,4 @@ Patrón de siete piezas de la Guía Base del Stack: Migration → Model (`#[Fill
 - Postulación como asistente de pasos: Puesto → Datos → Declaraciones → Expediente → Revisión → Confirmación.
 - La cuenta regresiva usa la hora del servidor (desfase calculado), nunca el reloj del dispositivo.
 - Identidad visual propia de MuniCAS + logo de cada municipalidad. No usar el escudo nacional ni la marca gob.pe.
+- Sistema de diseño: `docs/design.md` es la fuente de verdad (colores, Public Sans, componentes shadcn/ui). Los tokens viven como variables CSS en `resources/css/app.css`; no escribir colores literales en componentes.
