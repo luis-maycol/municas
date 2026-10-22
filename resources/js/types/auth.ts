@@ -3,6 +3,7 @@ export type User = {
     name: string;
     email: string;
     avatar?: string;
+    rol: 'super_admin' | 'rrhh' | 'evaluador' | 'postulante';
     email_verified_at: string | null;
     two_factor_enabled?: boolean;
     created_at: string;

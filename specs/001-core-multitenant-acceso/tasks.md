@@ -133,7 +133,7 @@ description: 'Lista de tareas de la feature 001: core multitenant y acceso'
 - [ ] T054 [US1] Páginas Inertia `resources/js/pages/admin/municipalidades/index.tsx`, `create.tsx` (formulario con todos los campos del contrato, subida de logo, selección de plan, datos del primer RRHH), `show.tsx` (datos de la entidad, botón «Reemitir invitación», formulario de corrección de identificador) y `edit.tsx`, usando Wayfinder y `formatearFecha` (depende de T049, T050, T053) (FR-001, FR-002c, FR-017)
 - [ ] T055 [P] [US1] Páginas `resources/js/pages/admin/planes/index.tsx`, `create.tsx` y `edit.tsx` (depende de T051) (FR-005)
 - [ ] T056 [P] [US1] Página `resources/js/pages/invitaciones/aceptar.tsx`: nombre y correo de solo lectura, contraseña y confirmación (mín. 12, `PasswordInput`), estado de error neutro (depende de T052) (FR-007, FR-014d)
-- [ ] T057 [US1] Añadir la navegación del Súper Admin en `resources/js/components/app-sidebar.tsx` (enlaces Municipalidades y Planes solo si `auth.user.rol === 'super_admin'`) y compartir `rol` en `app/Http/Middleware/HandleInertiaRequests.php` (FR-001)
+- [x] T057 [US1] Añadir la navegación del Súper Admin en `resources/js/components/app-sidebar.tsx` (enlaces Municipalidades y Planes solo si `auth.user.rol === 'super_admin'`) y compartir `rol` en `app/Http/Middleware/HandleInertiaRequests.php` (FR-001)
 
 **Checkpoint**: T030–T036 en verde; quickstart escenarios 1–3 cumplidos manualmente.
 
