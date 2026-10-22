@@ -83,6 +83,9 @@
     --color-destructive: var(--destructive);
     --color-destructive-foreground: var(--destructive-foreground);
 
+    --color-danger: var(--danger);
+    --color-danger-soft: var(--danger-soft);
+
     --color-border: var(--border);
     --color-input: var(--input);
     --color-ring: var(--ring);
@@ -121,6 +124,8 @@
     --accent-foreground: #306066;
     --destructive: #b42318;
     --destructive-foreground: #ffffff;
+    --danger: #b42318;
+    --danger-soft: #fdecea;
     --border: #e2e6ec;
     --input: #bac3cf;
     --ring: #306066;
@@ -158,6 +163,8 @@
     --accent-foreground: oklch(0.985 0 0);
     --destructive: oklch(0.396 0.141 25.723);
     --destructive-foreground: oklch(0.637 0.237 25.331);
+    --danger: #b42318;
+    --danger-soft: #fdecea;
     --border: oklch(0.269 0 0);
     --input: oklch(0.269 0 0);
     --ring: oklch(0.439 0 0);

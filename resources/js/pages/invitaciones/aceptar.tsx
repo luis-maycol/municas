@@ -21,9 +21,9 @@ export default function AceptarInvitacion({ token, invitacion, error }: Props) {
             <Head title="Activar cuenta" />
 
             {invitacion === null ? (
-                <Alert className="border-destructive bg-card text-destructive">
+                <Alert variant="destructive">
                     <CircleAlert aria-hidden="true" />
-                    <AlertDescription className="text-destructive">
+                    <AlertDescription>
                         {error ?? 'Invitación inválida, usada o vencida.'}
                     </AlertDescription>
                 </Alert>
@@ -36,9 +36,9 @@ export default function AceptarInvitacion({ token, invitacion, error }: Props) {
                     {({ processing, errors }) => (
                         <>
                             {errors.invitacion && (
-                                <Alert className="border-destructive bg-card text-destructive">
+                                <Alert variant="destructive">
                                     <CircleAlert aria-hidden="true" />
-                                    <AlertDescription className="text-destructive">
+                                    <AlertDescription>
                                         {errors.invitacion}
                                     </AlertDescription>
                                 </Alert>
