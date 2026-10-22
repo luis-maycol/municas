@@ -46,8 +46,8 @@ class RegistrarMunicipalidadRequest extends FormRequest
             'ubigeo' => ['required', 'string', new Ubigeo],
             'tipo' => ['required', Rule::enum(TipoMunicipalidad::class)],
             'slug' => ['required', 'string', new SlugMunicipalidad, 'unique:municipalidades,slug'],
-            // Máximo 1 MB y 1024 × 1024 px: el logo se sirve tal cual, sin imágenes pesadas.
-            'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024', 'dimensions:max_width=1024,max_height=1024'],
+            // Máximo 1 MB y 2000 × 2000 px: el logo se sirve tal cual, sin imágenes pesadas.
+            'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024', 'dimensions:max_width=2000,max_height=2000'],
             'plan_id' => ['required', 'integer', 'exists:planes,id'],
             'admin_nombre' => ['required', 'string', 'max:150'],
             'admin_email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
@@ -117,7 +117,7 @@ class RegistrarMunicipalidadRequest extends FormRequest
             'logo.image' => 'El logo debe ser una imagen PNG, JPG o WebP.',
             'logo.mimes' => 'El logo debe ser PNG, JPG o WebP (no se admite SVG).',
             'logo.max' => 'El logo no puede pesar más de 1 MB.',
-            'logo.dimensions' => 'El logo no puede superar 1024 × 1024 píxeles.',
+            'logo.dimensions' => 'El logo no puede superar 2000 × 2000 píxeles.',
             'plan_id.exists' => 'El plan elegido no existe.',
         ];
     }
