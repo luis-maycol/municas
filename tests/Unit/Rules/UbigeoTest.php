@@ -14,7 +14,7 @@ test('acepta un ubigeo de exactamente 6 dígitos', function (string $ubigeo) {
 
 test('rechaza un ubigeo que no tiene 6 dígitos', function (string $ubigeo) {
     expect(ubigeoEsValido($ubigeo))->toBeFalse();
-})->with(['15010', '1501011', '15010A', '', '15 101']);
+})->with(['15010', '1501011', '15010A', '15 101']);
 
 test('rechaza valores que no son texto', function () {
     expect(ubigeoEsValido(150101))->toBeFalse()

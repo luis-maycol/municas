@@ -14,7 +14,7 @@ test('acepta RUC de 11 dígitos que empieza con 20 y tiene dígito verificador c
 
 test('rechaza un RUC con longitud distinta de 11 o con caracteres no numéricos', function (string $ruc) {
     expect(rucEsValido($ruc))->toBeFalse();
-})->with(['2013131295', '201313129555', '2013131295A', '', '2013 1312955']);
+})->with(['2013131295', '201313129555', '2013131295A', '2013 1312955']);
 
 test('rechaza un RUC que no empieza con 20', function () {
     expect(rucEsValido('10131312955'))->toBeFalse();

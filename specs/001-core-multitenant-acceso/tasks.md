@@ -113,7 +113,7 @@ description: 'Lista de tareas de la feature 001: core multitenant y acceso'
 
 ### Implementation for User Story 1
 
-- [ ] T037 [P] [US1] Reglas `app/Rules/Ruc.php`, `app/Rules/Ubigeo.php` y `app/Rules/SlugMunicipalidad.php` (lee `config('municas.slugs_reservados')`) con mensajes en español que indican el motivo (FR-002, FR-002a)
+- [x] T037 [P] [US1] Reglas `app/Rules/Ruc.php`, `app/Rules/Ubigeo.php` y `app/Rules/SlugMunicipalidad.php` (lee `config('municas.slugs_reservados')`) con mensajes en español que indican el motivo (FR-002, FR-002a)
 - [ ] T038 [P] [US1] Puerto `app/Contracts/ConvocatoriasPublicadasDeLaMunicipalidad.php` (`existe(Municipalidad): bool`) y adaptador por defecto `app/Services/SinConvocatoriasPublicadas.php` (devuelve `false`), enlazado en `AppServiceProvider` (FR-002c, R-09)
 - [ ] T039 [P] [US1] `database/seeders/PlanSeeder.php` con planes de ejemplo (`Básico`, `Estándar`, `Provincial`) y llamada desde `DatabaseSeeder` (FR-005; quickstart §Preparación)
 - [ ] T040 [P] [US1] Policies `app/Policies/PlanPolicy.php` (CRUD solo `super_admin`) y `app/Policies/MunicipalidadPolicy.php` (`viewAny/view/create/update/corregirIdentificador/suspender/reactivar/darDeBaja` solo `super_admin`; `corregirIdentificador` además exige que el puerto devuelva `false`) (contracts §Policies)
