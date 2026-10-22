@@ -63,6 +63,7 @@ return [
         'password.confirm.store',
         'password.confirmation',
         'passkey.confirm',
+        'passkey.confirm-options',
         'two-factor.*',
         'verification.*',
     ],
