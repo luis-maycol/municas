@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\IdentificadorController;
+use App\Http\Controllers\Admin\InvitacionController;
 use App\Http\Controllers\Admin\MunicipalidadController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,3 +21,6 @@ Route::resource('municipalidades', MunicipalidadController::class)
 
 Route::patch('municipalidades/{municipalidad}/identificador', [IdentificadorController::class, 'update'])
     ->name('municipalidades.identificador.update');
+
+Route::post('municipalidades/{municipalidad}/invitaciones', [InvitacionController::class, 'store'])
+    ->name('municipalidades.invitaciones.store');
