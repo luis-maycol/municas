@@ -3,8 +3,10 @@
 namespace App\Providers;
 
 use App\Auth\ProveedorDeUsuarios;
+use App\Contracts\ConvocatoriasPublicadasDeLaMunicipalidad;
 use App\Models\Passkey;
 use App\Services\MunicipalidadActual;
+use App\Services\SinConvocatoriasPublicadas;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
@@ -25,6 +27,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(MunicipalidadActual::class);
+        $this->app->bind(ConvocatoriasPublicadasDeLaMunicipalidad::class, SinConvocatoriasPublicadas::class);
     }
 
     /**
