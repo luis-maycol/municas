@@ -81,3 +81,7 @@ test('el SQL crudo y CURRENT_TIMESTAMP solo aparecen en RelojDeBaseDeDatos y Ace
         'app/Actions/Invitaciones/AceptarInvitacion.php',
     ]))->toBe([]);
 });
+
+test('la hora de negocio nunca sale de now() ni de Carbon::now() de PHP', function () {
+    expect(infractores(['now(', 'Carbon::now('], []))->toBe([]);
+});

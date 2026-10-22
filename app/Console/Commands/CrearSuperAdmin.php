@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Enums\Rol;
 use App\Models\User;
 use App\Services\MunicipalidadActual;
+use App\Services\RelojDeBaseDeDatos;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -21,7 +22,7 @@ use Illuminate\Support\Str;
 #[Description('Crea una cuenta de Súper Admin y envía el enlace para definir su contraseña')]
 class CrearSuperAdmin extends Command
 {
-    public function handle(MunicipalidadActual $municipalidadActual): int
+    public function handle(MunicipalidadActual $municipalidadActual, RelojDeBaseDeDatos $reloj): int
     {
         $argumento = $this->argument('email');
         $email = is_string($argumento) ? Str::lower(trim($argumento)) : '';
@@ -34,7 +35,7 @@ class CrearSuperAdmin extends Command
             return self::FAILURE;
         }
 
-        $resultado = $municipalidadActual->sinAislamiento(function () use ($email): ?string {
+        $resultado = $municipalidadActual->sinAislamiento(function () use ($email, $reloj): ?string {
             if (User::query()->where('email', $email)->exists()) {
                 return null;
             }
@@ -47,7 +48,7 @@ class CrearSuperAdmin extends Command
             $usuario->forceFill([
                 'rol' => Rol::SuperAdmin,
                 'tenant_id' => null,
-                'email_verified_at' => now(),
+                'email_verified_at' => $reloj->ahora(),
             ])->save();
 
             return Password::broker(config('fortify.passwords'))->sendResetLink(['email' => $email]);
