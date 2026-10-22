@@ -14,7 +14,7 @@ test('los mensajes de validación y autenticación están en español', function
 });
 
 test('los correos de verificación y restablecimiento están en español', function () {
-    $usuario = User::factory()->unverified()->create();
+    $usuario = crearUsuarioGlobal(User::factory()->unverified());
 
     $verificacion = (new VerifyEmail)->toMail($usuario);
     $restablecimiento = (new ResetPassword('token'))->toMail($usuario);

@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\User;
+use App\Services\MunicipalidadActual;
+use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -46,7 +49,13 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * Crea una cuenta global (postulante por defecto, o super_admin con su estado) dentro de un
+ * contexto global declarado: sin municipalidad actual, BelongsToTenant falla cerrado (R-03).
+ */
+function crearUsuarioGlobal(?UserFactory $factory = null): User
 {
-    // ..
+    return app(MunicipalidadActual::class)->sinAislamiento(
+        fn (): User => ($factory ?? User::factory())->create(),
+    );
 }
