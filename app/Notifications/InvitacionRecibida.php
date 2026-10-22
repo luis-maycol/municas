@@ -47,7 +47,7 @@ class InvitacionRecibida extends Notification implements ShouldBeEncrypted, Shou
             ->greeting('Hola:')
             ->line("La {$this->municipalidad} le invita a MuniCAS con el rol de {$this->rol->etiqueta()}.")
             ->line('Para activar su cuenta, abra el enlace y defina su contraseña.')
-            ->action('Activar mi cuenta', url("/invitaciones/{$this->token}"))
+            ->action('Activar mi cuenta', route('invitaciones.show', ['token' => $this->token]))
             ->line("El enlace es personal, sirve una sola vez y vence en {$this->diasDeVigencia} días.")
             ->line('Si no esperaba esta invitación, ignore este correo.');
     }
