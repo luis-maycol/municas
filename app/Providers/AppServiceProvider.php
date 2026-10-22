@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Passkey;
+use App\Services\MunicipalidadActual;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
@@ -20,7 +21,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->scoped(MunicipalidadActual::class);
     }
 
     /**
