@@ -52,10 +52,11 @@ expect()->extend('toBeOne', function () {
 /**
  * Crea una cuenta global (postulante por defecto, o super_admin con su estado) dentro de un
  * contexto global declarado: sin municipalidad actual, BelongsToTenant falla cerrado (R-03).
+ * Se recarga desde la BD para tener todas las columnas, como el usuario que lee `usuario.activo`.
  */
 function crearUsuarioGlobal(?UserFactory $factory = null): User
 {
     return app(MunicipalidadActual::class)->sinAislamiento(
-        fn (): User => ($factory ?? User::factory())->create(),
+        fn (): User => ($factory ?? User::factory())->create()->refresh(),
     );
 }
