@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ExigirDobleFactor;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\UsuarioActivo;
@@ -20,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'usuario.activo' => UsuarioActivo::class,
+            'doble.factor' => ExigirDobleFactor::class,
         ]);
 
         $middleware->web(append: [
@@ -27,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             UsuarioActivo::class,
+            ExigirDobleFactor::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
