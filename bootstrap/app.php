@@ -4,7 +4,6 @@ use App\Http\Middleware\ContextoGlobal;
 use App\Http\Middleware\ContextoGlobalDeSuperAdmin;
 use App\Http\Middleware\EsRol;
 use App\Http\Middleware\ExigirDobleFactor;
-use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ResolverMunicipalidad;
 use App\Http\Middleware\UsuarioActivo;
@@ -42,7 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        $middleware->encryptCookies(except: ['sidebar_state']);
 
         $middleware->alias([
             'usuario.activo' => UsuarioActivo::class,
@@ -54,7 +53,6 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->web(append: [
-            HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             UsuarioActivo::class,
