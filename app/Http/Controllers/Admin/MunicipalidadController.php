@@ -14,6 +14,7 @@ use App\Models\Municipalidad;
 use App\Models\Plan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -130,7 +131,12 @@ class MunicipalidadController extends Controller
             'ubigeo' => $municipalidad->ubigeo,
             'tipo' => $municipalidad->tipo->value,
             'slug' => $municipalidad->slug,
+            'tipo_etiqueta' => $municipalidad->tipo->etiqueta(),
             'estado' => $municipalidad->estado->value,
+            'estado_etiqueta' => $municipalidad->estado->etiqueta(),
+            'logo_url' => $municipalidad->logo_ruta === null
+                ? null
+                : Storage::disk(config()->string('filesystems.default'))->url($municipalidad->logo_ruta),
             'plan_id' => $municipalidad->plan_id,
             'plan' => $municipalidad->relationLoaded('plan') ? $municipalidad->plan->nombre : null,
         ];
