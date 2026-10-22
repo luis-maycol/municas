@@ -32,6 +32,7 @@ class InvitacionAceptacionController extends Controller
             && $invitacion->vence_en->greaterThan($reloj->ahora());
 
         return Inertia::render('invitaciones/aceptar', [
+            'token' => $token,
             'invitacion' => $vigente ? ['nombre' => $invitacion->nombre, 'email' => $invitacion->email] : null,
             'error' => $vigente ? null : InvitacionRechazadaException::invalida()->getMessage(),
         ]);
