@@ -7,6 +7,7 @@ use App\Enums\EstadoInvitacion;
 use App\Exceptions\InvitacionRechazadaException;
 use App\Http\Requests\AceptarInvitacionRequest;
 use App\Models\Invitacion;
+use App\Models\Municipalidad;
 use App\Services\MunicipalidadActual;
 use App\Services\RelojDeBaseDeDatos;
 use Illuminate\Http\RedirectResponse;
@@ -31,9 +32,16 @@ class InvitacionAceptacionController extends Controller
             && $invitacion->estado === EstadoInvitacion::Pendiente
             && $invitacion->vence_en->greaterThan($reloj->ahora());
 
+        $municipalidad = $vigente ? Municipalidad::query()->find($invitacion->tenant_id) : null;
+
         return Inertia::render('invitaciones/aceptar', [
             'token' => $token,
-            'invitacion' => $vigente ? ['nombre' => $invitacion->nombre, 'email' => $invitacion->email] : null,
+            'invitacion' => $vigente ? [
+                'nombre' => $invitacion->nombre,
+                'email' => $invitacion->email,
+                'rol' => $invitacion->rol->etiqueta(),
+                'razon_social' => $municipalidad?->razon_social,
+            ] : null,
             'error' => $vigente ? null : InvitacionRechazadaException::invalida()->getMessage(),
         ]);
     }

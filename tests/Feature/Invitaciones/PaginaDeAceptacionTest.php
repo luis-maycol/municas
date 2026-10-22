@@ -23,6 +23,8 @@ test('el enlace vigente muestra el formulario con el nombre y el correo fijados'
             ->component('invitaciones/aceptar')
             ->where('invitacion.email', 'ana@muni.pe')
             ->where('invitacion.nombre', 'Ana Quispe')
+            ->where('invitacion.razon_social', $municipalidad->razon_social)
+            ->where('invitacion.rol', 'Recursos Humanos')
             ->where('error', null));
 });
 

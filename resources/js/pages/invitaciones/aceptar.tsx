@@ -11,7 +11,12 @@ import { store } from '@/routes/invitaciones';
 
 type Props = {
     token: string;
-    invitacion: { nombre: string; email: string } | null;
+    invitacion: {
+        nombre: string;
+        email: string;
+        rol: string;
+        razon_social: string | null;
+    } | null;
     error: string | null;
 };
 
@@ -43,6 +48,27 @@ export default function AceptarInvitacion({ token, invitacion, error }: Props) {
                                     </AlertDescription>
                                 </Alert>
                             )}
+
+                            <dl className="grid gap-1 rounded-lg border border-border bg-card p-4 text-sm">
+                                {invitacion.razon_social && (
+                                    <div className="flex flex-wrap gap-x-2">
+                                        <dt className="text-muted-foreground">
+                                            Municipalidad
+                                        </dt>
+                                        <dd className="font-medium">
+                                            {invitacion.razon_social}
+                                        </dd>
+                                    </div>
+                                )}
+                                <div className="flex flex-wrap gap-x-2">
+                                    <dt className="text-muted-foreground">
+                                        Rol
+                                    </dt>
+                                    <dd className="font-medium">
+                                        {invitacion.rol}
+                                    </dd>
+                                </div>
+                            </dl>
 
                             <div className="grid gap-2">
                                 <Label htmlFor="correo">
