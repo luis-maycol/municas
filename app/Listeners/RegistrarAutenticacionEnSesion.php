@@ -2,6 +2,7 @@
 
 namespace App\Listeners;
 
+use App\Services\RelojDeBaseDeDatos;
 use Illuminate\Auth\Events\Login;
 
 /**
@@ -13,8 +14,10 @@ class RegistrarAutenticacionEnSesion
 {
     public const CLAVE_DE_SESION = 'municas.autenticado_en';
 
+    public function __construct(private readonly RelojDeBaseDeDatos $reloj) {}
+
     public function handle(Login $event): void
     {
-        session()->put(self::CLAVE_DE_SESION, now()->toISOString());
+        session()->put(self::CLAVE_DE_SESION, $this->reloj->ahora()->toISOString());
     }
 }
