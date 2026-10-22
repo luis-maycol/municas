@@ -59,7 +59,7 @@ description: 'Lista de tareas de la feature 001: core multitenant y acceso'
 
 ### Núcleo de tenancy
 
-- [ ] T007 Crear `app/Exceptions/ContextoDeTenantNoDefinidoException.php` (mensaje en español que indica el modelo consultado) (FR-015a, R-03)
+- [x] T007 Crear `app/Exceptions/ContextoDeTenantNoDefinidoException.php` (mensaje en español que indica el modelo consultado) (FR-015a, R-03)
 - [ ] T008 Crear `app/Services/MunicipalidadActual.php` registrado como `scoped` en `AppServiceProvider` (se limpia por petición y por job): `establecer(Municipalidad)`, `obtener(): ?Municipalidad`, `id(): ?int`, `limpiar()`, `enContextoGlobal(): bool` y `sinAislamiento(Closure $callback): mixed` que activa el contexto global solo durante el _closure_ y lo restaura en `finally` (FR-002b, R-02, R-03; contracts/puertos-y-notificaciones.md)
 - [ ] T009 Crear `app/Concerns/TenantScope.php` y `app/Concerns/BelongsToTenant.php`: el scope filtra `WHERE tenant_id = :id` con municipalidad actual, no filtra dentro de `sinAislamiento()` y en otro caso lanza `ContextoDeTenantNoDefinidoException`; el _creating hook_ asigna `tenant_id` desde la municipalidad actual, en contexto global exige `tenant_id` explícito (salvo `Auditoria`, donde `null` es válido, y `User` con rol `postulante`/`super_admin`, que exige `null`), y sin contexto lanza la excepción; el contexto global acotado de `ContextoGlobal` (T026: registro, desafío 2FA y `/postulante/*`) es un contexto global declarado, así que ahí se crean `User` postulante y `Auditoria` con `tenant_id` nulo sin excepción; relación `municipalidad()` con `tenant_id` (depende de T007, T008) (R-03, Regla 1)
 
