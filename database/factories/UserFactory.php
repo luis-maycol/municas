@@ -2,6 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Enums\Rol;
+use App\Models\Municipalidad;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -25,6 +27,8 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
+            'rol' => Rol::Postulante,
+            'tenant_id' => null,
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
@@ -56,5 +60,52 @@ class UserFactory extends Factory
             'two_factor_recovery_codes' => encrypt(json_encode(['recovery-code-1'])),
             'two_factor_confirmed_at' => now(),
         ]);
+    }
+
+    public function superAdmin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'rol' => Rol::SuperAdmin,
+            'tenant_id' => null,
+        ]);
+    }
+
+    public function rrhh(Municipalidad $municipalidad): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'rol' => Rol::Rrhh,
+            'tenant_id' => $municipalidad->id,
+        ]);
+    }
+
+    public function evaluador(Municipalidad $municipalidad): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'rol' => Rol::Evaluador,
+            'tenant_id' => $municipalidad->id,
+        ]);
+    }
+
+    public function postulante(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'rol' => Rol::Postulante,
+            'tenant_id' => null,
+        ]);
+    }
+
+    public function desactivado(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'desactivado_en' => now(),
+        ]);
+    }
+
+    /**
+     * Doble factor ya configurado y confirmado.
+     */
+    public function conDobleFactor(): static
+    {
+        return $this->withTwoFactor();
     }
 }
