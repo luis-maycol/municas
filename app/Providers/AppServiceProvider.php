@@ -2,10 +2,13 @@
 
 namespace App\Providers;
 
+use App\Auth\ProveedorDeUsuarios;
 use App\Models\Passkey;
 use App\Services\MunicipalidadActual;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -30,6 +33,18 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureAuthentication();
+    }
+
+    /**
+     * Proveedor de usuarios que consulta `users` en un contexto global declarado (R-03).
+     */
+    protected function configureAuthentication(): void
+    {
+        Auth::provider('municas', fn (Application $app, array $config): ProveedorDeUsuarios => new ProveedorDeUsuarios(
+            $app->make('hash'),
+            $config['model'],
+        ));
     }
 
     /**
