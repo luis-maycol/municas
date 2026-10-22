@@ -47,7 +47,8 @@ class Auditor
             return $sujeto->id;
         }
 
-        $tenantId = $sujeto?->getAttribute('tenant_id');
+        // Los modelos globales (p. ej. Plan) no tienen la columna: leerla fallaría en modo estricto.
+        $tenantId = $sujeto?->getAttributes()['tenant_id'] ?? null;
 
         return is_int($tenantId) ? $tenantId : null;
     }

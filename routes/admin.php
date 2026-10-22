@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\IdentificadorController;
 use App\Http\Controllers\Admin\InvitacionController;
 use App\Http\Controllers\Admin\MunicipalidadController;
+use App\Http\Controllers\Admin\PlanController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -24,3 +25,7 @@ Route::patch('municipalidades/{municipalidad}/identificador', [IdentificadorCont
 
 Route::post('municipalidades/{municipalidad}/invitaciones', [InvitacionController::class, 'store'])
     ->name('municipalidades.invitaciones.store');
+
+Route::resource('planes', PlanController::class)
+    ->parameters(['planes' => 'plan'])
+    ->except(['show', 'destroy']);
