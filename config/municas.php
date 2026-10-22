@@ -33,6 +33,7 @@ return [
         'storage',
         'build',
         'politica-privacidad',
+        'passkeys',
     ],
 
     'invitacion_dias' => 7,
