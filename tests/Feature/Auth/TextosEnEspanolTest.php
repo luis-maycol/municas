@@ -49,8 +49,7 @@ test('la interfaz del starter no conserva textos en inglés ni los enlaces a Lar
     $archivos = collect(File::allFiles(resource_path('js')))
         ->filter(fn ($archivo) => in_array($archivo->getExtension(), ['ts', 'tsx'], true))
         ->reject(fn ($archivo) => str_contains($archivo->getPathname(), 'wayfinder')
-            || preg_match('#[\\/]js[\\/](actions|routes)[\\/]#', $archivo->getPathname())
-            || $archivo->getFilename() === 'app-header.tsx');
+            || preg_match('#[\\/]js[\\/](actions|routes)[\\/]#', $archivo->getPathname()));
 
     $encontradas = [];
 
