@@ -2,7 +2,6 @@
 
 namespace App\Policies;
 
-use App\Contracts\ConvocatoriasPublicadasDeLaMunicipalidad;
 use App\Models\Municipalidad;
 use App\Models\User;
 
@@ -11,10 +10,6 @@ use App\Models\User;
  */
 class MunicipalidadPolicy
 {
-    public function __construct(
-        private readonly ConvocatoriasPublicadasDeLaMunicipalidad $convocatoriasPublicadas,
-    ) {}
-
     public function viewAny(User $user): bool
     {
         return $user->esSuperAdmin();
@@ -36,11 +31,12 @@ class MunicipalidadPolicy
     }
 
     /**
-     * El identificador corto no se corrige si ya hay convocatorias publicadas (FR-002c).
+     * Solo el Súper Admin corrige el identificador. Que haya convocatorias publicadas lo decide
+     * `CorregirIdentificadorCorto`, que responde 422 con el motivo (FR-002c).
      */
     public function corregirIdentificador(User $user, Municipalidad $municipalidad): bool
     {
-        return $user->esSuperAdmin() && ! $this->convocatoriasPublicadas->existe($municipalidad);
+        return $user->esSuperAdmin();
     }
 
     public function suspender(User $user, Municipalidad $municipalidad): bool
