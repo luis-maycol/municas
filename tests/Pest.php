@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Municipalidad;
+use App\Models\Plan;
 use App\Models\User;
 use App\Services\MunicipalidadActual;
 use Database\Factories\UserFactory;
@@ -59,4 +61,30 @@ function crearUsuarioGlobal(?UserFactory $factory = null): User
     return app(MunicipalidadActual::class)->sinAislamiento(
         fn (): User => ($factory ?? User::factory())->create()->refresh(),
     );
+}
+
+/**
+ * @param  array<string, mixed>  $cambios
+ * @return array<string, mixed>
+ */
+function datosDeAltaDeMunicipalidad(array $cambios = []): array
+{
+    $modelo = Municipalidad::factory()->make();
+
+    return [
+        'razon_social' => 'Municipalidad Provincial de Huamanga',
+        'ruc' => $modelo->ruc,
+        'ubigeo' => '050101',
+        'tipo' => 'provincial',
+        'slug' => 'huamanga',
+        'plan_id' => Plan::factory()->create()->id,
+        'admin_nombre' => 'Rosa Huaman',
+        'admin_email' => 'rosa.huaman@muni-huamanga.pe',
+        ...$cambios,
+    ];
+}
+
+function superAdminConDobleFactor(): User
+{
+    return crearUsuarioGlobal(User::factory()->superAdmin()->conDobleFactor());
 }
