@@ -1,0 +1,38 @@
+<?php
+
+use App\Models\Municipalidad;
+use App\Models\User;
+use App\Policies\UserPolicy;
+
+dataset('actores_sin_permiso', [
+    'evaluador de la misma municipalidad' => fn (Municipalidad $propia, Municipalidad $ajena): User => User::factory()->evaluador($propia)->make(),
+    'RRHH de otra municipalidad' => fn (Municipalidad $propia, Municipalidad $ajena): User => User::factory()->rrhh($ajena)->make(),
+    'postulante' => fn (Municipalidad $propia, Municipalidad $ajena): User => User::factory()->postulante()->make(),
+    'Súper Admin' => fn (Municipalidad $propia, Municipalidad $ajena): User => User::factory()->superAdmin()->make(),
+]);
+
+test('el RRHH de la municipalidad lista y ve a su personal', function () {
+    $propia = Municipalidad::factory()->create();
+    $rrhh = User::factory()->rrhh($propia)->make();
+    $evaluador = User::factory()->evaluador($propia)->make();
+
+    expect((new UserPolicy)->viewAny($rrhh, $propia))->toBeTrue()
+        ->and((new UserPolicy)->view($rrhh, $evaluador))->toBeTrue();
+});
+
+test('nadie más lista ni ve al personal de la municipalidad', function (Closure $actor) {
+    $propia = Municipalidad::factory()->create();
+    $ajena = Municipalidad::factory()->create();
+    $usuario = $actor($propia, $ajena);
+    $evaluador = User::factory()->evaluador($propia)->make();
+
+    expect((new UserPolicy)->viewAny($usuario, $propia))->toBeFalse()
+        ->and((new UserPolicy)->view($usuario, $evaluador))->toBeFalse();
+})->with('actores_sin_permiso');
+
+test('el RRHH no ve cuentas globales sin municipalidad', function () {
+    $propia = Municipalidad::factory()->create();
+    $rrhh = User::factory()->rrhh($propia)->make();
+
+    expect((new UserPolicy)->view($rrhh, User::factory()->postulante()->make()))->toBeFalse();
+});
