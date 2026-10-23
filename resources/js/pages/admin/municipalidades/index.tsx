@@ -54,7 +54,75 @@ export default function ListaDeMunicipalidades({
                     </div>
                 ) : (
                     <>
-                        <div className="overflow-x-auto rounded-xl border border-border bg-card">
+                        <ul className="flex flex-col gap-3 md:hidden">
+                            {municipalidades.data.map((municipalidad) => (
+                                <li
+                                    key={municipalidad.id}
+                                    className="rounded-xl border border-border bg-card p-4"
+                                >
+                                    <div className="flex items-start gap-3">
+                                        <LogoMunicipalidad
+                                            razonSocial={
+                                                municipalidad.razon_social
+                                            }
+                                            src={municipalidad.logo_url}
+                                        />
+                                        <div className="min-w-0">
+                                            <p className="font-semibold break-words">
+                                                {municipalidad.razon_social}
+                                            </p>
+                                            <p className="text-sm text-muted-foreground">
+                                                {municipalidad.tipo_etiqueta}
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+                                        <dt className="text-muted-foreground">
+                                            RUC
+                                        </dt>
+                                        <dd className="font-mono">
+                                            {municipalidad.ruc}
+                                        </dd>
+                                        <dt className="text-muted-foreground">
+                                            Identificador
+                                        </dt>
+                                        <dd className="font-mono break-all">
+                                            {municipalidad.slug}
+                                        </dd>
+                                        <dt className="text-muted-foreground">
+                                            Plan
+                                        </dt>
+                                        <dd>{municipalidad.plan}</dd>
+                                        <dt className="text-muted-foreground">
+                                            Estado
+                                        </dt>
+                                        <dd>
+                                            <EstadoMunicipalidad
+                                                estado={municipalidad.estado}
+                                                etiqueta={
+                                                    municipalidad.estado_etiqueta
+                                                }
+                                            />
+                                        </dd>
+                                    </dl>
+                                    <Button
+                                        variant="outline"
+                                        className="mt-4 w-full"
+                                        asChild
+                                    >
+                                        <Link href={show(municipalidad.slug)}>
+                                            Ver
+                                            <span className="sr-only">
+                                                {' '}
+                                                {municipalidad.razon_social}
+                                            </span>
+                                        </Link>
+                                    </Button>
+                                </li>
+                            ))}
+                        </ul>
+
+                        <div className="hidden overflow-x-auto rounded-xl border border-border bg-card md:block">
                             <table className="w-full border-collapse text-sm">
                                 <caption className="sr-only">
                                     Municipalidades registradas, con su plan y
