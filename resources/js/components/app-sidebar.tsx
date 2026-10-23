@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Building2, CreditCard, LayoutGrid } from 'lucide-react';
+import { Building2, CreditCard, LayoutGrid, Users } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -15,6 +15,7 @@ import {
 import { dashboard } from '@/routes';
 import { index as municipalidades } from '@/routes/admin/municipalidades';
 import { index as planes } from '@/routes/admin/planes';
+import { index as usuarios } from '@/routes/rrhh/usuarios';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
@@ -39,11 +40,21 @@ const navegacionSuperAdmin: NavItem[] = [
 ];
 
 export function AppSidebar() {
-    const { auth } = usePage().props;
-    const items =
-        auth.user.rol === 'super_admin'
-            ? [...mainNavItems, ...navegacionSuperAdmin]
-            : mainNavItems;
+    const { auth, municipalidadSlug } = usePage().props;
+    let items = mainNavItems;
+
+    if (auth.user.rol === 'super_admin') {
+        items = [...mainNavItems, ...navegacionSuperAdmin];
+    } else if (auth.user.rol === 'rrhh' && municipalidadSlug) {
+        items = [
+            ...mainNavItems,
+            {
+                title: 'Usuarios',
+                href: usuarios(municipalidadSlug),
+                icon: Users,
+            },
+        ];
+    }
 
     return (
         <Sidebar collapsible="icon" variant="inset">
