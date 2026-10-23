@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Enums\Rol;
+use App\Jobs\Concerns\ConTenant;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
@@ -22,15 +23,17 @@ use SensitiveParameter;
  */
 class InvitacionRecibida extends Notification implements ShouldBeEncrypted, ShouldDispatchAfterCommit, ShouldQueueAfterCommit
 {
-    use Queueable;
+    use ConTenant, Queueable;
 
     public function __construct(
-        public readonly int $tenantId,
+        int $tenantId,
         #[SensitiveParameter] public readonly string $token,
         public readonly string $municipalidad,
         public readonly Rol $rol,
         public readonly int $diasDeVigencia,
-    ) {}
+    ) {
+        $this->tenantId = $tenantId;
+    }
 
     /**
      * @return array<int, string>

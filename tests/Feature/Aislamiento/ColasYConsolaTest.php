@@ -19,8 +19,8 @@ beforeEach(function () {
 });
 
 dataset('trabajos_en_cola', [
-    'job' => fn (): Closure => fn (?int $tenantId, bool $contextoGlobal = false) => Bus::dispatch(new TrabajoDePrueba($tenantId, $contextoGlobal)),
-    'notificación' => fn (): Closure => fn (?int $tenantId, bool $contextoGlobal = false) => Notification::route('mail', 'destino@correo.pe')
+    'job' => fn (?int $tenantId, bool $contextoGlobal = false) => Bus::dispatch(new TrabajoDePrueba($tenantId, $contextoGlobal)),
+    'notificación' => fn (?int $tenantId, bool $contextoGlobal = false) => Notification::route('mail', 'destino@correo.pe')
         ->notify(new NotificacionDePrueba($tenantId, $contextoGlobal)),
 ]);
 
