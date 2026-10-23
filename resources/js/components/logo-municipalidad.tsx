@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 
 const PALABRAS_NO_SIGNIFICATIVAS = new Set([
@@ -39,6 +39,17 @@ type Props = {
 
 function LogoConImagen({ razonSocial, src, className }: Props) {
     const [fallo, setFallo] = useState(false);
+    const imagen = useRef<HTMLImageElement>(null);
+
+    // Con SSR, el error de carga puede ocurrir antes de la hidratación y el
+    // onError se pierde: se revisa el estado de la imagen ya montada.
+    useEffect(() => {
+        const elemento = imagen.current;
+
+        if (elemento?.complete && elemento.naturalWidth === 0) {
+            setFallo(true);
+        }
+    }, []);
 
     if (!src || fallo) {
         return (
@@ -62,6 +73,7 @@ function LogoConImagen({ razonSocial, src, className }: Props) {
 
     return (
         <img
+            ref={imagen}
             src={src}
             alt={razonSocial}
             onError={() => setFallo(true)}
