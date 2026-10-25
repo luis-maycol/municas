@@ -2,9 +2,11 @@ import { Link, usePage } from '@inertiajs/react';
 import {
     Building2,
     CreditCard,
+    FilePen,
     History,
     LayoutGrid,
     UserRound,
+    UserX,
     Users,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
@@ -20,6 +22,8 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as correcciones } from '@/routes/admin/correcciones';
+import { index as eliminaciones } from '@/routes/admin/eliminaciones';
 import { index as municipalidades } from '@/routes/admin/municipalidades';
 import { index as planes } from '@/routes/admin/planes';
 import { show as perfilDelPostulante } from '@/routes/postulante/perfil';
@@ -45,6 +49,16 @@ const navegacionSuperAdmin: NavItem[] = [
         title: 'Planes',
         href: planes(),
         icon: CreditCard,
+    },
+    {
+        title: 'Correcciones',
+        href: correcciones(),
+        icon: FilePen,
+    },
+    {
+        title: 'Eliminaciones',
+        href: eliminaciones(),
+        icon: UserX,
     },
 ];
 
