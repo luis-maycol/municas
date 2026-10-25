@@ -4,6 +4,7 @@ import {
     CreditCard,
     History,
     LayoutGrid,
+    UserRound,
     Users,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
@@ -21,6 +22,7 @@ import {
 import { dashboard } from '@/routes';
 import { index as municipalidades } from '@/routes/admin/municipalidades';
 import { index as planes } from '@/routes/admin/planes';
+import { show as perfilDelPostulante } from '@/routes/postulante/perfil';
 import { index as auditoria } from '@/routes/rrhh/auditoria';
 import { index as usuarios } from '@/routes/rrhh/usuarios';
 import type { NavItem } from '@/types';
@@ -52,6 +54,15 @@ export function AppSidebar() {
 
     if (auth.user.rol === 'super_admin') {
         items = [...mainNavItems, ...navegacionSuperAdmin];
+    } else if (auth.user.rol === 'postulante') {
+        items = [
+            ...mainNavItems,
+            {
+                title: 'Mi perfil',
+                href: perfilDelPostulante(),
+                icon: UserRound,
+            },
+        ];
     } else if (auth.user.rol === 'rrhh' && municipalidadSlug) {
         items = [
             ...mainNavItems,

@@ -3,6 +3,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
+import PostulanteLayout from '@/layouts/postulante-layout';
 import PublicoLayout from '@/layouts/publico-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
@@ -21,6 +22,8 @@ void createInertiaApp({
             case name.startsWith('auth/'):
             case name.startsWith('invitaciones/'):
                 return AuthLayout;
+            case name.startsWith('postulante/'):
+                return PostulanteLayout;
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];
             default:

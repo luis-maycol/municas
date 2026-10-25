@@ -1,23 +1,10 @@
-import { Form, Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
+import { Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
-import type { ReactNode } from 'react';
+import DialogoDeAccion from '@/components/dialogo-de-accion';
 import { CLASE_SELECT } from '@/components/municipalidad-formulario';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Spinner } from '@/components/ui/spinner';
 import UsoDelPlan from '@/components/uso-del-plan';
 import type { LimiteDeUsuarios } from '@/components/uso-del-plan';
 import { formatearFechaHora } from '@/lib/fecha';
@@ -29,7 +16,6 @@ import {
     reactivar,
     update,
 } from '@/routes/rrhh/usuarios';
-import type { RouteFormDefinition } from '@/wayfinder';
 
 type Usuario = {
     id: number;
@@ -64,8 +50,6 @@ type Props = {
     usuarioActualId: number;
 };
 
-type AccionDeFormulario = RouteFormDefinition<'post'>;
-
 const ROLES = [
     { valor: 'evaluador', etiqueta: 'Evaluador' },
     { valor: 'rrhh', etiqueta: 'Recursos Humanos' },
@@ -90,105 +74,6 @@ function EstadoInvitacion({ invitacion }: { invitacion: Invitacion }) {
         >
             {invitacion.vencida ? 'Vencida' : 'Pendiente'}
         </Badge>
-    );
-}
-
-/**
- * Diálogo accesible (foco atrapado, título y descripción anunciados) que confirma una
- * acción antes de enviarla. Se cierra solo si el servidor la acepta.
- */
-function DialogoDeAccion({
-    disparador,
-    titulo,
-    descripcion,
-    accion,
-    etiquetaConfirmar,
-    peligro = false,
-    claseDisparador,
-    children,
-}: {
-    disparador: ReactNode;
-    titulo: string;
-    descripcion: string;
-    accion: AccionDeFormulario;
-    etiquetaConfirmar: string;
-    peligro?: boolean;
-    claseDisparador?: string;
-    children?: ReactNode;
-}) {
-    const [abierto, setAbierto] = useState(false);
-
-    return (
-        <Dialog open={abierto} onOpenChange={setAbierto}>
-            <DialogTrigger asChild>
-                <Button
-                    variant="outline"
-                    size="sm"
-                    className={
-                        peligro
-                            ? `border-destructive text-destructive ${claseDisparador ?? ''}`
-                            : claseDisparador
-                    }
-                >
-                    {disparador}
-                </Button>
-            </DialogTrigger>
-            <DialogContent>
-                <Form
-                    {...accion}
-                    options={{ preserveScroll: true }}
-                    onSuccess={() => setAbierto(false)}
-                    className="grid gap-4"
-                >
-                    {({ processing, errors }) => {
-                        const mensajes = Object.values(
-                            errors as Record<string, string | undefined>,
-                        ).filter(Boolean);
-
-                        return (
-                            <>
-                                <DialogHeader>
-                                    <DialogTitle>{titulo}</DialogTitle>
-                                    <DialogDescription>
-                                        {descripcion}
-                                    </DialogDescription>
-                                </DialogHeader>
-
-                                {children}
-
-                                {mensajes.length > 0 && (
-                                    <Alert variant="destructive">
-                                        <AlertDescription>
-                                            {mensajes.map((mensaje) => (
-                                                <p key={mensaje}>{mensaje}</p>
-                                            ))}
-                                        </AlertDescription>
-                                    </Alert>
-                                )}
-
-                                <DialogFooter className="gap-2">
-                                    <DialogClose asChild>
-                                        <Button type="button" variant="outline">
-                                            Cancelar
-                                        </Button>
-                                    </DialogClose>
-                                    <Button
-                                        type="submit"
-                                        variant={
-                                            peligro ? 'destructive' : 'default'
-                                        }
-                                        disabled={processing}
-                                    >
-                                        {processing && <Spinner />}
-                                        {etiquetaConfirmar}
-                                    </Button>
-                                </DialogFooter>
-                            </>
-                        );
-                    }}
-                </Form>
-            </DialogContent>
-        </Dialog>
     );
 }
 
