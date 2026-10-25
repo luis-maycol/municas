@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\GuardaMicrosegundos;
 use App\Enums\EstadoSolicitud;
 use Carbon\CarbonImmutable;
 use Database\Factories\SolicitudEliminacionCuentaFactory;
@@ -33,7 +34,7 @@ use Illuminate\Support\Carbon;
 class SolicitudEliminacionCuenta extends Model
 {
     /** @use HasFactory<SolicitudEliminacionCuentaFactory> */
-    use HasFactory;
+    use GuardaMicrosegundos, HasFactory;
 
     /**
      * Get the attributes that should be cast.

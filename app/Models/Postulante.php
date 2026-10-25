@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\GuardaMicrosegundos;
 use Carbon\CarbonImmutable;
 use Database\Factories\PostulanteFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -36,13 +37,7 @@ use Illuminate\Support\Carbon;
 class Postulante extends Model
 {
     /** @use HasFactory<PostulanteFactory> */
-    use HasFactory;
-
-    /**
-     * Con microsegundos: `politica_aceptada_en` y `anonimizado_en` son `datetime(6)` y el
-     * formato por defecto los truncaría a segundos al guardar.
-     */
-    protected $dateFormat = 'Y-m-d H:i:s.u';
+    use GuardaMicrosegundos, HasFactory;
 
     /**
      * Get the attributes that should be cast.

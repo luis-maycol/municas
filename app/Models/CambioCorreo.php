@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\GuardaMicrosegundos;
 use Carbon\CarbonImmutable;
 use Database\Factories\CambioCorreoFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -32,7 +33,7 @@ use Illuminate\Support\Carbon;
 class CambioCorreo extends Model
 {
     /** @use HasFactory<CambioCorreoFactory> */
-    use HasFactory;
+    use GuardaMicrosegundos, HasFactory;
 
     /**
      * Get the attributes that should be cast.

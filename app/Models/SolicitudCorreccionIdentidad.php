@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\GuardaMicrosegundos;
 use App\Enums\EstadoSolicitud;
 use Carbon\CarbonImmutable;
 use Database\Factories\SolicitudCorreccionIdentidadFactory;
@@ -40,7 +41,7 @@ use Illuminate\Support\Carbon;
 class SolicitudCorreccionIdentidad extends Model
 {
     /** @use HasFactory<SolicitudCorreccionIdentidadFactory> */
-    use HasFactory;
+    use GuardaMicrosegundos, HasFactory;
 
     /**
      * Get the attributes that should be cast.
