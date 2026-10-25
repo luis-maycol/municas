@@ -185,3 +185,11 @@ test('la política de privacidad es pública y muestra su versión vigente', fun
             ->component('legal/politica-privacidad')
             ->where('version', config('municas.politica_privacidad_version')));
 });
+
+test('la pantalla de registro ofrece la versión vigente de la política que se acepta', function () {
+    $this->get(route('register'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $pagina) => $pagina
+            ->component('auth/register')
+            ->where('politicaVersion', config('municas.politica_privacidad_version')));
+});
