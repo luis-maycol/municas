@@ -35,15 +35,17 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $municipalidad = $request->user()?->esPersonal() ? $request->user()->municipalidad : null;
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
             ],
-            'municipalidadSlug' => $request->user()?->esPersonal()
-                ? $request->user()->municipalidad?->slug
-                : null,
+            'municipalidadSlug' => $municipalidad?->slug,
+            // Aviso de solo lectura en app-shell cuando la municipalidad está suspendida (FR-004).
+            'municipalidadEstado' => $municipalidad?->estado->value,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

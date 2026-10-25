@@ -4,13 +4,17 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Auth\ProveedorDeUsuarios;
 use App\Http\Responses\InicioSegunRolResponse;
 use App\Http\Responses\RestablecimientoNeutroResponse;
+use App\Models\Municipalidad;
+use App\Models\User;
 use App\Services\BloqueoDeAcceso;
 use Closure;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -67,6 +71,41 @@ class FortifyServiceProvider extends ServiceProvider
     {
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
+        Fortify::authenticateUsing($this->autenticar(...));
+    }
+
+    /**
+     * Mismas credenciales que el inicio de sesión por defecto, pero el personal de una
+     * municipalidad de baja no entra (FR-004c). Devolver `null` deja a Fortify responder con su
+     * mensaje genérico de credenciales inválidas, sin revelar el motivo.
+     */
+    private function autenticar(Request $request): ?User
+    {
+        $proveedor = Auth::guard('web')->getProvider();
+
+        if (! $proveedor instanceof ProveedorDeUsuarios) {
+            return null;
+        }
+
+        $usuario = $proveedor->retrieveByCredentials([Fortify::username() => $request->string(Fortify::username())->toString()]);
+        $credenciales = ['password' => $request->string('password')->toString()];
+
+        if (! $usuario instanceof User || ! $proveedor->validateCredentials($usuario, $credenciales)) {
+            return null;
+        }
+
+        if ($usuario->esPersonal() && $this->municipalidadDeBaja($usuario)) {
+            return null;
+        }
+
+        $proveedor->rehashPasswordIfRequired($usuario, $credenciales);
+
+        return $usuario;
+    }
+
+    private function municipalidadDeBaja(User $usuario): bool
+    {
+        return Municipalidad::query()->useWritePdo()->whereKey($usuario->tenant_id)->first(['id', 'estado'])?->estaDeBaja() ?? false;
     }
 
     /**
