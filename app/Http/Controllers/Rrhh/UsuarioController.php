@@ -2,18 +2,27 @@
 
 namespace App\Http\Controllers\Rrhh;
 
+use App\Actions\Usuarios\AsignarRol;
+use App\Actions\Usuarios\CrearUsuarioDeMunicipalidad;
+use App\Actions\Usuarios\DesactivarUsuario;
+use App\Actions\Usuarios\ReactivarUsuario;
 use App\Enums\Rol;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Rrhh\AsignarRolRequest;
+use App\Http\Requests\Rrhh\CrearUsuarioRequest;
 use App\Models\Municipalidad;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Personal de la municipalidad actual (FR-008, FR-015). El Global Scope de `User` limita
- * toda consulta (y el binding de `{usuario}`) al tenant que fijó `ResolverMunicipalidad`,
- * así que un ID de otra municipalidad responde 404.
+ * Personal de la municipalidad actual (FR-008, FR-009, FR-015). El Global Scope de `User`
+ * limita toda consulta (y el binding de `{usuario}`) al tenant que fijó
+ * `ResolverMunicipalidad`, así que un ID de otra municipalidad responde 404, nunca 403. El
+ * límite del plan y el último administrador los deciden las acciones con las filas bloqueadas.
  */
 class UsuarioController extends Controller
 {
@@ -28,6 +37,53 @@ class UsuarioController extends Controller
                 ->paginate(20)
                 ->through(fn (User $usuario): array => $this->resumen($usuario)),
         ]);
+    }
+
+    public function store(CrearUsuarioRequest $request, Municipalidad $municipalidad, CrearUsuarioDeMunicipalidad $crear): RedirectResponse
+    {
+        $crear->ejecutar(
+            $municipalidad,
+            $request->string('email')->toString(),
+            $request->string('nombre')->toString(),
+            Rol::from($request->string('rol')->toString()),
+        );
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Se envió la invitación al nuevo usuario.']);
+
+        return to_route('rrhh.usuarios.index', $municipalidad);
+    }
+
+    public function update(AsignarRolRequest $request, Municipalidad $municipalidad, User $usuario, AsignarRol $asignar): RedirectResponse
+    {
+        $asignar->ejecutar($usuario, Rol::from($request->string('rol')->toString()));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "{$usuario->name} ahora tiene el rol {$usuario->rol->etiqueta()}."]);
+
+        return to_route('rrhh.usuarios.index', $municipalidad);
+    }
+
+    public function desactivar(Request $request, Municipalidad $municipalidad, User $usuario, DesactivarUsuario $desactivar): RedirectResponse
+    {
+        Gate::authorize('desactivar', $usuario);
+
+        /** @var User $actor */
+        $actor = $request->user();
+        $desactivar->ejecutar($usuario, $actor);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Se desactivó la cuenta de {$usuario->name}."]);
+
+        return to_route('rrhh.usuarios.index', $municipalidad);
+    }
+
+    public function reactivar(Municipalidad $municipalidad, User $usuario, ReactivarUsuario $reactivar): RedirectResponse
+    {
+        Gate::authorize('reactivar', $usuario);
+
+        $reactivar->ejecutar($usuario);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Se reactivó la cuenta de {$usuario->name}."]);
+
+        return to_route('rrhh.usuarios.index', $municipalidad);
     }
 
     /**

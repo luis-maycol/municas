@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Rrhh\InvitacionController;
 use App\Http\Controllers\Rrhh\UsuarioController;
 use Illuminate\Support\Facades\Route;
 
@@ -11,7 +12,14 @@ use Illuminate\Support\Facades\Route;
 | Prefijo `/{municipalidad:slug}/rrhh`, nombre `rrhh.` y middleware `auth`,
 | `municipalidad` y `rol:rrhh`, registrados en bootstrap/app.php. Se carga
 | al final para que `/{municipalidad}` no capture rutas de primer nivel.
+| `{usuario}` e `{invitacion}` se resuelven con el Global Scope: un ID de
+| otra municipalidad responde 404.
 |
 */
 
 Route::get('usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
+Route::post('usuarios', [UsuarioController::class, 'store'])->name('usuarios.store');
+Route::patch('usuarios/{usuario}', [UsuarioController::class, 'update'])->name('usuarios.update');
+Route::post('usuarios/{usuario}/desactivar', [UsuarioController::class, 'desactivar'])->name('usuarios.desactivar');
+Route::post('usuarios/{usuario}/reactivar', [UsuarioController::class, 'reactivar'])->name('usuarios.reactivar');
+Route::post('invitaciones/{invitacion}/reemitir', [InvitacionController::class, 'store'])->name('invitaciones.reemitir');

@@ -1,7 +1,9 @@
 <?php
 
+use App\Enums\Rol;
 use App\Models\Municipalidad;
 use App\Models\User;
+use App\Services\MunicipalidadActual;
 use Illuminate\Support\Arr;
 use Illuminate\Testing\TestResponse;
 
@@ -68,11 +70,40 @@ test('un tenant_id enviado en la petición se ignora y el listado sigue siendo e
     expect(correosDelListado($respuesta))->toBe(['rrhh@propia.pe']);
 });
 
-test('PATCH /{a}/rrhh/usuarios/{usuario de B} responde el mismo 404 que un ID inexistente, nunca 500')
-    ->todo(note: 'Se completa en T073, que crea la ruta PATCH de asignación de rol.');
+/**
+ * Relee la cuenta como al terminar la petición: la municipalidad actual (servicio `scoped`)
+ * sigue fijada en la prueba con la de la última petición.
+ */
+function cuentaTrasLaPeticion(User $usuario): User
+{
+    app(MunicipalidadActual::class)->limpiar();
 
-test('POST /{a}/rrhh/usuarios/{usuario de B}/desactivar responde el mismo 404 que un ID inexistente, nunca 500')
-    ->todo(note: 'Se completa en T073, que crea la ruta de desactivación.');
+    return app(MunicipalidadActual::class)->sinAislamiento(fn (): User => User::query()->findOrFail($usuario->id));
+}
+
+test('PATCH /{a}/rrhh/usuarios/{usuario de B} responde el mismo 404 que un ID inexistente, nunca 500', function () {
+    $propia = Municipalidad::factory()->create();
+    $rrhh = crearUsuarioGlobal(User::factory()->rrhh($propia)->conDobleFactor());
+    $ajeno = crearUsuarioGlobal(User::factory()->evaluador(Municipalidad::factory()->create()));
+
+    $deOtraMunicipalidad = $this->actingAs($rrhh)->patch("/{$propia->slug}/rrhh/usuarios/{$ajeno->id}", ['rol' => 'rrhh']);
+    $inexistente = $this->actingAs($rrhh)->patch("/{$propia->slug}/rrhh/usuarios/999999", ['rol' => 'rrhh']);
+
+    expect(paginaDeNoEncontrado($deOtraMunicipalidad))->toBe(paginaDeNoEncontrado($inexistente))
+        ->and(cuentaTrasLaPeticion($ajeno)->rol)->toBe(Rol::Evaluador);
+});
+
+test('POST /{a}/rrhh/usuarios/{usuario de B}/desactivar responde el mismo 404 que un ID inexistente, nunca 500', function () {
+    $propia = Municipalidad::factory()->create();
+    $rrhh = crearUsuarioGlobal(User::factory()->rrhh($propia)->conDobleFactor());
+    $ajeno = crearUsuarioGlobal(User::factory()->evaluador(Municipalidad::factory()->create()));
+
+    $deOtraMunicipalidad = $this->actingAs($rrhh)->post("/{$propia->slug}/rrhh/usuarios/{$ajeno->id}/desactivar");
+    $inexistente = $this->actingAs($rrhh)->post("/{$propia->slug}/rrhh/usuarios/999999/desactivar");
+
+    expect(paginaDeNoEncontrado($deOtraMunicipalidad))->toBe(paginaDeNoEncontrado($inexistente))
+        ->and(cuentaTrasLaPeticion($ajeno)->desactivado_en)->toBeNull();
+});
 
 test('el Súper Admin resuelve /admin/usuarios/{user} de cualquier municipalidad sin excepción')
     ->todo(note: 'Se completa en T110, que crea POST /admin/usuarios/{user}/restablecer-doble-factor.');

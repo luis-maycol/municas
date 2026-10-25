@@ -31,11 +31,27 @@ function rrhhDeGestion(Municipalidad $municipalidad): User
 }
 
 /**
+ * Lee sin aislamiento como al terminar la petición: el servicio `scoped` MunicipalidadActual
+ * conserva en la prueba el tenant que fijó la última petición, y con él el scope filtraría.
+ *
+ * @template TResultado
+ *
+ * @param  Closure(): TResultado  $consulta
+ * @return TResultado
+ */
+function fueraDeLaPeticion(Closure $consulta): mixed
+{
+    app(MunicipalidadActual::class)->limpiar();
+
+    return app(MunicipalidadActual::class)->sinAislamiento($consulta);
+}
+
+/**
  * Relee el usuario de la BD, como lo hace el proveedor de usuarios en cada petición.
  */
 function usuarioDeGestion(User $usuario): User
 {
-    return app(MunicipalidadActual::class)->sinAislamiento(
+    return fueraDeLaPeticion(
         fn (): User => User::query()->findOrFail($usuario->id),
     );
 }
@@ -45,7 +61,7 @@ function usuarioDeGestion(User $usuario): User
  */
 function invitacionesDeGestion(Municipalidad $municipalidad): Collection
 {
-    return app(MunicipalidadActual::class)->sinAislamiento(
+    return fueraDeLaPeticion(
         fn (): Collection => Invitacion::query()->where('tenant_id', $municipalidad->id)->orderBy('id')->get(),
     );
 }
@@ -65,7 +81,7 @@ function invitacionDeGestion(Municipalidad $municipalidad, array $atributos = []
  */
 function auditoriasDeGestion(string $accion): Collection
 {
-    return app(MunicipalidadActual::class)->sinAislamiento(
+    return fueraDeLaPeticion(
         fn (): Collection => Auditoria::query()->where('accion', $accion)->get(),
     );
 }
