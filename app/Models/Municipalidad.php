@@ -78,6 +78,17 @@ class Municipalidad extends Model
         return $this->hasMany(User::class, 'tenant_id');
     }
 
+    /**
+     * Invitaciones de la municipalidad. Igual que `personal()`: solo para conteos en contexto
+     * global.
+     *
+     * @return HasMany<Invitacion, $this>
+     */
+    public function invitaciones(): HasMany
+    {
+        return $this->hasMany(Invitacion::class, 'tenant_id');
+    }
+
     public function estaActiva(): bool
     {
         return $this->estado === EstadoMunicipalidad::Activa;

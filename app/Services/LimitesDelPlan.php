@@ -8,6 +8,7 @@ use App\Models\Invitacion;
 use App\Models\Municipalidad;
 use App\Models\Plan;
 use App\Models\User;
+use Illuminate\Contracts\Database\Eloquent\Builder as BuilderContract;
 
 /**
  * Límites del plan de una municipalidad (FR-005, R-08). Solo bloquea altas: si el plan baja
@@ -72,21 +73,45 @@ class LimitesDelPlan
         ];
     }
 
+    /**
+     * Criterio único del personal que cuenta para el plan; también lo usa `MetricasDeUso`, para
+     * que el panel del Súper Admin muestre la misma cifra que limita las altas.
+     *
+     * @template TConsulta of BuilderContract
+     *
+     * @param  TConsulta  $consulta  consulta o relación sobre `users`
+     * @return TConsulta
+     */
+    public function soloPersonalActivo(BuilderContract $consulta): BuilderContract
+    {
+        $consulta->whereIn('rol', [Rol::Rrhh, Rol::Evaluador])->whereNull('desactivado_en');
+
+        return $consulta;
+    }
+
+    /**
+     * Criterio único de las invitaciones que cuentan para el plan: `pendiente` y sin vencer
+     * según la hora de la BD.
+     *
+     * @template TConsulta of BuilderContract
+     *
+     * @param  TConsulta  $consulta  consulta o relación sobre `invitaciones`
+     * @return TConsulta
+     */
+    public function soloInvitacionesVigentes(BuilderContract $consulta): BuilderContract
+    {
+        $consulta->where('estado', EstadoInvitacion::Pendiente)->where('vence_en', '>', $this->reloj->expresionAhora());
+
+        return $consulta;
+    }
+
     private function usuariosEnUso(Municipalidad $municipalidad): int
     {
-        $activos = User::query()
-            ->useWritePdo()
-            ->where('tenant_id', $municipalidad->id)
-            ->whereIn('rol', [Rol::Rrhh, Rol::Evaluador])
-            ->whereNull('desactivado_en')
-            ->count();
+        $activos = $this->soloPersonalActivo(User::query()->useWritePdo()->where('tenant_id', $municipalidad->id))->count();
 
-        $invitacionesPendientes = Invitacion::query()
-            ->useWritePdo()
-            ->where('tenant_id', $municipalidad->id)
-            ->where('estado', EstadoInvitacion::Pendiente)
-            ->where('vence_en', '>', $this->reloj->expresionAhora())
-            ->count();
+        $invitacionesPendientes = $this->soloInvitacionesVigentes(
+            Invitacion::query()->useWritePdo()->where('tenant_id', $municipalidad->id),
+        )->count();
 
         return $activos + $invitacionesPendientes;
     }

@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\Rol;
 use App\Models\Municipalidad;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -14,13 +13,19 @@ use Illuminate\Database\Eloquent\Collection;
  * Son consultas de lectura que no deciden estado: van a la réplica (Regla 6). Los límites de
  * las altas se validan contra el Primary en `LimitesDelPlan`.
  *
- * - `usuarios`: personal activo (RRHH y evaluadores sin desactivar).
+ * - `usuarios`: la misma cifra que limita las altas en `LimitesDelPlan` (FR-005), con su
+ *   desglose: `usuarios_activos` (personal sin desactivar) más `invitaciones_pendientes`
+ *   (pendientes y sin vencer). Los criterios son los de `LimitesDelPlan`, no una copia.
  * - `convocatorias_activas`: 0 hasta que la feature de convocatorias exista y se cuente aquí.
+ *
+ * @phpstan-type Metricas array{usuarios: int, usuarios_activos: int, invitaciones_pendientes: int, convocatorias_activas: int, almacenamiento_bytes: int, plan: array{nombre: string, max_usuarios: int, max_convocatorias_activas: int, max_almacenamiento_mb: int}}
  */
 class MetricasDeUso
 {
+    public function __construct(private readonly LimitesDelPlan $limitesDelPlan) {}
+
     /**
-     * @return array{usuarios: int, convocatorias_activas: int, almacenamiento_bytes: int, plan: array{nombre: string, max_usuarios: int, max_convocatorias_activas: int, max_almacenamiento_mb: int}}
+     * @return Metricas
      */
     public function porMunicipalidad(Municipalidad $municipalidad): array
     {
@@ -31,20 +36,26 @@ class MetricasDeUso
      * Las mismas métricas para varias municipalidades con una sola consulta de conteo.
      *
      * @param  Collection<int, Municipalidad>  $municipalidades
-     * @return array<int, array{usuarios: int, convocatorias_activas: int, almacenamiento_bytes: int, plan: array{nombre: string, max_usuarios: int, max_convocatorias_activas: int, max_almacenamiento_mb: int}}>
+     * @return array<int, Metricas>
      */
     public function porMunicipalidades(Collection $municipalidades): array
     {
         $municipalidades->load('plan:id,nombre,max_usuarios,max_convocatorias_activas,max_almacenamiento_mb');
-        $municipalidades->loadCount(['personal as usuarios_activos' => fn ($consulta) => $consulta
-            ->whereIn('rol', [Rol::Rrhh, Rol::Evaluador])
-            ->whereNull('desactivado_en')]);
+        $municipalidades->loadCount([
+            'personal as usuarios_activos' => fn ($consulta) => $this->limitesDelPlan->soloPersonalActivo($consulta),
+            'invitaciones as invitaciones_pendientes' => fn ($consulta) => $this->limitesDelPlan->soloInvitacionesVigentes($consulta),
+        ]);
 
         $metricas = [];
 
         foreach ($municipalidades as $municipalidad) {
+            $activos = (int) $municipalidad->getAttribute('usuarios_activos');
+            $pendientes = (int) $municipalidad->getAttribute('invitaciones_pendientes');
+
             $metricas[$municipalidad->id] = [
-                'usuarios' => (int) $municipalidad->getAttribute('usuarios_activos'),
+                'usuarios' => $activos + $pendientes,
+                'usuarios_activos' => $activos,
+                'invitaciones_pendientes' => $pendientes,
                 'convocatorias_activas' => 0,
                 'almacenamiento_bytes' => $municipalidad->almacenamiento_usado_bytes,
                 'plan' => [

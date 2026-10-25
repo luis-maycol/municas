@@ -1,5 +1,7 @@
 export type MetricasDeUso = {
     usuarios: number;
+    usuarios_activos: number;
+    invitaciones_pendientes: number;
     convocatorias_activas: number;
     almacenamiento_bytes: number;
     plan: {
@@ -21,11 +23,13 @@ function BarraDeConsumo({
     usado,
     maximo,
     texto,
+    ayuda,
 }: {
     etiqueta: string;
     usado: number;
     maximo: number;
     texto: string;
+    ayuda?: string;
 }) {
     const porcentaje = Math.min(
         100,
@@ -34,15 +38,15 @@ function BarraDeConsumo({
 
     return (
         <div className="grid gap-1.5">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-                <dt className="text-muted-foreground">{etiqueta}</dt>
-                <dd className="font-semibold">
+            <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+                <span className="text-muted-foreground">{etiqueta}</span>
+                <span className="font-semibold">
                     {texto}{' '}
                     <span className="font-normal text-muted-foreground">
                         ({porcentaje} %)
                     </span>
-                </dd>
-            </div>
+                </span>
+            </p>
             <div
                 role="img"
                 aria-label={`${etiqueta}: ${porcentaje} % del límite del plan`}
@@ -53,6 +57,7 @@ function BarraDeConsumo({
                     style={{ width: `${porcentaje}%` }}
                 />
             </div>
+            {ayuda && <p className="text-xs text-muted-foreground">{ayuda}</p>}
         </div>
     );
 }
@@ -69,12 +74,13 @@ export default function ConsumoDelPlan({
     const megasUsados = metricas.almacenamiento_bytes / BYTES_POR_MB;
 
     return (
-        <dl className="grid gap-4">
+        <div className="grid gap-4">
             <BarraDeConsumo
-                etiqueta="Usuarios activos"
+                etiqueta="Usuarios"
                 usado={metricas.usuarios}
                 maximo={metricas.plan.max_usuarios}
                 texto={`${metricas.usuarios} de ${metricas.plan.max_usuarios}`}
+                ayuda={`${metricas.usuarios_activos} ${metricas.usuarios_activos === 1 ? 'activo' : 'activos'} y ${metricas.invitaciones_pendientes} ${metricas.invitaciones_pendientes === 1 ? 'invitación pendiente' : 'invitaciones pendientes'}, como cuenta el límite del plan.`}
             />
             <BarraDeConsumo
                 etiqueta="Convocatorias activas"
@@ -88,6 +94,6 @@ export default function ConsumoDelPlan({
                 maximo={metricas.plan.max_almacenamiento_mb}
                 texto={`${formatoDeMegas.format(megasUsados)} MB de ${formatoDeMegas.format(metricas.plan.max_almacenamiento_mb)} MB`}
             />
-        </dl>
+        </div>
     );
 }

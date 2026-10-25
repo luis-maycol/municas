@@ -1,17 +1,21 @@
 <?php
 
+use App\Models\Invitacion;
 use App\Models\Municipalidad;
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\LimitesDelPlan;
+use App\Services\MetricasDeUso;
+use App\Services\MunicipalidadActual;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
-// Rojo esperado hasta T120–T121: MetricasDeUso, /admin/metricas y métricas en el detalle.
-
 /**
- * Municipalidad con 2 cuentas de personal activas, 1 desactivada y un almacenamiento conocido,
- * más un postulante cuyos datos nunca deben aparecer en las páginas del Súper Admin.
+ * Municipalidad con un almacenamiento conocido y el mismo uso que cuenta LimitesDelPlan: 2
+ * cuentas activas y 1 invitación pendiente vigente (3), más lo que no cuenta: 1 desactivada y
+ * las invitaciones usada, reemplazada y vencida.
  */
 function municipalidadConUso(): Municipalidad
 {
@@ -23,8 +27,28 @@ function municipalidadConUso(): Municipalidad
     crearUsuarioGlobal(User::factory()->evaluador($municipalidad));
     crearUsuarioGlobal(User::factory()->evaluador($municipalidad)->desactivado());
 
+    app(MunicipalidadActual::class)->sinAislamiento(function () use ($municipalidad): void {
+        Invitacion::factory()->create(['tenant_id' => $municipalidad->id]);
+        Invitacion::factory()->usada()->create(['tenant_id' => $municipalidad->id]);
+        Invitacion::factory()->reemplazada()->create(['tenant_id' => $municipalidad->id]);
+        $vencida = Invitacion::factory()->create(['tenant_id' => $municipalidad->id]);
+        DB::update('UPDATE invitaciones SET vence_en = CURRENT_TIMESTAMP(6) - INTERVAL 1 SECOND WHERE id = ?', [$vencida->id]);
+    });
+
     return $municipalidad;
 }
+
+test('la cifra de usuarios es la misma de LimitesDelPlan, con su desglose', function () {
+    $municipalidad = municipalidadConUso();
+
+    $metricas = consultarSinAislamiento(fn (): array => app(MetricasDeUso::class)->porMunicipalidad($municipalidad));
+    $limite = consultarSinAislamiento(fn (): array => app(LimitesDelPlan::class)->resumenDeUsuarios($municipalidad));
+
+    expect($metricas['usuarios'])->toBe(3)
+        ->and($metricas['usuarios'])->toBe($limite['en_uso'])
+        ->and($metricas['usuarios_activos'])->toBe(2)
+        ->and($metricas['invitaciones_pendientes'])->toBe(1);
+});
 
 test('/admin/metricas muestra usuarios, convocatorias activas y almacenamiento frente al plan', function () {
     $municipalidad = municipalidadConUso();
@@ -36,7 +60,9 @@ test('/admin/metricas muestra usuarios, convocatorias activas y almacenamiento f
             ->component('admin/metricas/index')
             ->has('municipalidades.data', 1)
             ->where('municipalidades.data.0.razon_social', $municipalidad->razon_social)
-            ->where('municipalidades.data.0.metricas.usuarios', 2)
+            ->where('municipalidades.data.0.metricas.usuarios', 3)
+            ->where('municipalidades.data.0.metricas.usuarios_activos', 2)
+            ->where('municipalidades.data.0.metricas.invitaciones_pendientes', 1)
             ->where('municipalidades.data.0.metricas.convocatorias_activas', 0)
             ->where('municipalidades.data.0.metricas.almacenamiento_bytes', 5_242_880)
             ->where('municipalidades.data.0.metricas.plan.max_usuarios', 10)
@@ -52,7 +78,9 @@ test('el detalle de la municipalidad muestra las mismas métricas agregadas', fu
         ->assertOk()
         ->assertInertia(fn (Assert $pagina) => $pagina
             ->component('admin/municipalidades/show')
-            ->where('metricas.usuarios', 2)
+            ->where('metricas.usuarios', 3)
+            ->where('metricas.usuarios_activos', 2)
+            ->where('metricas.invitaciones_pendientes', 1)
             ->where('metricas.convocatorias_activas', 0)
             ->where('metricas.almacenamiento_bytes', 5_242_880)
             ->where('metricas.plan.nombre', $municipalidad->plan->nombre)
