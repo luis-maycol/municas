@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\CorreccionIdentidadController;
+use App\Http\Controllers\Admin\EliminacionCuentaController;
 use App\Http\Controllers\Admin\IdentificadorController;
 use App\Http\Controllers\Admin\InvitacionController;
 use App\Http\Controllers\Admin\MunicipalidadController;
@@ -29,3 +31,10 @@ Route::post('municipalidades/{municipalidad}/invitaciones', [InvitacionControlle
 Route::resource('planes', PlanController::class)
     ->parameters(['planes' => 'plan'])
     ->except(['show', 'destroy']);
+
+Route::get('correcciones', [CorreccionIdentidadController::class, 'index'])->name('correcciones.index');
+Route::patch('correcciones/{solicitud}', [CorreccionIdentidadController::class, 'update'])->name('correcciones.update');
+Route::post('correcciones/{solicitud}/validacion', [CorreccionIdentidadController::class, 'validacion'])->name('correcciones.validacion');
+
+Route::get('eliminaciones', [EliminacionCuentaController::class, 'index'])->name('eliminaciones.index');
+Route::patch('eliminaciones/{solicitud}', [EliminacionCuentaController::class, 'update'])->name('eliminaciones.update');
