@@ -2,8 +2,10 @@
 
 use App\Models\Municipalidad;
 use App\Models\Plan;
+use App\Models\Postulante;
 use App\Models\User;
 use App\Services\MunicipalidadActual;
+use App\Services\RelojDeBaseDeDatos;
 use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -87,4 +89,54 @@ function datosDeAltaDeMunicipalidad(array $cambios = []): array
 function superAdminConDobleFactor(): User
 {
     return crearUsuarioGlobal(User::factory()->superAdmin()->conDobleFactor());
+}
+
+/**
+ * Consulta sin aislamiento como al terminar una petición: el servicio `scoped`
+ * MunicipalidadActual puede conservar el tenant que fijó la última petición de la prueba.
+ *
+ * @template TResultado
+ *
+ * @param  Closure(): TResultado  $consulta
+ * @return TResultado
+ */
+function consultarSinAislamiento(Closure $consulta): mixed
+{
+    app(MunicipalidadActual::class)->limpiar();
+
+    return app(MunicipalidadActual::class)->sinAislamiento($consulta);
+}
+
+/**
+ * Postulante con su cuenta global (rol postulante, `tenant_id` nulo). Postulante no usa
+ * BelongsToTenant; solo su `User` necesita el contexto global para crearse.
+ *
+ * @param  array<string, mixed>  $datos
+ */
+function crearPostulante(?UserFactory $usuario = null, array $datos = []): Postulante
+{
+    $cuenta = crearUsuarioGlobal(($usuario ?? User::factory())->postulante());
+
+    return Postulante::factory()->for($cuenta)->create($datos)->refresh();
+}
+
+/**
+ * Datos válidos del formulario público de registro de ciudadanos (FR-010, FR-010f).
+ *
+ * @param  array<string, mixed>  $cambios
+ * @return array<string, mixed>
+ */
+function datosDeRegistro(array $cambios = []): array
+{
+    return [
+        'dni' => '45678912',
+        'nombres' => 'María Quispe Huamán',
+        'fecha_nacimiento' => app(RelojDeBaseDeDatos::class)->ahora()->subYears(30)->toDateString(),
+        'email' => 'maria.quispe@correo.pe',
+        'celular' => '987654321',
+        'password' => 'clave-segura-2026',
+        'password_confirmation' => 'clave-segura-2026',
+        'acepta_politica' => '1',
+        ...$cambios,
+    ];
 }
