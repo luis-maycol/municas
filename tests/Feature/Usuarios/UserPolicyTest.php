@@ -79,3 +79,36 @@ test('el RRHH no administra cuentas globales sin municipalidad', function () {
         ->and((new UserPolicy)->desactivar($rrhh, $postulante))->toBeFalse()
         ->and((new UserPolicy)->reactivar($rrhh, $postulante))->toBeFalse();
 });
+
+test('el RRHH restablece el doble factor de evaluadores y otros RRHH de su municipalidad, nunca el suyo', function () {
+    $propia = Municipalidad::factory()->create();
+    $rrhh = User::factory()->rrhh($propia)->make(['id' => 1]);
+    $politica = new UserPolicy;
+
+    expect($politica->restablecerDobleFactor($rrhh, User::factory()->evaluador($propia)->make(['id' => 2])))->toBeTrue()
+        ->and($politica->restablecerDobleFactor($rrhh, User::factory()->rrhh($propia)->make(['id' => 3])))->toBeTrue()
+        ->and($politica->restablecerDobleFactor($rrhh, $rrhh))->toBeFalse()
+        ->and($politica->restablecerDobleFactor($rrhh, User::factory()->evaluador(Municipalidad::factory()->create())->make(['id' => 4])))->toBeFalse()
+        ->and($politica->restablecerDobleFactor($rrhh, User::factory()->superAdmin()->make(['id' => 5])))->toBeFalse()
+        ->and($politica->restablecerDobleFactor($rrhh, User::factory()->postulante()->make(['id' => 6])))->toBeFalse();
+});
+
+test('el Súper Admin restablece el doble factor de RRHH y de otros Súper Admin, nunca el suyo', function () {
+    $propia = Municipalidad::factory()->create();
+    $superAdmin = User::factory()->superAdmin()->make(['id' => 1]);
+    $politica = new UserPolicy;
+
+    expect($politica->restablecerDobleFactor($superAdmin, User::factory()->rrhh($propia)->make(['id' => 2])))->toBeTrue()
+        ->and($politica->restablecerDobleFactor($superAdmin, User::factory()->superAdmin()->make(['id' => 3])))->toBeTrue()
+        ->and($politica->restablecerDobleFactor($superAdmin, $superAdmin))->toBeFalse()
+        ->and($politica->restablecerDobleFactor($superAdmin, User::factory()->evaluador($propia)->make(['id' => 4])))->toBeFalse()
+        ->and($politica->restablecerDobleFactor($superAdmin, User::factory()->postulante()->make(['id' => 5])))->toBeFalse();
+});
+
+test('el evaluador y el postulante no restablecen el doble factor de nadie', function () {
+    $propia = Municipalidad::factory()->create();
+    $rrhh = User::factory()->rrhh($propia)->make(['id' => 3]);
+
+    expect((new UserPolicy)->restablecerDobleFactor(User::factory()->evaluador($propia)->make(['id' => 1]), $rrhh))->toBeFalse()
+        ->and((new UserPolicy)->restablecerDobleFactor(User::factory()->postulante()->make(['id' => 2]), $rrhh))->toBeFalse();
+});

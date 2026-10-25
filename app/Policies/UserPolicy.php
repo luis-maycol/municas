@@ -8,7 +8,7 @@ use App\Models\User;
 
 /**
  * Usuarios de personal de una municipalidad: solo los consulta y administra su RRHH (FR-008,
- * FR-009, FR-015); el restablecimiento del doble factor se añade en US5. Si el `tenant_id` no
+ * FR-009, FR-015); el doble factor lo restablece un rol superior (FR-014a). Si el `tenant_id` no
  * coincide, el controlador ya respondió 404 por el Global Scope; la Policy vuelve a
  * compararlo (Regla 1). La regla del último administrador la aplican las acciones, que
  * bloquean las filas en una transacción (R-12).
@@ -45,6 +45,23 @@ class UserPolicy
 
     public function reactivar(User $user, User $usuario): bool
     {
+        return $this->administraA($user, $usuario);
+    }
+
+    /**
+     * RRHH restablece al personal de su municipalidad (evaluadores y otros RRHH); el Súper Admin,
+     * a los RRHH y a otros Súper Admin. Nadie restablece su propio doble factor (FR-014a, R-05).
+     */
+    public function restablecerDobleFactor(User $user, User $usuario): bool
+    {
+        if ($user->id === $usuario->id) {
+            return false;
+        }
+
+        if ($user->esSuperAdmin()) {
+            return in_array($usuario->rol, [Rol::Rrhh, Rol::SuperAdmin], true);
+        }
+
         return $this->administraA($user, $usuario);
     }
 

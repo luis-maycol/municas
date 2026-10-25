@@ -249,7 +249,7 @@ description: 'Lista de tareas de la feature 001: core multitenant y acceso'
 
 ### Implementation for User Story 5
 
-- [ ] T107 [US5] Completar `app/Policies/UserPolicy.php` con `restablecerDobleFactor` (RRHH → evaluador/RRHH de su tenant; Súper Admin → `rrhh` y `super_admin`; nunca sobre sí mismo) (FR-014a)
+- [x] T107 [US5] Completar `app/Policies/UserPolicy.php` con `restablecerDobleFactor` (RRHH → evaluador/RRHH de su tenant; Súper Admin → `rrhh` y `super_admin`; nunca sobre sí mismo) (FR-014a)
 - [ ] T108 [US5] Notificación `app/Notifications/DobleFactorRestablecido.php` (`ShouldQueue` + `ShouldDispatchAfterCommit`, `tenantId` explícito con el trait `ConTenant`; si el afectado es un Súper Admin, `tenantId` nulo con `contextoGlobal = true` declarado; en español: deberá configurar un nuevo factor) (FR-014b, FR-015a)
 - [ ] T109 [US5] Acción `app/Actions/Usuarios/RestablecerDobleFactor.php`: en una transacción limpia las columnas de 2FA, fija `sesiones_invalidadas_en` (las sesiones abiertas las cierra `UsuarioActivo` en su siguiente petición; sin `DB::table('sessions')` ni dependencia del driver), rota `remember_token`, audita y notifica; no altera rol ni estado (depende de T107, T108) (FR-014b, R-05)
 - [ ] T110 [US5] Rutas y controladores `POST /admin/usuarios/{user}/restablecer-doble-factor` en `app/Http/Controllers/Admin/DobleFactorController.php` y `POST /{municipalidad}/rrhh/usuarios/{usuario}/restablecer-doble-factor` en `app/Http/Controllers/Rrhh/DobleFactorController.php`, con botón en `resources/js/pages/rrhh/usuarios/index.tsx` y en `resources/js/pages/admin/municipalidades/show.tsx` (depende de T109) (FR-014a)
