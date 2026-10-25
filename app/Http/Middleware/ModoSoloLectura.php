@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Enums\EstadoMunicipalidad;
+use App\Models\Municipalidad;
+use App\Models\User;
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Alias `solo.lectura`. Va en el grupo `web`, después de `usuario.activo`: en cada petición
+ * del personal, sin caché, lee del Primary el estado de la municipalidad del usuario (por su
+ * `tenant_id`, no la de la ruta) (FR-004, FR-004c, SC-007, R-06).
+ *
+ * - Suspendida: los métodos no seguros responden 403, salvo las rutas de
+ *   `config('municas.rutas_exentas')` (login, logout, doble factor y su confirmación de
+ *   contraseña, verificación de correo). No hay una lista propia.
+ * - De baja: se rechaza todo acceso del personal y se cierra su sesión.
+ *
+ * Sin usuario, con postulante o con Súper Admin (sin `tenant_id`) no hace nada.
+ */
+class ModoSoloLectura
+{
+    public const MENSAJE_SUSPENDIDA = 'La municipalidad está suspendida: solo puede consultar.';
+
+    public const MENSAJE_DE_BAJA = 'La municipalidad fue dada de baja: su personal ya no puede ingresar.';
+
+    /**
+     * Handle an incoming request.
+     *
+     * @param  Closure(Request): (Response)  $next
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        $usuario = $request->user();
+
+        if (! $usuario instanceof User || ! $usuario->esPersonal() || $usuario->tenant_id === null) {
+            return $next($request);
+        }
+
+        $estado = Municipalidad::query()->useWritePdo()->whereKey($usuario->tenant_id)->first(['id', 'estado'])?->estado;
+
+        if ($estado === EstadoMunicipalidad::DeBaja) {
+            Auth::guard('web')->logout();
+
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            abort(403, self::MENSAJE_DE_BAJA);
+        }
+
+        if ($estado === EstadoMunicipalidad::Suspendida && ! $request->isMethodSafe() && ! $this->esRutaExenta($request)) {
+            abort(403, self::MENSAJE_SUSPENDIDA);
+        }
+
+        return $next($request);
+    }
+
+    private function esRutaExenta(Request $request): bool
+    {
+        $nombre = $request->route()?->getName();
+
+        if ($nombre === null) {
+            return false;
+        }
+
+        /** @var list<string> $rutasExentas */
+        $rutasExentas = config('municas.rutas_exentas');
+
+        return Str::is($rutasExentas, $nombre);
+    }
+}

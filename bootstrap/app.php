@@ -6,6 +6,7 @@ use App\Http\Middleware\EsRol;
 use App\Http\Middleware\ExigirDobleFactor;
 use App\Http\Middleware\ExpirarSesionPorInactividad;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\ModoSoloLectura;
 use App\Http\Middleware\ResolverMunicipalidad;
 use App\Http\Middleware\UsuarioActivo;
 use Illuminate\Foundation\Application;
@@ -47,6 +48,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'usuario.activo' => UsuarioActivo::class,
             'doble.factor' => ExigirDobleFactor::class,
+            'solo.lectura' => ModoSoloLectura::class,
             'sesion.inactividad' => ExpirarSesionPorInactividad::class,
             'rol' => EsRol::class,
             'municipalidad' => ResolverMunicipalidad::class,
@@ -59,6 +61,7 @@ return Application::configure(basePath: dirname(__DIR__))
             AddLinkHeadersForPreloadedAssets::class,
             ExpirarSesionPorInactividad::class,
             UsuarioActivo::class,
+            ModoSoloLectura::class,
             ExigirDobleFactor::class,
             ContextoGlobal::class,
         ]);
@@ -73,6 +76,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Una cuenta desactivada se expulsa antes de comprobar el rol: si no, en una ruta de
         // otro rol recibiría 403 y conservaría la sesión (FR-009, SC-007).
         $middleware->prependToPriorityList(EsRol::class, UsuarioActivo::class);
+
+        // El personal de una municipalidad de baja se rechaza antes del rol y del tenant de la
+        // ruta: su estado se evalúa por su propio `tenant_id` (FR-004c).
+        $middleware->prependToPriorityList(EsRol::class, ModoSoloLectura::class);
 
         // Igual con la sesión vencida por inactividad: se cierra antes de comprobar el rol (FR-014e).
         $middleware->prependToPriorityList(EsRol::class, ExpirarSesionPorInactividad::class);
