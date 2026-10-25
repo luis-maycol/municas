@@ -118,6 +118,8 @@ return [
         'login' => 'login',
         'two-factor' => 'two-factor',
         'passkeys' => 'passkeys',
+        // 6 reenvíos del enlace de verificación por hora (FR-012a, R-19).
+        'verification' => 'verificacion',
     ],
 
     /*
