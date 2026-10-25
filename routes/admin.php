@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\CorreccionIdentidadController;
 use App\Http\Controllers\Admin\DobleFactorController;
 use App\Http\Controllers\Admin\EliminacionCuentaController;
+use App\Http\Controllers\Admin\EstadoMunicipalidadController;
 use App\Http\Controllers\Admin\IdentificadorController;
 use App\Http\Controllers\Admin\InvitacionController;
 use App\Http\Controllers\Admin\MunicipalidadController;
@@ -25,6 +26,15 @@ Route::resource('municipalidades', MunicipalidadController::class)
 
 Route::patch('municipalidades/{municipalidad}/identificador', [IdentificadorController::class, 'update'])
     ->name('municipalidades.identificador.update');
+
+Route::post('municipalidades/{municipalidad}/suspender', [EstadoMunicipalidadController::class, 'suspender'])
+    ->name('municipalidades.suspender');
+
+Route::post('municipalidades/{municipalidad}/reactivar', [EstadoMunicipalidadController::class, 'reactivar'])
+    ->name('municipalidades.reactivar');
+
+Route::post('municipalidades/{municipalidad}/baja', [EstadoMunicipalidadController::class, 'darDeBaja'])
+    ->name('municipalidades.baja');
 
 Route::post('municipalidades/{municipalidad}/invitaciones', [InvitacionController::class, 'store'])
     ->name('municipalidades.invitaciones.store');

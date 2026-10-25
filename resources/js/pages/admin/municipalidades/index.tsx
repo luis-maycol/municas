@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
+import AccionesDeEstadoMunicipalidad from '@/components/acciones-de-estado-municipalidad';
 import EstadoMunicipalidad from '@/components/estado-municipalidad';
 import LogoMunicipalidad from '@/components/logo-municipalidad';
 import type { DatosDeMunicipalidad } from '@/components/municipalidad-formulario';
@@ -105,9 +106,16 @@ export default function ListaDeMunicipalidades({
                                             />
                                         </dd>
                                     </dl>
+                                    <AccionesDeEstadoMunicipalidad
+                                        slug={municipalidad.slug}
+                                        razonSocial={municipalidad.razon_social}
+                                        estado={municipalidad.estado}
+                                        className="mt-4 grid grid-cols-2"
+                                        claseDisparador="w-full"
+                                    />
                                     <Button
                                         variant="outline"
-                                        className="mt-4 w-full"
+                                        className="mt-2 w-full"
                                         asChild
                                     >
                                         <Link href={show(municipalidad.slug)}>
@@ -209,26 +217,39 @@ export default function ListaDeMunicipalidades({
                                                         }
                                                     />
                                                 </td>
-                                                <td className="px-4 py-3.5 text-right">
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        asChild
-                                                    >
-                                                        <Link
-                                                            href={show(
-                                                                municipalidad.slug,
-                                                            )}
+                                                <td className="px-4 py-3.5">
+                                                    <div className="flex flex-wrap justify-end gap-2">
+                                                        <AccionesDeEstadoMunicipalidad
+                                                            slug={
+                                                                municipalidad.slug
+                                                            }
+                                                            razonSocial={
+                                                                municipalidad.razon_social
+                                                            }
+                                                            estado={
+                                                                municipalidad.estado
+                                                            }
+                                                        />
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                            asChild
                                                         >
-                                                            Ver
-                                                            <span className="sr-only">
-                                                                {' '}
-                                                                {
-                                                                    municipalidad.razon_social
-                                                                }
-                                                            </span>
-                                                        </Link>
-                                                    </Button>
+                                                            <Link
+                                                                href={show(
+                                                                    municipalidad.slug,
+                                                                )}
+                                                            >
+                                                                Ver
+                                                                <span className="sr-only">
+                                                                    {' '}
+                                                                    {
+                                                                        municipalidad.razon_social
+                                                                    }
+                                                                </span>
+                                                            </Link>
+                                                        </Button>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         ),

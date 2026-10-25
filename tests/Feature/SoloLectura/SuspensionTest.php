@@ -34,7 +34,7 @@ function cambiarEstadoComoSuperAdmin(User $superAdmin, Municipalidad $municipali
         ->assertSessionHasNoErrors()
         ->assertRedirect();
 
-    test()->app['auth']->forgetGuards();
+    app('auth')->forgetGuards();
 }
 
 /**

@@ -1,5 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { Pencil } from 'lucide-react';
+import AccionesDeEstadoMunicipalidad from '@/components/acciones-de-estado-municipalidad';
 import DialogoDeAccion from '@/components/dialogo-de-accion';
 import EstadoMunicipalidad from '@/components/estado-municipalidad';
 import InputError from '@/components/input-error';
@@ -111,6 +112,32 @@ export default function DetalleDeMunicipalidad({
                             {municipalidad.slug}
                         </Dato>
                     </dl>
+                </section>
+
+                <section
+                    aria-labelledby="estado-titulo"
+                    className="max-w-2xl rounded-xl border border-border bg-card p-6 md:p-8"
+                >
+                    <h2
+                        id="estado-titulo"
+                        className="mb-2 text-base font-semibold"
+                    >
+                        Estado de la municipalidad
+                    </h2>
+                    <p className="mb-4 text-sm text-muted-foreground">
+                        {municipalidad.estado === 'activa' &&
+                            'Activa: su personal trabaja con normalidad. Suspenderla es reversible; la baja es definitiva.'}
+                        {municipalidad.estado === 'suspendida' &&
+                            'Suspendida: su personal solo puede consultar. Puedes reactivarla o darla de baja.'}
+                        {municipalidad.estado === 'de_baja' &&
+                            'De baja: su personal ya no puede ingresar. La baja es definitiva y el historial se conserva.'}
+                    </p>
+                    <AccionesDeEstadoMunicipalidad
+                        slug={municipalidad.slug}
+                        razonSocial={municipalidad.razon_social}
+                        estado={municipalidad.estado}
+                        claseDisparador="w-full sm:w-auto"
+                    />
                 </section>
 
                 <section
