@@ -1,12 +1,15 @@
 <?php
 
+use App\Actions\Invitaciones\ReemplazarInvitacion;
 use App\Actions\Usuarios\CrearUsuarioDeMunicipalidad;
 use App\Actions\Usuarios\ReactivarUsuario;
+use App\Enums\EstadoInvitacion;
 use App\Enums\Rol;
 use App\Models\Invitacion;
 use App\Models\Municipalidad;
 use App\Models\Plan;
 use App\Models\User;
+use App\Notifications\InvitacionRecibida;
 use App\Services\LimitesDelPlan;
 use App\Services\MunicipalidadActual;
 use Illuminate\Database\Events\QueryExecuted;
@@ -159,3 +162,96 @@ test('crear y reactivar bloquean con FOR UPDATE la fila de la municipalidad dent
     'CrearUsuarioDeMunicipalidad' => fn (Municipalidad $municipalidad, User $desactivado) => crearUsuarioDePrueba($municipalidad),
     'ReactivarUsuario' => fn (Municipalidad $municipalidad, User $desactivado) => app(ReactivarUsuario::class)->ejecutar($desactivado),
 ]);
+
+/**
+ * Las invitaciones pendientes de `usoDeTresUsuarios`: la vencida es la de `vence_en` menor.
+ *
+ * @return array{vigente: Invitacion, vencida: Invitacion}
+ */
+function pendientesDelUso(Municipalidad $municipalidad): array
+{
+    $pendientes = Invitacion::query()
+        ->where('tenant_id', $municipalidad->id)
+        ->where('estado', 'pendiente')
+        ->orderBy('vence_en')
+        ->get();
+
+    return ['vencida' => $pendientes->first(), 'vigente' => $pendientes->last()];
+}
+
+test('al tope, reemitir una invitación vencida se rechaza con el límite; reemitir una vigente no cambia el total y procede', function (string $cual, bool $procede) {
+    Notification::fake();
+    $municipalidad = municipalidadConLimite(3);
+    usoDeTresUsuarios($municipalidad);
+    $invitacion = pendientesDelUso($municipalidad)[$cual];
+
+    $errores = erroresDelLimite(fn () => app(ReemplazarInvitacion::class)->ejecutar(
+        $municipalidad,
+        $invitacion->email,
+        $invitacion->nombre,
+        $invitacion->rol,
+    ));
+
+    expect($errores === [])->toBe($procede)
+        ->and($invitacion->refresh()->estado)->toBe($procede ? EstadoInvitacion::Reemplazada : EstadoInvitacion::Pendiente);
+
+    if ($procede) {
+        Notification::assertSentOnDemand(InvitacionRecibida::class);
+    } else {
+        expect($errores['plan'][0])->toBe(app(LimitesDelPlan::class)->motivoDeRechazo($municipalidad));
+        Notification::assertNothingSent();
+    }
+})->with([
+    'vencida' => ['vencida', false],
+    'vigente' => ['vigente', true],
+]);
+
+test('bajo el límite, reemitir una invitación vencida procede', function () {
+    Notification::fake();
+    $municipalidad = municipalidadConLimite(4);
+    usoDeTresUsuarios($municipalidad);
+    $vencida = pendientesDelUso($municipalidad)['vencida'];
+
+    app(ReemplazarInvitacion::class)->ejecutar($municipalidad, $vencida->email, $vencida->nombre, $vencida->rol);
+
+    expect($vencida->refresh()->estado)->toBe(EstadoInvitacion::Reemplazada)
+        ->and(app(LimitesDelPlan::class)->puedeCrearUsuario($municipalidad))->toBeFalse();
+});
+
+test('reemitir una vencida bloquea con FOR UPDATE la fila de la municipalidad; una vigente no la bloquea', function (string $cual, bool $bloquea) {
+    Notification::fake();
+    $municipalidad = municipalidadConLimite(10);
+    usoDeTresUsuarios($municipalidad);
+    $invitacion = pendientesDelUso($municipalidad)[$cual];
+    $bloqueos = [];
+
+    DB::listen(function (QueryExecuted $consulta) use (&$bloqueos): void {
+        if (str_contains(strtolower($consulta->sql), 'for update')) {
+            $bloqueos[] = $consulta->sql;
+        }
+    });
+
+    app(ReemplazarInvitacion::class)->ejecutar($municipalidad, $invitacion->email, $invitacion->nombre, $invitacion->rol);
+
+    expect(collect($bloqueos)->contains(fn (string $sql): bool => str_contains($sql, 'from `municipalidades`')))->toBe($bloquea);
+})->with([
+    'vencida' => ['vencida', true],
+    'vigente' => ['vigente', false],
+]);
+
+test('al tope, RRHH y el Súper Admin no pueden reemitir una invitación vencida por HTTP: error en plan', function (string $actor) {
+    Notification::fake();
+    $superAdmin = superAdminConDobleFactor();
+    $municipalidad = municipalidadConLimite(3);
+    usoDeTresUsuarios($municipalidad);
+    $vencida = pendientesDelUso($municipalidad)['vencida'];
+    $rrhh = User::factory()->rrhh($municipalidad)->conDobleFactor()->create();
+    app(MunicipalidadActual::class)->limpiar();
+
+    $respuesta = $actor === 'rrhh'
+        ? $this->actingAs($rrhh)->post("/{$municipalidad->slug}/rrhh/invitaciones/{$vencida->id}/reemitir")
+        : $this->actingAs($superAdmin)->post(route('admin.municipalidades.invitaciones.store', $municipalidad));
+
+    $respuesta->assertSessionHasErrors('plan');
+    Notification::assertNothingSent();
+})->with(['rrhh', 'super_admin']);
