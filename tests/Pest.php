@@ -117,7 +117,8 @@ function crearPostulante(?UserFactory $usuario = null, array $datos = []): Postu
 {
     $cuenta = crearUsuarioGlobal(($usuario ?? User::factory())->postulante());
 
-    return Postulante::factory()->for($cuenta)->create($datos)->refresh();
+    // La relación queda cargada: leerla después, fuera de un contexto, fallaría cerrado.
+    return Postulante::factory()->for($cuenta)->create($datos)->refresh()->setRelation('user', $cuenta);
 }
 
 /**

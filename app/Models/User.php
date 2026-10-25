@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -38,6 +39,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Municipalidad|null $municipalidad
+ * @property-read Postulante|null $postulante
  */
 #[Table('users')]
 #[Fillable(['name', 'email', 'password'])]
@@ -72,6 +74,16 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         $rol = $this->getAttribute('rol');
 
         return ! ($rol instanceof Rol && $rol->esPersonal());
+    }
+
+    /**
+     * Datos de identidad de la cuenta de postulante; el personal y el Súper Admin no tienen.
+     *
+     * @return HasOne<Postulante, $this>
+     */
+    public function postulante(): HasOne
+    {
+        return $this->hasOne(Postulante::class);
     }
 
     public function esSuperAdmin(): bool
