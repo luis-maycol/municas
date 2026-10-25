@@ -130,7 +130,8 @@ test('aceptar crea la cuenta RRHH en la municipalidad de la invitación, la marc
     $auditorias = auditoriasDeAccion('invitacion.usada');
     expect($auditorias)->toHaveCount(1)
         ->and($auditorias->first()->tenant_id)->toBe($municipalidad->id)
-        ->and($auditorias->first()->sujeto_id)->toBe($invitacion->id);
+        ->and($auditorias->first()->sujeto_id)->toBe($invitacion->id)
+        ->and($auditorias->first()->actor_id)->toBe($usuario->id);
 });
 
 test('el segundo uso del mismo token no crea otra cuenta: su UPDATE condicional ya no cambia nada', function () {

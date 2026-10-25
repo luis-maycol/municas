@@ -85,7 +85,7 @@ class AceptarInvitacion
             'email_verified_at' => $this->reloj->ahora(),
         ])->save();
 
-        $this->auditor->registrar('invitacion.usada', $invitacion, ['usuario_id' => $usuario->id]);
+        $this->auditor->registrar('invitacion.usada', $invitacion, ['usuario_id' => $usuario->id], actor: $usuario);
 
         return $usuario;
     }
