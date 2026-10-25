@@ -18,7 +18,9 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * - Suspendida: los métodos no seguros responden 403, salvo las rutas de
  *   `config('municas.rutas_exentas')` (login, logout, doble factor y su confirmación de
- *   contraseña, verificación de correo). No hay una lista propia.
+ *   contraseña, verificación de correo) y las de `config('municas.rutas_seguridad_de_cuenta')`
+ *   (cambiar la contraseña y gestionar las passkeys propias): la suspensión protege los
+ *   datos de la municipalidad, no la seguridad de la cuenta.
  * - De baja: se rechaza todo acceso del personal y se cierra su sesión.
  *
  * Sin usuario, con postulante o con Súper Admin (sin `tenant_id`) no hace nada.
@@ -71,6 +73,9 @@ class ModoSoloLectura
         /** @var list<string> $rutasExentas */
         $rutasExentas = config('municas.rutas_exentas');
 
-        return Str::is($rutasExentas, $nombre);
+        /** @var list<string> $rutasDeSeguridad */
+        $rutasDeSeguridad = config('municas.rutas_seguridad_de_cuenta');
+
+        return Str::is([...$rutasExentas, ...$rutasDeSeguridad], $nombre);
     }
 }

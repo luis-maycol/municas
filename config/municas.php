@@ -69,4 +69,23 @@ return [
         'verification.*',
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Rutas de seguridad de la cuenta
+    |--------------------------------------------------------------------------
+    |
+    | Escrituras sobre la seguridad de la propia cuenta (contraseña y passkeys)
+    | permitidas con la municipalidad suspendida, además de las rutas exentas:
+    | la suspensión protege los datos de la municipalidad, no la cuenta. Solo
+    | la usa ModoSoloLectura; el doble factor sigue exigiéndose antes.
+    |
+    */
+
+    'rutas_seguridad_de_cuenta' => [
+        'user-password.update',
+        'passkey.registration-options',
+        'passkey.store',
+        'passkey.destroy',
+    ],
+
 ];

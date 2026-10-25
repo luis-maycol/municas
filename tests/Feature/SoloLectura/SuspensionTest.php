@@ -4,7 +4,9 @@ use App\Enums\EstadoMunicipalidad;
 use App\Models\Auditoria;
 use App\Models\Invitacion;
 use App\Models\Municipalidad;
+use App\Models\Passkey;
 use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -65,7 +67,6 @@ test('suspendida: el personal consulta con aviso y toda escritura responde 403 c
         fn () => $this->actingAs($rrhh)->patch("{$base}/usuarios/{$evaluador->id}", ['rol' => 'rrhh']),
         fn () => $this->actingAs($rrhh)->post("{$base}/usuarios/{$evaluador->id}/desactivar"),
         fn () => $this->actingAs($rrhh)->patch('/settings/profile', ['name' => 'Otro Nombre', 'email' => $rrhh->email]),
-        fn () => $this->actingAs($rrhh)->put('/settings/password', ['current_password' => 'password', 'password' => 'clave-nueva-segura-2026', 'password_confirmation' => 'clave-nueva-segura-2026']),
         fn () => $this->actingAs($evaluador)->patch('/settings/profile', ['name' => 'Otro Nombre', 'email' => $evaluador->email]),
     ];
 
@@ -105,19 +106,78 @@ test('suspendida: login, logout, configuración y desafío del doble factor sigu
     $this->assertAuthenticated();
 });
 
-test('cada patrón de las rutas exentas coincide con al menos una ruta registrada', function () {
+test('suspendida: el personal cambia su contraseña y gestiona sus passkeys, porque protegen su cuenta y no datos de la municipalidad', function () {
+    [, $rrhh] = municipalidadConPersonal();
+    Municipalidad::query()->whereKey($rrhh->tenant_id)->update(['estado' => EstadoMunicipalidad::Suspendida]);
+    $passkey = Passkey::query()->forceCreate([
+        'user_id' => $rrhh->id,
+        'name' => 'Celular',
+        'credential_id' => 'credencial-de-prueba',
+        'credential' => [],
+    ]);
+
+    $this->actingAs($rrhh)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->from(route('security.edit'))
+        ->put(route('user-password.update'), [
+            'current_password' => 'password',
+            'password' => 'clave-nueva-segura-2026',
+            'password_confirmation' => 'clave-nueva-segura-2026',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('security.edit'));
+
+    expect(Hash::check('clave-nueva-segura-2026', $rrhh->fresh()->password))->toBeTrue();
+
+    // Un registro con datos inválidos llega a la validación del paquete, no al 403 de solo lectura.
+    $this->actingAs($rrhh)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->post(route('passkey.store'), [])
+        ->assertStatus(302)
+        ->assertSessionHasErrors();
+
+    $this->actingAs($rrhh)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->delete(route('passkey.destroy', $passkey))
+        ->assertSessionHasNoErrors();
+
+    expect(Passkey::query()->whereKey($passkey->id)->exists())->toBeFalse();
+});
+
+test('sin doble factor configurado, el personal sigue sin poder cambiar su contraseña ni registrar passkeys', function () {
+    $municipalidad = Municipalidad::factory()->create();
+    $sinDobleFactor = crearUsuarioGlobal(User::factory()->rrhh($municipalidad));
+
+    $this->actingAs($sinDobleFactor)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->put(route('user-password.update'), [
+            'current_password' => 'password',
+            'password' => 'clave-nueva-segura-2026',
+            'password_confirmation' => 'clave-nueva-segura-2026',
+        ])
+        ->assertRedirect(route('security.edit'));
+
+    $this->actingAs($sinDobleFactor)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->post(route('passkey.store'), [])
+        ->assertRedirect(route('security.edit'));
+
+    expect(Hash::check('password', $sinDobleFactor->fresh()->password))->toBeTrue();
+});
+
+test('cada patrón de las rutas exentas y de seguridad de la cuenta coincide con al menos una ruta registrada', function (string $clave) {
     $nombres = collect(Route::getRoutes()->getRoutes())->map(fn ($ruta) => $ruta->getName())->filter()->values();
 
     /** @var list<string> $patrones */
-    $patrones = config('municas.rutas_exentas');
+    $patrones = config("municas.{$clave}");
 
     $sinRuta = collect($patrones)
         ->reject(fn (string $patron): bool => $nombres->contains(fn (string $nombre): bool => Str::is($patron, $nombre)))
         ->values()
         ->all();
 
-    expect($patrones)->not->toBe([])->and($sinRuta)->toBe([]);
-});
+    expect($patrones)->toBeArray()->not->toBeEmpty()->and($sinRuta)->toBe([]);
+})->with(['rutas_exentas', 'rutas_seguridad_de_cuenta']);
 
 test('la sesión abierta pasa a solo lectura desde su siguiente petición y reactivar devuelve la edición con datos intactos', function () {
     [$municipalidad, $rrhh, $evaluador] = municipalidadConPersonal();
