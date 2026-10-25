@@ -1,6 +1,7 @@
 // Components
 import { Form, Head } from '@inertiajs/react';
 import TextLink from '@/components/text-link';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { logout } from '@/routes';
@@ -12,10 +13,12 @@ export default function VerifyEmail({ status }: { status?: string }) {
             <Head title="Verificación de correo electrónico" />
 
             {status === 'verification-link-sent' && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
-                    Te enviamos un nuevo enlace de verificación al correo
-                    electrónico que indicaste al registrarte.
-                </div>
+                <Alert variant="warning" role="status" className="mb-4">
+                    <AlertDescription className="text-warning">
+                        Te enviamos un nuevo enlace de verificación al correo
+                        electrónico que indicaste al registrarte.
+                    </AlertDescription>
+                </Alert>
             )}
 
             <Form {...send.form()} className="space-y-6 text-center">
