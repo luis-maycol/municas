@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 /**
  * Cuentas con ese correo, leídas sin aislamiento como después de la petición.
  */
-function cuentasConCorreo(string $email): int
+function cuentasRegistradasConCorreo(string $email): int
 {
     return consultarSinAislamiento(fn (): int => User::query()->where('email', $email)->count());
 }
@@ -47,7 +47,7 @@ test('crea User y Postulante en una sola transacción: si falla el Postulante no
 
     $this->post(route('register.store'), datosDeRegistro());
 
-    expect(cuentasConCorreo('maria.quispe@correo.pe'))->toBe(0)
+    expect(cuentasRegistradasConCorreo('maria.quispe@correo.pe'))->toBe(0)
         ->and(Postulante::query()->count())->toBe(0);
 });
 
@@ -69,7 +69,7 @@ test('un correo ya usado con otra capitalización se rechaza tras normalizarlo',
         ->assertUnprocessable()
         ->assertJsonValidationErrors('email');
 
-    expect(cuentasConCorreo('maria.quispe@correo.pe'))->toBe(1);
+    expect(cuentasRegistradasConCorreo('maria.quispe@correo.pe'))->toBe(1);
 });
 
 test('un DNI ya registrado se rechaza con 422 y un mensaje claro en el campo dni', function () {
@@ -80,7 +80,7 @@ test('un DNI ya registrado se rechaza con 422 y un mensaje claro en el campo dni
         ->assertJsonValidationErrors('dni');
 
     expect($respuesta->json('errors.dni.0'))->toContain('DNI')
-        ->and(cuentasConCorreo('maria.quispe@correo.pe'))->toBe(0);
+        ->and(cuentasRegistradasConCorreo('maria.quispe@correo.pe'))->toBe(0);
 });
 
 test('un dato inválido responde 422 indicando el campo y el motivo', function (Closure $cambios, string $campo, string $motivo) {
@@ -89,7 +89,7 @@ test('un dato inválido responde 422 indicando el campo y el motivo', function (
         ->assertJsonValidationErrors($campo);
 
     expect($respuesta->json("errors.{$campo}.0"))->toContain($motivo)
-        ->and(cuentasConCorreo('maria.quispe@correo.pe'))->toBe(0);
+        ->and(cuentasRegistradasConCorreo('maria.quispe@correo.pe'))->toBe(0);
 })->with([
     'DNI de 7 dígitos' => [fn (): array => ['dni' => '4567891'], 'dni', '8 dígitos'],
     'celular que no empieza con 9' => [fn (): array => ['celular' => '887654321'], 'celular', '9'],
@@ -115,7 +115,7 @@ test('sin aceptar la política de privacidad no crea la cuenta', function (array
         ->assertUnprocessable()
         ->assertJsonValidationErrors('acepta_politica');
 
-    expect(cuentasConCorreo('maria.quispe@correo.pe'))->toBe(0)
+    expect(cuentasRegistradasConCorreo('maria.quispe@correo.pe'))->toBe(0)
         ->and(Postulante::query()->count())->toBe(0);
 })->with([
     'sin el campo' => [['acepta_politica' => null]],
@@ -142,7 +142,7 @@ test('el correo de una cuenta de personal no puede usarse para registrarse como 
         ->assertUnprocessable()
         ->assertJsonValidationErrors('email');
 
-    expect(cuentasConCorreo('maria.quispe@correo.pe'))->toBe(1)
+    expect(cuentasRegistradasConCorreo('maria.quispe@correo.pe'))->toBe(1)
         ->and(Postulante::query()->count())->toBe(0);
 });
 
