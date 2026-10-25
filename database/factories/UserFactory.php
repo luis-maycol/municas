@@ -37,6 +37,11 @@ class UserFactory extends Factory
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
+            // Columnas que lee `usuario.activo`: definidas para que el modo estricto no falle
+            // con un modelo creado por la factory sin releerlo de la BD.
+            'desactivado_en' => null,
+            'sesiones_invalidadas_en' => null,
+            'anonimizado_en' => null,
         ];
     }
 

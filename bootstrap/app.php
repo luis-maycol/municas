@@ -66,6 +66,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(SubstituteBindings::class, ResolverMunicipalidad::class);
         $middleware->prependToPriorityList(SubstituteBindings::class, ContextoGlobalDeSuperAdmin::class);
         $middleware->prependToPriorityList(SubstituteBindings::class, ContextoGlobal::class);
+
+        // Una cuenta desactivada se expulsa antes de comprobar el rol: si no, en una ruta de
+        // otro rol recibiría 403 y conservaría la sesión (FR-009, SC-007).
+        $middleware->prependToPriorityList(EsRol::class, UsuarioActivo::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
