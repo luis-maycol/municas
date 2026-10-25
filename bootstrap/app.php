@@ -4,6 +4,7 @@ use App\Http\Middleware\ContextoGlobal;
 use App\Http\Middleware\ContextoGlobalDeSuperAdmin;
 use App\Http\Middleware\EsRol;
 use App\Http\Middleware\ExigirDobleFactor;
+use App\Http\Middleware\ExpirarSesionPorInactividad;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ResolverMunicipalidad;
 use App\Http\Middleware\UsuarioActivo;
@@ -46,6 +47,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'usuario.activo' => UsuarioActivo::class,
             'doble.factor' => ExigirDobleFactor::class,
+            'sesion.inactividad' => ExpirarSesionPorInactividad::class,
             'rol' => EsRol::class,
             'municipalidad' => ResolverMunicipalidad::class,
             'contexto.global' => ContextoGlobalDeSuperAdmin::class,
@@ -55,6 +57,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
+            ExpirarSesionPorInactividad::class,
             UsuarioActivo::class,
             ExigirDobleFactor::class,
             ContextoGlobal::class,
@@ -70,6 +73,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Una cuenta desactivada se expulsa antes de comprobar el rol: si no, en una ruta de
         // otro rol recibiría 403 y conservaría la sesión (FR-009, SC-007).
         $middleware->prependToPriorityList(EsRol::class, UsuarioActivo::class);
+
+        // Igual con la sesión vencida por inactividad: se cierra antes de comprobar el rol (FR-014e).
+        $middleware->prependToPriorityList(EsRol::class, ExpirarSesionPorInactividad::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
