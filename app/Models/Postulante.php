@@ -39,6 +39,12 @@ class Postulante extends Model
     use HasFactory;
 
     /**
+     * Con microsegundos: `politica_aceptada_en` y `anonimizado_en` son `datetime(6)` y el
+     * formato por defecto los truncaría a segundos al guardar.
+     */
+    protected $dateFormat = 'Y-m-d H:i:s.u';
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
