@@ -6,6 +6,7 @@ use App\Auth\ProveedorDeUsuarios;
 use App\Contracts\ConvocatoriasPublicadasDeLaMunicipalidad;
 use App\Contracts\PostulacionesAbiertasDelPostulante;
 use App\Models\Passkey;
+use App\Policies\PostulantePolicy;
 use App\Services\MunicipalidadActual;
 use App\Services\SinConvocatoriasPublicadas;
 use App\Services\SinPostulaciones;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Pluralizer;
 use Illuminate\Support\ServiceProvider;
@@ -40,6 +42,15 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureAuthentication();
+        $this->configureGates();
+    }
+
+    /**
+     * Habilidades que no dependen de un modelo concreto.
+     */
+    protected function configureGates(): void
+    {
+        Gate::define('postular', [PostulantePolicy::class, 'postular']);
     }
 
     /**
