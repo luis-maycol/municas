@@ -6,6 +6,7 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Responses\InicioSegunRolResponse;
 use App\Http\Responses\RestablecimientoNeutroResponse;
+use App\Services\BloqueoDeAcceso;
 use Closure;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\JsonResponse;
@@ -107,15 +108,22 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureRateLimiting(): void
     {
-        RateLimiter::for('two-factor', function (Request $request) {
-            return Limit::perMinute(5)->by($request->session()->get('login.id'));
-        });
+        // 5 por minuto por clave y bloqueo de 15 minutos tras 10 fallos seguidos (FR-014c, R-15).
+        RateLimiter::for('login', fn (Request $request): Limit|Response => $this->limiteDeAcceso(
+            $request,
+            BloqueoDeAcceso::LOGIN,
+            BloqueoDeAcceso::claveDeLogin($request),
+            'Demasiados intentos de inicio de sesión.',
+            ['email'],
+        ));
 
-        RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
-
-            return Limit::perMinute(5)->by($throttleKey);
-        });
+        RateLimiter::for('two-factor', fn (Request $request): Limit|Response => $this->limiteDeAcceso(
+            $request,
+            BloqueoDeAcceso::DESAFIO,
+            BloqueoDeAcceso::claveDeDesafio($request),
+            'Demasiados intentos con el código de verificación.',
+            ['code', 'recovery_code'],
+        ));
 
         RateLimiter::for('passkeys', function (Request $request) {
             return Limit::perMinute(10)->by(
@@ -154,6 +162,57 @@ class FortifyServiceProvider extends ServiceProvider
             $rutas->refreshNameLookups();
             $rutas->getByName('register.store')?->middleware('throttle:registro');
         });
+    }
+
+    /**
+     * Con la clave bloqueada responde 429 sin llegar al controlador; si no, aplica el límite de
+     * 5 por minuto. La clave del límite es la misma que usa Fortify (`correo|IP` o `login.id|IP`).
+     *
+     * @param  BloqueoDeAcceso::LOGIN|BloqueoDeAcceso::DESAFIO  $tipo
+     * @param  list<string>  $campos
+     */
+    private function limiteDeAcceso(Request $request, string $tipo, string $clave, string $motivo, array $campos): Limit|Response
+    {
+        $segundosDeBloqueo = app(BloqueoDeAcceso::class)->segundosRestantes($tipo, $clave);
+
+        if ($segundosDeBloqueo > 0) {
+            return $this->accesoRechazado(
+                $request,
+                $segundosDeBloqueo,
+                'Bloqueamos el acceso por seguridad tras 10 intentos fallidos seguidos. Espera '.$this->minutos($segundosDeBloqueo).' e inténtalo de nuevo.',
+                $campos,
+            );
+        }
+
+        return Limit::perMinute(5)->by($clave)->response(
+            fn (Request $request, array $headers): Response => $this->accesoRechazado(
+                $request,
+                $segundos = (int) ($headers['Retry-After'] ?? 60),
+                "{$motivo} Espera {$segundos} segundos e inténtalo de nuevo.",
+                $campos,
+            ),
+        );
+    }
+
+    /**
+     * 429 con el tiempo de espera. El formulario de Inertia vuelve a la página con el aviso en
+     * sus campos (anunciado por `InputError`), porque Inertia no muestra el cuerpo de un 429.
+     *
+     * @param  list<string>  $campos
+     */
+    private function accesoRechazado(Request $request, int $segundos, string $texto, array $campos): Response
+    {
+        $headers = ['Retry-After' => $segundos];
+
+        if ($request->expectsJson()) {
+            return new JsonResponse(['message' => $texto], 429, $headers);
+        }
+
+        if ($request->header('X-Inertia')) {
+            return back()->withErrors(array_fill_keys($campos, $texto));
+        }
+
+        return response($texto, 429, $headers);
     }
 
     /**

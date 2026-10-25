@@ -72,7 +72,7 @@ test('10 fallos consecutivos con la misma clave correo|IP bloquean 15 minutos au
         ->and($respuesta->json('message'))->toContain('minutos');
     $this->assertGuest();
 
-    $this->travel(14)->minutes();
+    $this->travel(13)->minutes();
     intentoDeLogin($this, $correo, 'password')->assertTooManyRequests();
 
     $this->travel(2)->minutes();
@@ -163,4 +163,20 @@ test('10 códigos de 2FA fallidos seguidos bloquean el desafío 15 minutos', fun
     iniciarDesafio($this, $usuario);
     $this->postJson(route('two-factor.login.store'), ['recovery_code' => 'recovery-code-1']);
     $this->assertAuthenticatedAs($usuario);
+});
+
+test('en el formulario de Inertia el aviso de espera se muestra en el campo del correo', function () {
+    $correo = crearPostulante()->user->email;
+
+    foreach (range(1, 5) as $intento) {
+        intentoDeLogin($this, $correo)->assertUnprocessable();
+    }
+
+    $this->withHeader('X-Inertia', 'true')
+        ->post(route('login.store'), ['email' => $correo, 'password' => 'password'])
+        ->assertRedirect()
+        ->assertSessionHasErrors('email');
+
+    expect(session('errors')->first('email'))->toContain('Demasiados intentos')->toContain('segundos');
+    $this->assertGuest();
 });
