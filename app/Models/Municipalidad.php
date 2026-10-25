@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -64,6 +65,17 @@ class Municipalidad extends Model
     public function plan(): BelongsTo
     {
         return $this->belongsTo(Plan::class);
+    }
+
+    /**
+     * Cuentas de la municipalidad. Solo para conteos en contexto global (métricas del Súper
+     * Admin); dentro de un tenant, `User` ya se filtra por su Global Scope.
+     *
+     * @return HasMany<User, $this>
+     */
+    public function personal(): HasMany
+    {
+        return $this->hasMany(User::class, 'tenant_id');
     }
 
     public function estaActiva(): bool
