@@ -19,7 +19,7 @@ test('email verification screen can be rendered', function () {
 });
 
 test('unverified users are redirected to the email verification prompt', function () {
-    $user = crearUsuarioGlobal(User::factory()->unverified());
+    $user = crearUsuarioGlobal(User::factory()->superAdmin()->conDobleFactor()->unverified());
 
     $response = $this->actingAs($user)->get(route('dashboard'));
 
@@ -27,7 +27,7 @@ test('unverified users are redirected to the email verification prompt', functio
 });
 
 test('email can be verified', function () {
-    $user = crearUsuarioGlobal(User::factory()->unverified());
+    $user = crearUsuarioGlobal(User::factory()->superAdmin()->conDobleFactor()->unverified());
 
     Event::fake();
 
@@ -91,7 +91,7 @@ test('verified user is redirected to dashboard from verification prompt', functi
 });
 
 test('already verified user visiting verification link is redirected without firing event again', function () {
-    $user = crearUsuarioGlobal();
+    $user = superAdminConDobleFactor();
 
     Event::fake();
 

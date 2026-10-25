@@ -8,7 +8,7 @@ import {
     CLASE_AREA_DE_TEXTO,
     CLASE_SELECT,
 } from '@/components/municipalidad-formulario';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,6 +30,7 @@ import { update } from '@/routes/postulante/perfil';
 import { store as solicitarCorreccion } from '@/routes/postulante/perfil/correcciones';
 import { store as solicitarCambioCorreo } from '@/routes/postulante/perfil/correo';
 import { store as solicitarEliminacion } from '@/routes/postulante/perfil/eliminacion';
+import { send as reenviarVerificacion } from '@/routes/verification';
 
 type Identidad = {
     dni: string;
@@ -78,6 +79,7 @@ type Props = {
     topes: { formaciones: number; experiencias: number };
     correccionesPendientes: CorreccionPendiente[];
     eliminacionPendiente: boolean;
+    estadoVerificacion: string | null;
 };
 
 const CLASE_TARJETA =
@@ -666,6 +668,54 @@ function EliminarCuenta({ pendiente }: { pendiente: boolean }) {
     );
 }
 
+/**
+ * Sin el correo verificado puede editar su perfil, pero no postular (FR-012).
+ */
+function AvisoDeVerificacion({
+    email,
+    enlaceReenviado,
+}: {
+    email: string;
+    enlaceReenviado: boolean;
+}) {
+    return (
+        <Alert variant="warning" aria-labelledby="verificacion-titulo">
+            <AlertTitle
+                id="verificacion-titulo"
+                className="line-clamp-none font-semibold"
+            >
+                Verifica tu correo para poder postular
+            </AlertTitle>
+            <AlertDescription className="gap-3">
+                <p className="break-words">
+                    Te enviamos un enlace a <strong>{email}</strong>. Ábrelo
+                    desde ese correo para verificar tu cuenta; vale 60 minutos.
+                    Si no lo encuentras, revisa la carpeta de correo no deseado
+                    o pide uno nuevo. Mientras tanto puedes completar tu perfil.
+                </p>
+                {enlaceReenviado && (
+                    <p role="status" className="font-medium">
+                        Te enviamos un nuevo enlace de verificación.
+                    </p>
+                )}
+                <Form {...reenviarVerificacion.form()}>
+                    {({ processing }) => (
+                        <Button
+                            type="submit"
+                            variant="outline"
+                            disabled={processing}
+                            className="w-full sm:w-auto"
+                        >
+                            {processing && <Spinner />}
+                            Reenviar correo de verificación
+                        </Button>
+                    )}
+                </Form>
+            </AlertDescription>
+        </Alert>
+    );
+}
+
 export default function PerfilDelPostulante({
     identidad,
     contacto,
@@ -674,6 +724,7 @@ export default function PerfilDelPostulante({
     topes,
     correccionesPendientes,
     eliminacionPendiente,
+    estadoVerificacion,
 }: Props) {
     return (
         <>
@@ -688,6 +739,15 @@ export default function PerfilDelPostulante({
                         Esta información se usará en todas tus postulaciones.
                     </p>
                 </header>
+
+                {!contacto.email_verificado && (
+                    <AvisoDeVerificacion
+                        email={contacto.email}
+                        enlaceReenviado={
+                            estadoVerificacion === 'verification-link-sent'
+                        }
+                    />
+                )}
 
                 <DatosPersonales
                     identidad={identidad}

@@ -17,5 +17,6 @@ test('new users can register', function () {
 
     $response->assertSessionHasNoErrors();
     $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    // El registro público solo crea postulantes: su inicio es su perfil.
+    $response->assertRedirect(route('postulante.perfil.show'));
 });

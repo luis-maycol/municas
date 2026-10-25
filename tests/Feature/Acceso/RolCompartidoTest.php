@@ -9,8 +9,8 @@ test('el rol del usuario autenticado llega al frontend para armar la navegación
         ->get(route('dashboard'))
         ->assertInertia(fn (Assert $pagina) => $pagina->where('auth.user.rol', 'super_admin'));
 
-    $this->actingAs(crearUsuarioGlobal())
-        ->get(route('dashboard'))
+    $this->actingAs(crearPostulante()->user)
+        ->get(route('postulante.perfil.show'))
         ->assertInertia(fn (Assert $pagina) => $pagina->where('auth.user.rol', 'postulante'));
 });
 
@@ -22,7 +22,7 @@ test('el slug de la municipalidad llega solo al personal para armar su enlace de
         ->get(route('dashboard'))
         ->assertInertia(fn (Assert $pagina) => $pagina->where('municipalidadSlug', $municipalidad->slug));
 
-    $this->actingAs(crearUsuarioGlobal())
-        ->get(route('dashboard'))
+    $this->actingAs(crearPostulante()->user)
+        ->get(route('postulante.perfil.show'))
         ->assertInertia(fn (Assert $pagina) => $pagina->where('municipalidadSlug', null));
 });

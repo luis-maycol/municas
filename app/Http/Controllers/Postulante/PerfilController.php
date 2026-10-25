@@ -85,6 +85,8 @@ class PerfilController extends Controller
                     'revision_vence_en' => $solicitud->revision_vence_en->toIso8601String(),
                 ]),
             'eliminacionPendiente' => $postulante->solicitudesEliminacion()->where('estado', EstadoSolicitud::Pendiente)->exists(),
+            // `verification-link-sent` tras «Reenviar correo de verificación» (Fortify vuelve aquí con back()).
+            'estadoVerificacion' => $request->session()->get('status'),
         ]);
     }
 

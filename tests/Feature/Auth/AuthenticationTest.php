@@ -11,7 +11,7 @@ test('login screen can be rendered', function () {
 });
 
 test('users can authenticate using the login screen', function () {
-    $user = crearUsuarioGlobal();
+    $user = crearUsuarioGlobal(User::factory()->superAdmin());
 
     $response = $this->post(route('login.store'), [
         'email' => $user->email,

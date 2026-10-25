@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Http\Responses\InicioSegunRolResponse;
 use App\Http\Responses\RestablecimientoNeutroResponse;
 use Closure;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -16,9 +17,17 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Contracts\LoginResponse;
+use Laravel\Fortify\Contracts\RegisterResponse;
 use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Contracts\TwoFactorLoginResponse;
+use Laravel\Fortify\Contracts\VerifyEmailResponse;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\Http\Responses\LoginResponse as FortifyLoginResponse;
+use Laravel\Fortify\Http\Responses\RegisterResponse as FortifyRegisterResponse;
+use Laravel\Fortify\Http\Responses\TwoFactorLoginResponse as FortifyTwoFactorLoginResponse;
+use Laravel\Fortify\Http\Responses\VerifyEmailResponse as FortifyVerifyEmailResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 class FortifyServiceProvider extends ServiceProvider
@@ -30,6 +39,14 @@ class FortifyServiceProvider extends ServiceProvider
     {
         $this->app->bind(SuccessfulPasswordResetLinkRequestResponse::class, RestablecimientoNeutroResponse::class);
         $this->app->bind(FailedPasswordResetLinkRequestResponse::class, RestablecimientoNeutroResponse::class);
+
+        $this->app->bind(LoginResponse::class, fn () => new InicioSegunRolResponse(new FortifyLoginResponse));
+        $this->app->bind(TwoFactorLoginResponse::class, fn () => new InicioSegunRolResponse(new FortifyTwoFactorLoginResponse));
+        $this->app->bind(RegisterResponse::class, fn () => new InicioSegunRolResponse(new FortifyRegisterResponse));
+        $this->app->bind(VerifyEmailResponse::class, fn () => new InicioSegunRolResponse(
+            new FortifyVerifyEmailResponse,
+            'Verificamos tu correo. Ya puedes postular a las convocatorias.',
+        ));
     }
 
     /**
