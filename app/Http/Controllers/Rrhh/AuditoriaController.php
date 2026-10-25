@@ -23,21 +23,6 @@ use Inertia\Response;
  */
 class AuditoriaController extends Controller
 {
-    /** Etiquetas en español de las acciones de data-model.md (`auditorias.accion`). */
-    private const ACCIONES = [
-        'municipalidad.registrada' => 'Municipalidad registrada',
-        'municipalidad.actualizada' => 'Datos de la municipalidad actualizados',
-        'municipalidad.suspendida' => 'Municipalidad suspendida',
-        'municipalidad.dada_de_baja' => 'Municipalidad dada de baja',
-        'municipalidad.slug_corregido' => 'Identificador corto corregido',
-        'invitacion.emitida' => 'Invitación emitida',
-        'invitacion.usada' => 'Invitación aceptada',
-        'usuario.desactivado' => 'Usuario desactivado',
-        'usuario.reactivado' => 'Usuario reactivado',
-        'usuario.rol_cambiado' => 'Rol cambiado',
-        'doble_factor.restablecido' => 'Doble factor restablecido',
-    ];
-
     public function index(Municipalidad $municipalidad): Response
     {
         Gate::authorize('viewAny', [Auditoria::class, $municipalidad]);
@@ -54,7 +39,7 @@ class AuditoriaController extends Controller
             'registros' => $registros->through(fn (Auditoria $registro): array => [
                 'id' => $registro->id,
                 'quien' => $this->quien($registro, $usuarios),
-                'accion' => self::ACCIONES[$registro->accion] ?? $registro->accion,
+                'accion' => Auditoria::etiquetaDeAccion($registro->accion),
                 'sujeto' => $this->sujeto($registro, $municipalidad, $usuarios, $invitaciones),
                 'fecha' => $registro->creado_en->toIso8601String(),
             ]),

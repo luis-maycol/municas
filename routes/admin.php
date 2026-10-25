@@ -1,11 +1,13 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditoriaController;
 use App\Http\Controllers\Admin\CorreccionIdentidadController;
 use App\Http\Controllers\Admin\DobleFactorController;
 use App\Http\Controllers\Admin\EliminacionCuentaController;
 use App\Http\Controllers\Admin\EstadoMunicipalidadController;
 use App\Http\Controllers\Admin\IdentificadorController;
 use App\Http\Controllers\Admin\InvitacionController;
+use App\Http\Controllers\Admin\MetricasController;
 use App\Http\Controllers\Admin\MunicipalidadController;
 use App\Http\Controllers\Admin\PlanController;
 use Illuminate\Support\Facades\Route;
@@ -49,6 +51,10 @@ Route::post('correcciones/{solicitud}/validacion', [CorreccionIdentidadControlle
 
 Route::get('eliminaciones', [EliminacionCuentaController::class, 'index'])->name('eliminaciones.index');
 Route::patch('eliminaciones/{solicitud}', [EliminacionCuentaController::class, 'update'])->name('eliminaciones.update');
+
+Route::get('metricas', [MetricasController::class, 'index'])->name('metricas.index');
+
+Route::get('auditoria', [AuditoriaController::class, 'index'])->name('auditoria.index');
 
 Route::post('usuarios/{user}/restablecer-doble-factor', [DobleFactorController::class, 'store'])
     ->name('usuarios.restablecer-doble-factor');

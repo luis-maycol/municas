@@ -13,6 +13,7 @@ use App\Models\Invitacion;
 use App\Models\Municipalidad;
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\MetricasDeUso;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -63,7 +64,7 @@ class MunicipalidadController extends Controller
         return to_route('admin.municipalidades.show', $municipalidad);
     }
 
-    public function show(Municipalidad $municipalidad): Response
+    public function show(Municipalidad $municipalidad, MetricasDeUso $metricasDeUso): Response
     {
         Gate::authorize('view', $municipalidad);
 
@@ -82,6 +83,8 @@ class MunicipalidadController extends Controller
                 'vence_en' => $invitacion->vence_en->toIso8601String(),
             ],
             'puedeReemitir' => $invitacion !== null && $invitacion->estado !== EstadoInvitacion::Usada,
+            // Solo agregados frente al plan; nunca datos de postulantes ni expedientes (FR-016).
+            'metricas' => $metricasDeUso->porMunicipalidad($municipalidad),
             // Solo cuentas de RRHH: el Súper Admin puede restablecer su doble factor (FR-014a).
             'cuentasRrhh' => User::query()
                 ->where('tenant_id', $municipalidad->id)

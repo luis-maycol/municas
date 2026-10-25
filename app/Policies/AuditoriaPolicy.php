@@ -16,4 +16,13 @@ class AuditoriaPolicy
     {
         return $user->rol === Rol::Rrhh && $user->tenant_id === $municipalidad->id;
     }
+
+    /**
+     * La auditoría de plataforma y de las acciones del Súper Admin sobre cualquier municipalidad
+     * la consulta solo el Súper Admin (FR-018).
+     */
+    public function viewPlataforma(User $user): bool
+    {
+        return $user->esSuperAdmin();
+    }
 }

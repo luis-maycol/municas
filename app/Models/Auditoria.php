@@ -36,6 +36,37 @@ class Auditoria extends Model
 
     public const CREATED_AT = 'creado_en';
 
+    /** Etiquetas en español de las acciones de data-model.md (`auditorias.accion`). */
+    private const ETIQUETAS_DE_ACCION = [
+        'municipalidad.registrada' => 'Municipalidad registrada',
+        'municipalidad.actualizada' => 'Datos de la municipalidad actualizados',
+        'municipalidad.suspendida' => 'Municipalidad suspendida',
+        'municipalidad.reactivada' => 'Municipalidad reactivada',
+        'municipalidad.dada_de_baja' => 'Municipalidad dada de baja',
+        'municipalidad.slug_corregido' => 'Identificador corto corregido',
+        'invitacion.emitida' => 'Invitación emitida',
+        'invitacion.usada' => 'Invitación aceptada',
+        'usuario.desactivado' => 'Usuario desactivado',
+        'usuario.reactivado' => 'Usuario reactivado',
+        'usuario.rol_cambiado' => 'Rol cambiado',
+        'doble_factor.restablecido' => 'Doble factor restablecido',
+        'plan.creado' => 'Plan creado',
+        'plan.actualizado' => 'Plan actualizado',
+        'identidad.corregida' => 'Corrección de identidad aprobada',
+        'identidad.validacion_enviada' => 'Validación de corrección enviada',
+        'cuenta.eliminacion_solicitada' => 'Eliminación de cuenta solicitada',
+        'cuenta.eliminacion_aprobada' => 'Eliminación de cuenta aprobada',
+        'cuenta.eliminacion_rechazada' => 'Eliminación de cuenta rechazada',
+    ];
+
+    /**
+     * Etiqueta en español de la acción; si no tiene una, la acción tal como se guardó.
+     */
+    public static function etiquetaDeAccion(string $accion): string
+    {
+        return self::ETIQUETAS_DE_ACCION[$accion] ?? $accion;
+    }
+
     protected static function booted(): void
     {
         static::updating(function (): never {

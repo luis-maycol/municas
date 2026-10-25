@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Enums\Rol;
 use App\Models\Municipalidad;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Eloquent\Relations\Relation;
 
 /**
  * Métricas de uso por municipalidad para el Súper Admin (FR-016, R-08, R-20). Solo lee
@@ -37,7 +36,7 @@ class MetricasDeUso
     public function porMunicipalidades(Collection $municipalidades): array
     {
         $municipalidades->load('plan:id,nombre,max_usuarios,max_convocatorias_activas,max_almacenamiento_mb');
-        $municipalidades->loadCount(['personal as usuarios_activos' => fn (Relation $consulta): Relation => $consulta
+        $municipalidades->loadCount(['personal as usuarios_activos' => fn ($consulta) => $consulta
             ->whereIn('rol', [Rol::Rrhh, Rol::Evaluador])
             ->whereNull('desactivado_en')]);
 

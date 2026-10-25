@@ -6,6 +6,7 @@ use App\Models\Municipalidad;
 use App\Models\Plan;
 use App\Models\SolicitudCorreccionIdentidad;
 use App\Models\User;
+use App\Services\MunicipalidadActual;
 use App\Services\RelojDeBaseDeDatos;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Notification;
@@ -193,6 +194,8 @@ test('el Súper Admin ve las de plataforma y las de un Súper Admin sobre cualqu
         ->post("/{$municipalidad->slug}/rrhh/usuarios/{$evaluador->id}/desactivar")
         ->assertSessionHasNoErrors();
     $this->app['auth']->forgetGuards();
+    // Como en una petición nueva: el servicio `scoped` conserva el tenant de la petición de RRHH.
+    app(MunicipalidadActual::class)->limpiar();
 
     $respuesta = $this->actingAs($superAdmin)
         ->get('/admin/auditoria')

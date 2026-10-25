@@ -3,6 +3,7 @@ import {
     Building2,
     CreditCard,
     FilePen,
+    Gauge,
     History,
     LayoutGrid,
     UserRound,
@@ -22,8 +23,10 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as auditoriaDePlataforma } from '@/routes/admin/auditoria';
 import { index as correcciones } from '@/routes/admin/correcciones';
 import { index as eliminaciones } from '@/routes/admin/eliminaciones';
+import { index as metricas } from '@/routes/admin/metricas';
 import { index as municipalidades } from '@/routes/admin/municipalidades';
 import { index as planes } from '@/routes/admin/planes';
 import { show as perfilDelPostulante } from '@/routes/postulante/perfil';
@@ -59,6 +62,16 @@ const navegacionSuperAdmin: NavItem[] = [
         title: 'Eliminaciones',
         href: eliminaciones(),
         icon: UserX,
+    },
+    {
+        title: 'Métricas',
+        href: metricas(),
+        icon: Gauge,
+    },
+    {
+        title: 'Auditoría',
+        href: auditoriaDePlataforma(),
+        icon: History,
     },
 ];
 

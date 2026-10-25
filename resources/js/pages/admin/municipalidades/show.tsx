@@ -1,6 +1,8 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { Pencil } from 'lucide-react';
 import AccionesDeEstadoMunicipalidad from '@/components/acciones-de-estado-municipalidad';
+import type { MetricasDeUso } from '@/components/consumo-del-plan';
+import ConsumoDelPlan from '@/components/consumo-del-plan';
 import DialogoDeAccion from '@/components/dialogo-de-accion';
 import EstadoMunicipalidad from '@/components/estado-municipalidad';
 import InputError from '@/components/input-error';
@@ -38,6 +40,7 @@ type Props = {
     administrador: Administrador | null;
     puedeReemitir: boolean;
     cuentasRrhh: CuentaRrhh[];
+    metricas: MetricasDeUso;
 };
 
 const ESTADOS_DE_INVITACION: Record<string, string> = {
@@ -60,6 +63,7 @@ export default function DetalleDeMunicipalidad({
     administrador,
     puedeReemitir,
     cuentasRrhh,
+    metricas,
 }: Props) {
     return (
         <>
@@ -112,6 +116,23 @@ export default function DetalleDeMunicipalidad({
                             {municipalidad.slug}
                         </Dato>
                     </dl>
+                </section>
+
+                <section
+                    aria-labelledby="consumo-titulo"
+                    className="max-w-2xl rounded-xl border border-border bg-card p-6 md:p-8"
+                >
+                    <h2
+                        id="consumo-titulo"
+                        className="mb-2 text-base font-semibold"
+                    >
+                        Uso frente al plan {metricas.plan.nombre}
+                    </h2>
+                    <p className="mb-4 text-sm text-muted-foreground">
+                        Solo conteos. Los datos de postulantes y los expedientes
+                        no se consultan desde aquí.
+                    </p>
+                    <ConsumoDelPlan metricas={metricas} />
                 </section>
 
                 <section
