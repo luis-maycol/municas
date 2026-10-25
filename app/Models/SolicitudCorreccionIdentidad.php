@@ -60,6 +60,19 @@ class SolicitudCorreccionIdentidad extends Model
     }
 
     /**
+     * Nombre del dato para los mensajes al ciudadano.
+     */
+    public function etiquetaDelCampo(): string
+    {
+        return match ($this->campo) {
+            'dni' => 'DNI',
+            'nombres' => 'nombres y apellidos',
+            'fecha_nacimiento' => 'fecha de nacimiento',
+            default => $this->campo,
+        };
+    }
+
+    /**
      * @return BelongsTo<Postulante, $this>
      */
     public function postulante(): BelongsTo
