@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Rrhh\AuditoriaController;
 use App\Http\Controllers\Rrhh\InvitacionController;
 use App\Http\Controllers\Rrhh\UsuarioController;
 use Illuminate\Support\Facades\Route;
@@ -24,3 +25,4 @@ Route::patch('usuarios/{usuario}', [UsuarioController::class, 'update'])->name('
 Route::post('usuarios/{usuario}/desactivar', [UsuarioController::class, 'desactivar'])->name('usuarios.desactivar');
 Route::post('usuarios/{usuario}/reactivar', [UsuarioController::class, 'reactivar'])->name('usuarios.reactivar');
 Route::post('invitaciones/{invitacion}/reemitir', [InvitacionController::class, 'store'])->name('invitaciones.reemitir');
+Route::get('auditoria', [AuditoriaController::class, 'index'])->name('auditoria.index');

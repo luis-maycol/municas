@@ -1,5 +1,11 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Building2, CreditCard, LayoutGrid, Users } from 'lucide-react';
+import {
+    Building2,
+    CreditCard,
+    History,
+    LayoutGrid,
+    Users,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -15,6 +21,7 @@ import {
 import { dashboard } from '@/routes';
 import { index as municipalidades } from '@/routes/admin/municipalidades';
 import { index as planes } from '@/routes/admin/planes';
+import { index as auditoria } from '@/routes/rrhh/auditoria';
 import { index as usuarios } from '@/routes/rrhh/usuarios';
 import type { NavItem } from '@/types';
 
@@ -52,6 +59,11 @@ export function AppSidebar() {
                 title: 'Usuarios',
                 href: usuarios(municipalidadSlug),
                 icon: Users,
+            },
+            {
+                title: 'Auditoría',
+                href: auditoria(municipalidadSlug),
+                icon: History,
             },
         ];
     }
