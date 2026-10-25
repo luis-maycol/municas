@@ -9,6 +9,7 @@ use App\Services\RelojDeBaseDeDatos;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
+use Inertia\Testing\AssertableInertia as Assert;
 
 /**
  * Cuentas con ese correo, leídas sin aislamiento como después de la petición.
@@ -173,4 +174,14 @@ test('fuera de su lista cerrada de rutas ContextoGlobal no activa el contexto gl
     $this->withoutExceptionHandling();
 
     expect(fn () => $this->post('/prueba-fuera-de-la-lista'))->toThrow(ContextoDeTenantNoDefinidoException::class);
+});
+
+test('la política de privacidad es pública y muestra su versión vigente', function () {
+    $this->assertGuest();
+
+    $this->get(route('politica-privacidad'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $pagina) => $pagina
+            ->component('legal/politica-privacidad')
+            ->where('version', config('municas.politica_privacidad_version')));
 });

@@ -1,9 +1,12 @@
 <?php
 
 use App\Http\Controllers\InvitacionAceptacionController;
+use App\Http\Controllers\PoliticaPrivacidadController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
+
+Route::get('politica-privacidad', PoliticaPrivacidadController::class)->name('politica-privacidad');
 
 Route::middleware(['guest', 'throttle:10,1'])->group(function () {
     Route::get('invitaciones/{token}', [InvitacionAceptacionController::class, 'show'])->name('invitaciones.show');
