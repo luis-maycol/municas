@@ -6,12 +6,16 @@ use App\Actions\Usuarios\AsignarRol;
 use App\Actions\Usuarios\CrearUsuarioDeMunicipalidad;
 use App\Actions\Usuarios\DesactivarUsuario;
 use App\Actions\Usuarios\ReactivarUsuario;
+use App\Enums\EstadoInvitacion;
 use App\Enums\Rol;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Rrhh\AsignarRolRequest;
 use App\Http\Requests\Rrhh\CrearUsuarioRequest;
+use App\Models\Invitacion;
 use App\Models\Municipalidad;
 use App\Models\User;
+use App\Services\LimitesDelPlan;
+use App\Services\RelojDeBaseDeDatos;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -26,9 +30,11 @@ use Inertia\Response;
  */
 class UsuarioController extends Controller
 {
-    public function index(Municipalidad $municipalidad): Response
+    public function index(Request $request, Municipalidad $municipalidad, LimitesDelPlan $limites, RelojDeBaseDeDatos $reloj): Response
     {
         Gate::authorize('viewAny', [User::class, $municipalidad]);
+
+        $ahora = $reloj->ahora();
 
         return Inertia::render('rrhh/usuarios/index', [
             'usuarios' => User::query()
@@ -36,6 +42,33 @@ class UsuarioController extends Controller
                 ->orderBy('name')
                 ->paginate(20)
                 ->through(fn (User $usuario): array => $this->resumen($usuario)),
+            'invitaciones' => Invitacion::query()
+                ->where('estado', EstadoInvitacion::Pendiente)
+                ->orderBy('vence_en')
+                ->get()
+                ->map(fn (Invitacion $invitacion): array => [
+                    'id' => $invitacion->id,
+                    'nombre' => $invitacion->nombre,
+                    'email' => $invitacion->email,
+                    'rol_etiqueta' => $invitacion->rol->etiqueta(),
+                    'vence_en' => $invitacion->vence_en->toIso8601String(),
+                    'vencida' => $invitacion->vence_en->lessThanOrEqualTo($ahora),
+                ]),
+            'limite' => $limites->resumenDeUsuarios($municipalidad),
+            'usuarioActualId' => $request->user()?->id,
+        ]);
+    }
+
+    public function create(Municipalidad $municipalidad, LimitesDelPlan $limites): Response
+    {
+        Gate::authorize('create', [User::class, $municipalidad]);
+
+        return Inertia::render('rrhh/usuarios/create', [
+            'limite' => $limites->resumenDeUsuarios($municipalidad),
+            'roles' => array_map(
+                fn (Rol $rol): array => ['valor' => $rol->value, 'etiqueta' => $rol->etiqueta()],
+                [Rol::Evaluador, Rol::Rrhh],
+            ),
         ]);
     }
 

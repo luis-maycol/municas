@@ -89,6 +89,8 @@
 
     --color-danger: var(--danger);
     --color-danger-soft: var(--danger-soft);
+    --color-warning: var(--warning);
+    --color-warning-soft: var(--warning-soft);
 
     --color-border: var(--border);
     --color-input: var(--input);
@@ -130,6 +132,8 @@
     --destructive-foreground: #ffffff;
     --danger: #b42318;
     --danger-soft: #fdecea;
+    --warning: #7a5200;
+    --warning-soft: #fff3d6;
     --border: #e2e6ec;
     --input: #bac3cf;
     --ring: #306066;
@@ -169,6 +173,8 @@
     --destructive-foreground: oklch(0.637 0.237 25.331);
     --danger: #b42318;
     --danger-soft: #fdecea;
+    --warning: #7a5200;
+    --warning-soft: #fff3d6;
     --border: oklch(0.269 0 0);
     --input: oklch(0.269 0 0);
     --ring: oklch(0.439 0 0);

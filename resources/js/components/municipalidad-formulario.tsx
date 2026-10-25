@@ -37,7 +37,7 @@ type Props = OpcionesDeMunicipalidad & {
     esAlta?: boolean;
 };
 
-const CLASE_SELECT =
+export const CLASE_SELECT =
     'flex h-11 w-full rounded-lg border border-input bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 aria-invalid:border-destructive md:text-sm';
 
 type CampoProps = {
@@ -48,7 +48,7 @@ type CampoProps = {
     children: (describedBy: string | undefined) => ReactNode;
 };
 
-function Campo({ id, etiqueta, ayuda, error, children }: CampoProps) {
+export function Campo({ id, etiqueta, ayuda, error, children }: CampoProps) {
     const describedBy = error
         ? `${id}-error`
         : ayuda

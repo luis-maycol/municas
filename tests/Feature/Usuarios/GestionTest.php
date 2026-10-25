@@ -335,3 +335,45 @@ test('reemitir una invitación de otra municipalidad da el mismo 404 que una ine
         ->and(invitacionesDeGestion($ajena)->sole()->estado)->toBe(EstadoInvitacion::Pendiente);
     Notification::assertNothingSent();
 });
+
+test('el listado muestra solo las invitaciones pendientes del tenant, marca las vencidas y el uso del plan', function () {
+    $municipalidad = Municipalidad::factory()->create(['plan_id' => Plan::factory()->create(['max_usuarios' => 5])->id]);
+    $rrhh = rrhhDeGestion($municipalidad);
+    invitacionDeGestion($municipalidad, ['email' => 'vigente@muni.pe']);
+    $vencida = invitacionDeGestion($municipalidad, ['email' => 'vencida@muni.pe']);
+    DB::update('UPDATE invitaciones SET vence_en = CURRENT_TIMESTAMP(6) - INTERVAL 1 SECOND WHERE id = ?', [$vencida->id]);
+    invitacionDeGestion($municipalidad, ['estado' => 'usada']);
+    invitacionDeGestion(municipalidadDeGestion(), ['email' => 'ajena@muni.pe']);
+
+    $this->actingAs($rrhh)
+        ->get("/{$municipalidad->slug}/rrhh/usuarios")
+        ->assertOk()
+        ->assertInertia(fn ($pagina) => $pagina
+            ->component('rrhh/usuarios/index')
+            ->where('usuarioActualId', $rrhh->id)
+            ->where('limite', ['maximo' => 5, 'en_uso' => 2, 'puede_crear' => true])
+            ->has('invitaciones', 2)
+            ->where('invitaciones', fn ($invitaciones) => collect($invitaciones)->mapWithKeys(
+                fn (array $invitacion): array => [$invitacion['email'] => $invitacion['vencida']],
+            )->sortKeys()->all() === ['vencida@muni.pe' => true, 'vigente@muni.pe' => false]));
+});
+
+test('la página para invitar muestra el uso del plan y los roles invitables; un evaluador no entra', function () {
+    $municipalidad = municipalidadDeGestion();
+    $evaluador = crearUsuarioGlobal(User::factory()->evaluador($municipalidad)->conDobleFactor());
+
+    $this->actingAs(rrhhDeGestion($municipalidad))
+        ->get("/{$municipalidad->slug}/rrhh/usuarios/create")
+        ->assertOk()
+        ->assertInertia(fn ($pagina) => $pagina
+            ->component('rrhh/usuarios/create')
+            ->where('limite.puede_crear', true)
+            ->where('roles', [
+                ['valor' => 'evaluador', 'etiqueta' => 'Evaluador'],
+                ['valor' => 'rrhh', 'etiqueta' => 'Recursos Humanos'],
+            ]));
+
+    $this->actingAs($evaluador)
+        ->get("/{$municipalidad->slug}/rrhh/usuarios/create")
+        ->assertForbidden();
+});

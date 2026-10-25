@@ -44,13 +44,32 @@ class LimitesDelPlan
     }
 
     /**
-     * Motivo en español del rechazo de un alta de usuario (crear o reactivar).
+     * Motivo en español del rechazo de un alta de usuario (crear o reactivar). Da el límite,
+     * no el nombre del plan, que RRHH no lee.
      */
     public function motivoDeRechazo(Municipalidad $municipalidad): string
     {
         $plan = $this->planDe($municipalidad);
 
-        return "Se alcanzó el límite de {$plan->max_usuarios} usuarios del plan «{$plan->nombre}»: cuentan los usuarios activos y las invitaciones pendientes. Desactive a un usuario o solicite un plan mayor al Súper Admin.";
+        return "Se alcanzó el límite de {$plan->max_usuarios} usuarios de su plan: cuentan los usuarios activos y las invitaciones pendientes. Desactive a un usuario o solicite un plan mayor al Súper Admin.";
+    }
+
+    /**
+     * Uso del límite de usuarios para mostrarlo en el panel de RRHH. No incluye el nombre del
+     * plan: RRHH no lee datos del catálogo global (data-model.md §Aislamiento, T061).
+     *
+     * @return array{maximo: int, en_uso: int, puede_crear: bool}
+     */
+    public function resumenDeUsuarios(Municipalidad $municipalidad): array
+    {
+        $plan = $this->planDe($municipalidad);
+        $enUso = $this->usuariosEnUso($municipalidad);
+
+        return [
+            'maximo' => $plan->max_usuarios,
+            'en_uso' => $enUso,
+            'puede_crear' => $enUso < $plan->max_usuarios,
+        ];
     }
 
     private function usuariosEnUso(Municipalidad $municipalidad): int
