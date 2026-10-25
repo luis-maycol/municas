@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Municipalidad;
+use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('el listado entrega estado y plan de cada municipalidad', function () {
@@ -42,4 +43,20 @@ test('el alta, el detalle y la edición se renderizan con sus opciones', functio
         ->assertInertia(fn (Assert $pagina) => $pagina
             ->component('admin/municipalidades/edit')
             ->where('municipalidad.slug', $municipalidad->slug));
+});
+
+test('el detalle lista solo las cuentas de RRHH de la municipalidad, con el estado de su doble factor', function () {
+    $municipalidad = Municipalidad::factory()->create();
+    $rrhh = crearUsuarioGlobal(User::factory()->rrhh($municipalidad)->conDobleFactor());
+    crearUsuarioGlobal(User::factory()->evaluador($municipalidad));
+    crearUsuarioGlobal(User::factory()->rrhh(Municipalidad::factory()->create()));
+
+    $this->actingAs(superAdminConDobleFactor())
+        ->get(route('admin.municipalidades.show', $municipalidad))
+        ->assertOk()
+        ->assertInertia(fn (Assert $pagina) => $pagina
+            ->has('cuentasRrhh', 1)
+            ->where('cuentasRrhh.0.id', $rrhh->id)
+            ->where('cuentasRrhh.0.doble_factor', true)
+            ->where('cuentasRrhh.0.activo', true));
 });

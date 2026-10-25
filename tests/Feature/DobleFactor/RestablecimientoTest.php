@@ -113,21 +113,28 @@ test('el Súper Admin restablece el doble factor de otro Súper Admin con audito
         fn (DobleFactorRestablecido $aviso): bool => $aviso->tenantId === null && $aviso->contextoGlobal);
 });
 
-test('nadie restablece su propio doble factor', function () {
+test('RRHH no restablece su propio doble factor', function () {
     Notification::fake();
     $municipalidad = Municipalidad::factory()->create();
     $rrhh = crearUsuarioGlobal(User::factory()->rrhh($municipalidad)->conDobleFactor());
-    $superAdmin = superAdminConDobleFactor();
 
     $this->actingAs($rrhh)
         ->post(route('rrhh.usuarios.restablecer-doble-factor', [$municipalidad, $rrhh]))
         ->assertForbidden();
+
+    expect(cuentaRestablecida($rrhh)->two_factor_confirmed_at)->not->toBeNull();
+    Notification::assertNothingSent();
+});
+
+test('el Súper Admin no restablece su propio doble factor', function () {
+    Notification::fake();
+    $superAdmin = superAdminConDobleFactor();
+
     $this->actingAs($superAdmin)
         ->post(route('admin.usuarios.restablecer-doble-factor', $superAdmin))
         ->assertForbidden();
 
-    expect(cuentaRestablecida($rrhh)->two_factor_confirmed_at)->not->toBeNull()
-        ->and(cuentaRestablecida($superAdmin)->two_factor_confirmed_at)->not->toBeNull();
+    expect(cuentaRestablecida($superAdmin)->two_factor_confirmed_at)->not->toBeNull();
     Notification::assertNothingSent();
 });
 

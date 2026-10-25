@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\CorreccionIdentidadController;
+use App\Http\Controllers\Admin\DobleFactorController;
 use App\Http\Controllers\Admin\EliminacionCuentaController;
 use App\Http\Controllers\Admin\IdentificadorController;
 use App\Http\Controllers\Admin\InvitacionController;
@@ -38,3 +39,6 @@ Route::post('correcciones/{solicitud}/validacion', [CorreccionIdentidadControlle
 
 Route::get('eliminaciones', [EliminacionCuentaController::class, 'index'])->name('eliminaciones.index');
 Route::patch('eliminaciones/{solicitud}', [EliminacionCuentaController::class, 'update'])->name('eliminaciones.update');
+
+Route::post('usuarios/{user}/restablecer-doble-factor', [DobleFactorController::class, 'store'])
+    ->name('usuarios.restablecer-doble-factor');

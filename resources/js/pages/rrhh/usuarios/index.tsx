@@ -14,6 +14,7 @@ import {
     desactivar,
     index,
     reactivar,
+    restablecerDobleFactor,
     update,
 } from '@/routes/rrhh/usuarios';
 
@@ -150,6 +151,25 @@ function AccionesDeUsuario({
                           claseDisparador={ancho}
                       />
                   )}
+            {!esActual && (
+                <DialogoDeAccion
+                    disparador={
+                        <>
+                            Restablecer doble factor
+                            <span className="sr-only">
+                                {' '}
+                                de {usuario.nombre}
+                            </span>
+                        </>
+                    }
+                    titulo={`¿Restablecer el doble factor de ${usuario.nombre}?`}
+                    descripcion="Se cerrarán sus sesiones abiertas y sus códigos de recuperación dejarán de servir. Recibirá un aviso por correo y deberá configurar un nuevo doble factor al iniciar sesión."
+                    accion={restablecerDobleFactor.form(argumentos)}
+                    etiquetaConfirmar="Restablecer doble factor"
+                    peligro
+                    claseDisparador={ancho}
+                />
+            )}
         </div>
     );
 }

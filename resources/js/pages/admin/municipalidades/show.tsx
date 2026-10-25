@@ -1,10 +1,12 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { Pencil } from 'lucide-react';
+import DialogoDeAccion from '@/components/dialogo-de-accion';
 import EstadoMunicipalidad from '@/components/estado-municipalidad';
 import InputError from '@/components/input-error';
 import LogoMunicipalidad from '@/components/logo-municipalidad';
 import type { DatosDeMunicipalidad } from '@/components/municipalidad-formulario';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -13,6 +15,7 @@ import { formatearFechaHora } from '@/lib/fecha';
 import { edit, index } from '@/routes/admin/municipalidades';
 import { update as corregirIdentificador } from '@/routes/admin/municipalidades/identificador';
 import { store as reemitirInvitacion } from '@/routes/admin/municipalidades/invitaciones';
+import { restablecerDobleFactor } from '@/routes/admin/usuarios';
 
 type Administrador = {
     nombre: string;
@@ -21,10 +24,19 @@ type Administrador = {
     vence_en: string;
 };
 
+type CuentaRrhh = {
+    id: number;
+    nombre: string;
+    email: string | null;
+    activo: boolean;
+    doble_factor: boolean;
+};
+
 type Props = {
     municipalidad: DatosDeMunicipalidad;
     administrador: Administrador | null;
     puedeReemitir: boolean;
+    cuentasRrhh: CuentaRrhh[];
 };
 
 const ESTADOS_DE_INVITACION: Record<string, string> = {
@@ -46,6 +58,7 @@ export default function DetalleDeMunicipalidad({
     municipalidad,
     administrador,
     puedeReemitir,
+    cuentasRrhh,
 }: Props) {
     return (
         <>
@@ -176,6 +189,92 @@ export default function DetalleDeMunicipalidad({
                                 </Form>
                             )}
                         </div>
+                    )}
+                </section>
+
+                <section
+                    aria-labelledby="cuentas-rrhh-titulo"
+                    className="max-w-2xl rounded-xl border border-border bg-card p-6 md:p-8"
+                >
+                    <h2
+                        id="cuentas-rrhh-titulo"
+                        className="mb-2 text-base font-semibold"
+                    >
+                        Cuentas de Recursos Humanos
+                    </h2>
+                    <p className="mb-4 text-sm text-muted-foreground">
+                        Si un administrador perdió su doble factor y sus códigos
+                        de recuperación, restablécelo para que configure uno
+                        nuevo.
+                    </p>
+
+                    {cuentasRrhh.length === 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                            Aún no hay cuentas de Recursos Humanos activadas.
+                        </p>
+                    ) : (
+                        <ul className="flex flex-col divide-y divide-border">
+                            {cuentasRrhh.map((cuenta) => (
+                                <li
+                                    key={cuenta.id}
+                                    className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                                >
+                                    <div className="min-w-0">
+                                        <p className="font-semibold break-words">
+                                            {cuenta.nombre}
+                                        </p>
+                                        <p className="text-sm break-all text-muted-foreground">
+                                            {cuenta.email}
+                                        </p>
+                                        <div className="mt-2 flex flex-wrap gap-2">
+                                            <Badge
+                                                variant={
+                                                    cuenta.activo
+                                                        ? 'secondary'
+                                                        : 'outline'
+                                                }
+                                                className="h-6 rounded-full px-2.5"
+                                            >
+                                                {cuenta.activo
+                                                    ? 'Activo'
+                                                    : 'Desactivado'}
+                                            </Badge>
+                                            <Badge
+                                                variant={
+                                                    cuenta.doble_factor
+                                                        ? 'secondary'
+                                                        : 'outline'
+                                                }
+                                                className="h-6 rounded-full px-2.5"
+                                            >
+                                                {cuenta.doble_factor
+                                                    ? 'Doble factor configurado'
+                                                    : 'Doble factor pendiente'}
+                                            </Badge>
+                                        </div>
+                                    </div>
+                                    <DialogoDeAccion
+                                        disparador={
+                                            <>
+                                                Restablecer doble factor
+                                                <span className="sr-only">
+                                                    {' '}
+                                                    de {cuenta.nombre}
+                                                </span>
+                                            </>
+                                        }
+                                        titulo={`¿Restablecer el doble factor de ${cuenta.nombre}?`}
+                                        descripcion="Se cerrarán sus sesiones abiertas y sus códigos de recuperación dejarán de servir. Recibirá un aviso por correo y deberá configurar un nuevo doble factor al iniciar sesión."
+                                        accion={restablecerDobleFactor.form(
+                                            cuenta.id,
+                                        )}
+                                        etiquetaConfirmar="Restablecer doble factor"
+                                        peligro
+                                        claseDisparador="w-full sm:w-auto"
+                                    />
+                                </li>
+                            ))}
+                        </ul>
                     )}
                 </section>
 

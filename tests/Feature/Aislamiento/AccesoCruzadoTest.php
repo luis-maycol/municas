@@ -105,5 +105,29 @@ test('POST /{a}/rrhh/usuarios/{usuario de B}/desactivar responde el mismo 404 qu
         ->and(cuentaTrasLaPeticion($ajeno)->desactivado_en)->toBeNull();
 });
 
-test('el Súper Admin resuelve /admin/usuarios/{user} de cualquier municipalidad sin excepción')
-    ->todo(note: 'Se completa en T110, que crea POST /admin/usuarios/{user}/restablecer-doble-factor.');
+test('POST /{a}/rrhh/usuarios/{usuario de B}/restablecer-doble-factor responde el mismo 404 que un ID inexistente, nunca 500', function () {
+    $propia = Municipalidad::factory()->create();
+    $rrhh = crearUsuarioGlobal(User::factory()->rrhh($propia)->conDobleFactor());
+    $ajeno = crearUsuarioGlobal(User::factory()->rrhh(Municipalidad::factory()->create())->conDobleFactor());
+
+    $deOtraMunicipalidad = $this->actingAs($rrhh)->post("/{$propia->slug}/rrhh/usuarios/{$ajeno->id}/restablecer-doble-factor");
+    $inexistente = $this->actingAs($rrhh)->post("/{$propia->slug}/rrhh/usuarios/999999/restablecer-doble-factor");
+
+    expect(paginaDeNoEncontrado($deOtraMunicipalidad))->toBe(paginaDeNoEncontrado($inexistente))
+        ->and(cuentaTrasLaPeticion($ajeno)->two_factor_confirmed_at)->not->toBeNull();
+});
+
+test('el Súper Admin resuelve /admin/usuarios/{user} de cualquier municipalidad sin excepción', function () {
+    $superAdmin = superAdminConDobleFactor();
+    $rrhhDeA = crearUsuarioGlobal(User::factory()->rrhh(Municipalidad::factory()->create())->conDobleFactor());
+    $rrhhDeB = crearUsuarioGlobal(User::factory()->rrhh(Municipalidad::factory()->create())->conDobleFactor());
+
+    foreach ([$rrhhDeA, $rrhhDeB] as $rrhh) {
+        $this->actingAs($superAdmin)
+            ->post("/admin/usuarios/{$rrhh->id}/restablecer-doble-factor")
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        expect(cuentaTrasLaPeticion($rrhh)->two_factor_confirmed_at)->toBeNull();
+    }
+});

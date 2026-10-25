@@ -12,6 +12,7 @@ use App\Http\Requests\Admin\RegistrarMunicipalidadRequest;
 use App\Models\Invitacion;
 use App\Models\Municipalidad;
 use App\Models\Plan;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -81,6 +82,19 @@ class MunicipalidadController extends Controller
                 'vence_en' => $invitacion->vence_en->toIso8601String(),
             ],
             'puedeReemitir' => $invitacion !== null && $invitacion->estado !== EstadoInvitacion::Usada,
+            // Solo cuentas de RRHH: el Súper Admin puede restablecer su doble factor (FR-014a).
+            'cuentasRrhh' => User::query()
+                ->where('tenant_id', $municipalidad->id)
+                ->where('rol', Rol::Rrhh)
+                ->orderBy('name')
+                ->get(['id', 'name', 'email', 'desactivado_en', 'two_factor_confirmed_at'])
+                ->map(fn (User $usuario): array => [
+                    'id' => $usuario->id,
+                    'nombre' => $usuario->name,
+                    'email' => $usuario->email,
+                    'activo' => $usuario->desactivado_en === null,
+                    'doble_factor' => $usuario->two_factor_confirmed_at !== null,
+                ]),
         ]);
     }
 
