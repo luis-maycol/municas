@@ -5,15 +5,43 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use Closure;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as RespuestaHttp;
 
-class ProfileController extends Controller
+class ProfileController extends Controller implements HasMiddleware
 {
+    /**
+     * El postulante no usa este perfil del starter kit: sus nombres se corrigen por
+     * solicitud, su correo cambia solo tras confirmarlo y su cuenta se elimina por solicitud
+     * revisada (FR-010a, FR-010b, FR-019). Se le redirige a su perfil sin cambiar nada,
+     * antes de validar el formulario.
+     *
+     * @return list<Closure>
+     */
+    public static function middleware(): array
+    {
+        return [
+            function (Request $request, Closure $next): RespuestaHttp {
+                if (! $request->user()?->esPostulante()) {
+                    return $next($request);
+                }
+
+                if (! $request->isMethodSafe()) {
+                    Inertia::flash('toast', ['type' => 'info', 'message' => 'Tus datos se gestionan desde Mi perfil.']);
+                }
+
+                return to_route('postulante.perfil.show');
+            },
+        ];
+    }
+
     /**
      * Show the user's profile settings page.
      */
