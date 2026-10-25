@@ -89,6 +89,9 @@ test('la solicitud queda pendiente con el valor actual y vence a 5 días hábile
     // Lunes a viernes, sin feriados: el viernes vence el viernes siguiente.
     'viernes' => ['2026-10-23 15:00:00', '2026-10-30 15:00:00'],
     'miércoles' => ['2026-10-21 15:00:00', '2026-10-28 15:00:00'],
+    // Sábado 02:00 UTC es viernes 21:00 en Lima: cuenta desde el viernes de Lima y vence el
+    // viernes siguiente a las 21:00 de Lima, guardado en UTC (contado en UTC sería el 30).
+    'viernes de noche en Lima' => ['2026-10-24 02:00:00', '2026-10-31 02:00:00'],
 ]);
 
 test('con una postulación enviada en una convocatoria abierta la solicitud se rechaza', function () {
@@ -106,6 +109,28 @@ test('con una postulación enviada en una convocatoria abierta la solicitud se r
 
     expect(json_encode($respuesta->json('errors'), JSON_UNESCAPED_UNICODE))->toContain('postulación')
         ->and(SolicitudCorreccionIdentidad::query()->count())->toBe(0);
+});
+
+test('con una postulación abierta al resolver, la aprobación se rechaza y la solicitud sigue pendiente', function () {
+    $postulante = crearPostulante(datos: ['nombres' => 'María Quispe Huamán']);
+    $solicitud = solicitudDeCorreccion($postulante, 'nombres', 'María Quispe Huamán', 'María Quispe Huamani');
+    app()->bind(PostulacionesAbiertasDelPostulante::class, fn (): PostulacionesAbiertasDelPostulante => new class implements PostulacionesAbiertasDelPostulante
+    {
+        public function existe(Postulante $postulante): bool
+        {
+            return true;
+        }
+    });
+
+    $respuesta = $this->actingAs(superAdminConDobleFactor())
+        ->patchJson("/admin/correcciones/{$solicitud->id}", ['estado' => 'aprobada'])
+        ->assertUnprocessable();
+
+    expect(json_encode($respuesta->json('errors'), JSON_UNESCAPED_UNICODE))->toContain('postulación')
+        ->and($postulante->fresh()->nombres)->toBe('María Quispe Huamán')
+        ->and($solicitud->fresh()->estado)->toBe(EstadoSolicitud::Pendiente)
+        ->and(auditoriasDeCorreccion('identidad.corregida'))->toHaveCount(0);
+    Notification::assertNothingSent();
 });
 
 test('el Súper Admin aprueba: aplica el valor, audita identidad.corregida con antes y después y notifica', function () {
