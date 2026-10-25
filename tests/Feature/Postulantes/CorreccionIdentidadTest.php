@@ -6,6 +6,7 @@ use App\Models\Auditoria;
 use App\Models\Municipalidad;
 use App\Models\Postulante;
 use App\Models\SolicitudCorreccionIdentidad;
+use App\Models\SolicitudEliminacionCuenta;
 use App\Models\User;
 use App\Notifications\CorreccionIdentidadResuelta;
 use App\Notifications\ValidacionCorreccionIdentidad;
@@ -133,7 +134,7 @@ test('con una postulación abierta al resolver, la aprobación se rechaza y la s
     Notification::assertNothingSent();
 });
 
-test('el Súper Admin aprueba: aplica el valor, audita identidad.corregida con antes y después y notifica', function () {
+test('el Súper Admin aprueba: aplica el valor, audita identidad.corregida sin valores y notifica', function () {
     $postulante = crearPostulante(datos: ['nombres' => 'María Quispe Huamán']);
     $solicitud = solicitudDeCorreccion($postulante, 'nombres', 'María Quispe Huamán', 'María Quispe Huamani');
     $superAdmin = superAdminConDobleFactor();
@@ -152,22 +153,46 @@ test('el Súper Admin aprueba: aplica el valor, audita identidad.corregida con a
         ->and($solicitud->notificada_en)->not->toBeNull()
         ->and($auditoria->actor_id)->toBe($superAdmin->id)
         ->and($auditoria->tenant_id)->toBeNull()
-        ->and($auditoria->detalle)->toMatchArray(['antes' => 'María Quispe Huamán', 'despues' => 'María Quispe Huamani']);
+        ->and($auditoria->detalle)->toEqual(['campo' => 'nombres', 'solicitud_id' => $solicitud->id, 'resultado' => 'aprobada']);
     Notification::assertSentTo($postulante->user, CorreccionIdentidadResuelta::class);
 });
 
-test('al aprobar una corrección de DNI la auditoría guarda ambos valores enmascarados', function () {
-    $postulante = crearPostulante(datos: ['dni' => '45678912']);
-    $solicitud = solicitudDeCorreccion($postulante, 'dni', '45678912', '45678921');
+test('al aprobar una corrección de DNI o de fecha de nacimiento la auditoría no guarda el valor ni enmascarado', function (string $campo, string $actual, string $solicitado) {
+    $postulante = crearPostulante(datos: [$campo => $actual]);
+    $solicitud = solicitudDeCorreccion($postulante, $campo, $actual, $solicitado);
 
     $this->actingAs(superAdminConDobleFactor())->patch("/admin/correcciones/{$solicitud->id}", ['estado' => 'aprobada'])
         ->assertSessionHasNoErrors();
 
     $auditoria = auditoriasDeCorreccion('identidad.corregida')->sole();
+    $detalle = (string) json_encode($auditoria->detalle, JSON_UNESCAPED_UNICODE);
 
-    expect($postulante->fresh()->dni)->toBe('45678921')
-        ->and($auditoria->detalle)->toMatchArray(['antes' => '****8912', 'despues' => '****8921'])
-        ->and(json_encode($auditoria->detalle))->not->toContain('45678912')->not->toContain('45678921');
+    expect($auditoria->detalle)->toEqual(['campo' => $campo, 'solicitud_id' => $solicitud->id, 'resultado' => 'aprobada'])
+        ->and($detalle)->not->toContain(substr($actual, -4))->not->toContain(substr($solicitado, -4));
+})->with([
+    'DNI' => ['dni', '45678912', '45678921'],
+    'fecha de nacimiento' => ['fecha_nacimiento', '1990-05-10', '1991-06-11'],
+]);
+
+test('tras corregir los nombres y anonimizar la cuenta, ninguna auditoría contiene los nombres antiguos ni los nuevos', function () {
+    $postulante = crearPostulante(datos: ['nombres' => 'María Quispe Huamán']);
+    $solicitud = solicitudDeCorreccion($postulante, 'nombres', 'María Quispe Huamán', 'María Quispe Huamani');
+    $superAdmin = superAdminConDobleFactor();
+
+    $this->actingAs($superAdmin)->patch("/admin/correcciones/{$solicitud->id}", ['estado' => 'aprobada'])
+        ->assertSessionHasNoErrors();
+
+    $eliminacion = SolicitudEliminacionCuenta::factory()->for($postulante)->create(['estado' => EstadoSolicitud::Pendiente]);
+    $this->actingAs($superAdmin)->patch("/admin/eliminaciones/{$eliminacion->id}", ['estado' => 'aprobada'])
+        ->assertSessionHasNoErrors();
+
+    $filas = consultarSinAislamiento(fn () => Auditoria::query()->get())
+        ->map(fn (Auditoria $fila): string => (string) json_encode($fila->getAttributes(), JSON_UNESCAPED_UNICODE))
+        ->implode("\n");
+
+    expect($postulante->fresh()->nombres)->toBeNull()
+        ->and($filas)->toContain('identidad.corregida')->toContain('cuenta.eliminacion_aprobada')
+        ->and($filas)->not->toContain('María Quispe Huamán')->not->toContain('María Quispe Huamani')->not->toContain('Huaman');
 });
 
 test('el Súper Admin rechaza con observación: el dato no cambia, se notifica y se fija notificada_en', function () {

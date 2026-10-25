@@ -14,8 +14,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * El Súper Admin aprueba (aplica el valor y audita `identidad.corregida` con antes y después;
- * el Auditor enmascara el DNI) o rechaza con observación; en ambos casos se notifica al
+ * El Súper Admin aprueba (aplica el valor y audita `identidad.corregida` solo con campo,
+ * solicitud y resultado: ningún valor, para que la anonimización de la cuenta no deje datos
+ * del postulante en la auditoría, FR-019) o rechaza con observación; en ambos casos se notifica al
  * postulante (FR-010a). Al aprobar vuelve a consultar el puerto: una postulación abierta
  * desde que se pidió también la bloquea (FR-010c).
  */
@@ -74,7 +75,6 @@ class ResolverCorreccionIdentidad
             throw ValidationException::withMessages(['estado' => 'Ese DNI ya pertenece a otra cuenta de postulante.']);
         }
 
-        $antes = SolicitarCorreccionIdentidad::valorActual($postulante, $solicitud->campo);
         $postulante->forceFill([$solicitud->campo => $nuevo])->save();
 
         if ($solicitud->campo === 'nombres') {
@@ -83,8 +83,8 @@ class ResolverCorreccionIdentidad
 
         $this->auditor->registrar('identidad.corregida', $postulante, [
             'campo' => $solicitud->campo,
-            'antes' => $antes,
-            'despues' => $nuevo,
+            'solicitud_id' => $solicitud->id,
+            'resultado' => EstadoSolicitud::Aprobada->value,
         ], actor: $revisor);
     }
 }

@@ -133,7 +133,7 @@ test('el detalle nunca guarda tokens ni contraseñas', function () {
         ->and($claves->filter(fn (string $clave): bool => str_starts_with($clave, 'two_factor_')))->toBeEmpty();
 });
 
-test('la corrección de DNI se audita enmascarada y ningún registro ni la página de auditoría contienen un DNI completo', function () {
+test('la corrección de DNI se audita sin el valor y ningún registro ni la página de auditoría contienen un DNI', function () {
     $superAdmin = superAdminConDobleFactor();
 
     aprobarCorreccionDeDni($superAdmin, '45678912', '45678921');
@@ -142,15 +142,17 @@ test('la corrección de DNI se audita enmascarada y ningún registro ni la pági
     $correccion = $filas->firstWhere('accion', 'identidad.corregida');
     $conDniCompleto = $filas->filter(fn (Auditoria $fila): bool => preg_match('/(?<!\d)\d{8}(?!\d)/', (string) json_encode($fila->detalle)) === 1);
 
-    expect($correccion?->detalle)->toMatchArray(['antes' => '****8912', 'despues' => '****8921'])
+    expect($correccion?->detalle)->toMatchArray(['campo' => 'dni', 'resultado' => 'aprobada'])
+        ->and($correccion?->detalle)->not->toHaveKeys(['antes', 'despues'])
         ->and($conDniCompleto)->toBeEmpty();
 
     $contenido = $this->actingAs($superAdmin)->get('/admin/auditoria')
         ->assertOk()
-        ->assertSee('****8921')
+        ->assertSee('resultado')
         ->getContent();
 
-    expect($contenido)->not->toContain('45678912')->not->toContain('45678921');
+    expect($contenido)->not->toContain('45678912')->not->toContain('45678921')
+        ->and((string) json_encode($correccion?->detalle))->not->toContain('8912')->not->toContain('8921');
 });
 
 test('RRHH ve solo las de su municipalidad, incluidas las del Súper Admin sobre ella', function () {
