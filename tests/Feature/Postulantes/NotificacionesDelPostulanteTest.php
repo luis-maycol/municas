@@ -4,6 +4,7 @@ use App\Notifications\CorreccionIdentidadResuelta;
 use App\Notifications\CorreoAnteriorCambiado;
 use App\Notifications\EliminacionCuentaResuelta;
 use App\Notifications\ValidacionCorreccionIdentidad;
+use App\Notifications\VerificarCorreoNuevo;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Notifications\Messages\MailMessage;
 
@@ -46,4 +47,11 @@ test('el resultado de una eliminación aprobada avisa que la cuenta quedó anoni
 
     expect($aprobada)->toContain('anonimizada')
         ->and($rechazada)->toContain('no procede')->toContain('Tiene un reclamo en trámite.');
+});
+
+test('el enlace para confirmar el correo nuevo lleva el token y su vigencia', function () {
+    $correo = (new VerificarCorreoNuevo('token-de-prueba', 60))->toMail(new AnonymousNotifiable);
+
+    expect($correo->actionUrl)->toBe(route('postulante.perfil.correo.confirmar', ['token' => 'token-de-prueba']))
+        ->and(textoDelCorreo($correo))->toContain('60 minutos');
 });
