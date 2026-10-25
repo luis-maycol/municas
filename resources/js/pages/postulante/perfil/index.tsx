@@ -1,6 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import AvisoCambioCorreo from '@/components/aviso-cambio-correo';
 import DialogoDeAccion from '@/components/dialogo-de-accion';
 import type { ErroresDelFormulario } from '@/components/dialogo-de-accion';
 import {
@@ -360,15 +361,10 @@ function DatosPersonales({
                         </Campo>
 
                         {contacto.email_pendiente && (
-                            <Alert variant="warning" id="email-pendiente">
-                                <AlertDescription className="break-words">
-                                    Pediste cambiar tu correo a{' '}
-                                    <strong>{contacto.email_pendiente}</strong>.
-                                    Abre el enlace que te enviamos a ese correo
-                                    para confirmarlo. Hasta entonces seguirás
-                                    usando el actual.
-                                </AlertDescription>
-                            </Alert>
+                            <AvisoCambioCorreo
+                                id="email-pendiente"
+                                emailPendiente={contacto.email_pendiente}
+                            />
                         )}
 
                         <div>
