@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\EstadoInvitacion;
+use App\Enums\Rol;
+use App\Models\Invitacion;
+use App\Models\Municipalidad;
+use App\Models\Plan;
+use App\Models\User;
+
+/**
+ * Límites del plan de una municipalidad (FR-005, R-08). Solo bloquea altas: si el plan baja
+ * por debajo del uso, lo existente se conserva.
+ *
+ * Las altas deciden estado, así que todo se lee del Primary (Regla 6). Quien consulte
+ * `puedeCrearUsuario()` debe hacerlo dentro de una transacción que ya tomó `lockForUpdate()`
+ * sobre la fila de la `Municipalidad`, para que dos altas simultáneas no superen el límite.
+ * El bloqueo es sobre `municipalidades`, nunca sobre convocatorias (Principio II).
+ *
+ * El límite de almacenamiento no se controla aquí: el logo no consume almacenamiento del
+ * plan y el control llega con la feature de expedientes.
+ */
+class LimitesDelPlan
+{
+    public function __construct(private readonly RelojDeBaseDeDatos $reloj) {}
+
+    /**
+     * Cuentan el personal activo y las invitaciones `pendiente` que aún no vencen; los
+     * desactivados y las invitaciones usadas, reemplazadas o vencidas no cuentan.
+     */
+    public function puedeCrearUsuario(Municipalidad $municipalidad): bool
+    {
+        return $this->usuariosEnUso($municipalidad) < $this->planDe($municipalidad)->max_usuarios;
+    }
+
+    /**
+     * Devuelve `true` hasta que exista la feature de convocatorias, que contará las
+     * convocatorias publicadas, en postulación, cerradas y en evaluación.
+     */
+    public function puedeCrearConvocatoria(Municipalidad $municipalidad): bool
+    {
+        return true;
+    }
+
+    /**
+     * Motivo en español del rechazo de un alta de usuario (crear o reactivar).
+     */
+    public function motivoDeRechazo(Municipalidad $municipalidad): string
+    {
+        $plan = $this->planDe($municipalidad);
+
+        return "Se alcanzó el límite de {$plan->max_usuarios} usuarios del plan «{$plan->nombre}»: cuentan los usuarios activos y las invitaciones pendientes. Desactive a un usuario o solicite un plan mayor al Súper Admin.";
+    }
+
+    private function usuariosEnUso(Municipalidad $municipalidad): int
+    {
+        $activos = User::query()
+            ->useWritePdo()
+            ->where('tenant_id', $municipalidad->id)
+            ->whereIn('rol', [Rol::Rrhh, Rol::Evaluador])
+            ->whereNull('desactivado_en')
+            ->count();
+
+        $invitacionesPendientes = Invitacion::query()
+            ->useWritePdo()
+            ->where('tenant_id', $municipalidad->id)
+            ->where('estado', EstadoInvitacion::Pendiente)
+            ->where('vence_en', '>', $this->reloj->expresionAhora())
+            ->count();
+
+        return $activos + $invitacionesPendientes;
+    }
+
+    private function planDe(Municipalidad $municipalidad): Plan
+    {
+        return Plan::query()->useWritePdo()->findOrFail($municipalidad->plan_id);
+    }
+}
