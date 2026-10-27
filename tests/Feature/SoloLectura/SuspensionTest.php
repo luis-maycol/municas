@@ -15,6 +15,9 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 const MENSAJE_SUSPENDIDA = 'La municipalidad está suspendida: solo puede consultar.';
 
+// Genérico, como el del login (T119): no revela que la municipalidad fue dada de baja.
+const AVISO_SESION_CERRADA = 'Su sesión se cerró por seguridad. Vuelva a iniciar sesión.';
+
 /**
  * Municipalidad con un RRHH (con doble factor) y un evaluador, para probar al personal.
  *
@@ -243,6 +246,29 @@ test('la sesión abierta pasa a solo lectura desde su siguiente petición y reac
         ->and($despues['auditorias'])->toBe($antes['auditorias'] + 3);
 });
 
+test('de baja con la sesión abierta: la siguiente petición cierra la sesión y lleva al login con un aviso genérico', function () {
+    [$municipalidad, $rrhh] = municipalidadConPersonal();
+    $superAdmin = superAdminConDobleFactor();
+
+    $this->actingAs($rrhh)->get("/{$municipalidad->slug}/rrhh/usuarios")->assertOk();
+    $this->app['auth']->forgetGuards();
+
+    cambiarEstadoComoSuperAdmin($superAdmin, $municipalidad, 'baja');
+
+    $this->actingAs($rrhh)
+        ->get("/{$municipalidad->slug}/rrhh/usuarios")
+        ->assertRedirect(route('login'))
+        ->assertSessionHas('status', AVISO_SESION_CERRADA);
+    $this->assertGuest();
+    $this->app['auth']->forgetGuards();
+
+    $login = $this->get(route('login'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $pagina) => $pagina->component('auth/login')->where('status', AVISO_SESION_CERRADA));
+
+    expect(Str::lower((string) json_encode($login->viewData('page')['props'], JSON_UNESCAPED_UNICODE)))->not->toContain('baja');
+});
+
 test('de baja: el personal no puede iniciar sesión y toda petición con la sesión ya abierta se rechaza', function () {
     [$municipalidad, $rrhh, $evaluador] = municipalidadConPersonal();
     $superAdmin = superAdminConDobleFactor();
@@ -256,11 +282,13 @@ test('de baja: el personal no puede iniciar sesión y toda petición con la sesi
         ->and($municipalidad->aceptaPostulaciones())->toBeFalse();
 
     foreach (['/dashboard', '/settings/profile', "/{$municipalidad->slug}/rrhh/usuarios"] as $ruta) {
-        $this->actingAs($rrhh)->get($ruta)->assertForbidden();
+        $this->actingAs($rrhh)->get($ruta)->assertRedirect(route('login'));
+        $this->assertGuest();
         $this->app['auth']->forgetGuards();
     }
 
-    $this->actingAs($evaluador)->get('/dashboard')->assertForbidden();
+    $this->actingAs($evaluador)->get('/dashboard')->assertRedirect(route('login'));
+    $this->assertGuest();
     $this->app['auth']->forgetGuards();
 
     $this->post('/login', ['email' => $rrhh->email, 'password' => 'password'])

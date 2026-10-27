@@ -24,7 +24,8 @@ use Symfony\Component\HttpFoundation\Response;
  *   datos de la municipalidad, no la seguridad de la cuenta. En una petición de Inertia no
  *   se responde con la página cruda del 403: se vuelve atrás con un toast de error y el
  *   mismo mensaje.
- * - De baja: se rechaza todo acceso del personal y se cierra su sesión.
+ * - De baja: se rechaza todo acceso del personal: se cierra su sesión y se le lleva al login
+ *   con un aviso genérico que no revela la baja, como el inicio de sesión (T119).
  *
  * Sin usuario, con postulante o con Súper Admin (sin `tenant_id`) no hace nada.
  */
@@ -32,7 +33,7 @@ class ModoSoloLectura
 {
     public const MENSAJE_SUSPENDIDA = 'La municipalidad está suspendida: solo puede consultar.';
 
-    public const MENSAJE_DE_BAJA = 'La municipalidad fue dada de baja: su personal ya no puede ingresar.';
+    public const AVISO_SESION_CERRADA = 'Su sesión se cerró por seguridad. Vuelva a iniciar sesión.';
 
     /**
      * Handle an incoming request.
@@ -55,7 +56,7 @@ class ModoSoloLectura
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            abort(403, self::MENSAJE_DE_BAJA);
+            return redirect()->route('login')->with('status', self::AVISO_SESION_CERRADA);
         }
 
         if ($estado === EstadoMunicipalidad::Suspendida && ! $request->isMethodSafe() && ! $this->esRutaExenta($request)) {
