@@ -8,7 +8,7 @@
         "dev": "vp dev",
         "check": "vp check && tsc --noEmit && npm run test:js",
         "check:fix": "vp check --fix",
-        "test:js": "vp test run --passWithNoTests",
+        "test:js": "vp test run",
         "types:check": "tsc --noEmit"
     },
     "dependencies": {
