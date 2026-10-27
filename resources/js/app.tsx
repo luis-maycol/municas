@@ -7,7 +7,7 @@ import PostulanteLayout from '@/layouts/postulante-layout';
 import PublicoLayout from '@/layouts/publico-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'MuniCAS';
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),

@@ -44,7 +44,7 @@ test('la interfaz del starter no conserva textos en inglés ni los enlaces a Lar
         'Forgot your password', 'Remember me', 'Confirm password', 'Delete account', 'Repository',
         'Documentation', 'Two-factor authentication', 'Recovery code', 'Passkey', 'Toggle sidebar',
         'laravel.com', 'github.com/laravel', 'Something went wrong.', 'Failed to fetch QR code',
-        'Failed to fetch a setup key', 'Failed to fetch recovery codes',
+        'Failed to fetch a setup key', 'Failed to fetch recovery codes', 'Laravel',
     ];
 
     $archivos = collect(File::allFiles(resource_path('js')))
@@ -99,6 +99,51 @@ test('ningún texto traducible del backend queda sin traducción al español', f
     }
 
     expect($sinTraducir)->toBe([]);
+});
+
+test('los textos de los paquetes que llegan al usuario tienen traducción al español', function () {
+    $carpetas = [
+        'laravel/framework/src/Illuminate/Foundation/Exceptions/views',
+        'laravel/framework/src/Illuminate/Notifications/resources/views',
+        'laravel/framework/src/Illuminate/Mail/resources/views/html',
+        'laravel/fortify/src/Actions',
+        'laravel/fortify/src/Http',
+        'laravel/passkeys/src',
+    ];
+
+    $sinTraducir = [];
+
+    foreach ($carpetas as $carpeta) {
+        foreach (File::allFiles(base_path('vendor/'.$carpeta)) as $archivo) {
+            // `__('…')` y `@lang('…')`, y los mensajes de InvalidPasskeyException::make('…').
+            preg_match_all("/(?:__|@lang|::make)\(\s*'([^']+)'/", File::get($archivo->getPathname()), $coincidencias);
+
+            foreach (array_unique($coincidencias[1]) as $clave) {
+                if (__($clave) === $clave) {
+                    $sinTraducir[] = $archivo->getFilename().': '.$clave;
+                }
+            }
+        }
+    }
+
+    expect($sinTraducir)->toBe([]);
+});
+
+test('las páginas de error del framework se muestran en español', function () {
+    $html = $this->actingAs(crearUsuarioGlobal(User::factory()))
+        ->get(route('admin.municipalidades.index'))
+        ->assertForbidden()
+        ->getContent();
+
+    expect($html)->toContain('<html lang="es">')
+        ->and($html)->toContain('<title>Acceso denegado</title>')
+        ->and($html)->toContain('No tiene permiso para acceder a esta sección.')
+        ->and($html)->not->toContain('Forbidden');
+});
+
+test('el nombre por defecto de la aplicación es MuniCAS y no Laravel', function () {
+    expect(File::get(config_path('app.php')))->toContain("env('APP_NAME', 'MuniCAS')")
+        ->and(File::get(resource_path('views/app.blade.php')))->not->toContain('Laravel');
 });
 
 test('el logo de MuniCAS está disponible para la interfaz', function () {
