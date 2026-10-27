@@ -15,8 +15,8 @@ export default function VerifyEmail({ status }: { status?: string }) {
             {status === 'verification-link-sent' && (
                 <Alert variant="warning" role="status" className="mb-4">
                     <AlertDescription className="text-warning">
-                        Te enviamos un nuevo enlace de verificación al correo
-                        electrónico que indicaste al registrarte.
+                        Se envió un nuevo enlace de verificación al correo
+                        electrónico de la cuenta.
                     </AlertDescription>
                 </Alert>
             )}
@@ -45,5 +45,5 @@ export default function VerifyEmail({ status }: { status?: string }) {
 VerifyEmail.layout = {
     title: 'Verificación de correo electrónico',
     description:
-        'Verifica tu correo electrónico con el enlace que te acabamos de enviar.',
+        'El correo electrónico se verifica con el enlace que se acaba de enviar.',
 };

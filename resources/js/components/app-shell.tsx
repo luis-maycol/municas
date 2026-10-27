@@ -27,10 +27,11 @@ export function AvisoDeSuspension({ className }: { className?: string }) {
                 La municipalidad está suspendida
             </AlertTitle>
             <AlertDescription className="text-warning">
-                Solo puede consultar. Crear, modificar, invitar o desactivar
-                quedan bloqueados hasta que el Súper Admin la reactive. Puede
-                iniciar y cerrar sesión, y cuidar la seguridad de su cuenta:
-                doble factor, contraseña y llaves de acceso.
+                Solo se permite consultar. Crear, modificar, invitar o
+                desactivar quedan bloqueados hasta que el Súper Admin la
+                reactive. Se puede iniciar y cerrar sesión, y cuidar la
+                seguridad de la cuenta: doble factor, contraseña y llaves de
+                acceso.
             </AlertDescription>
         </Alert>
     );

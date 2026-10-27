@@ -32,7 +32,7 @@ class PedirValidacionRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'consulta.required' => 'Escribe la consulta que recibirá el postulante.',
+            'consulta.required' => 'Falta la consulta que recibirá el postulante.',
             'consulta.max' => 'La consulta no puede superar los 2000 caracteres.',
         ];
     }

@@ -65,7 +65,7 @@ class CorreccionIdentidadController extends Controller
     {
         $pedir->ejecutar($solicitud, $request->string('consulta')->toString(), self::revisor($request));
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Enviamos tu consulta al correo del postulante.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Se envió la consulta al correo del postulante.']);
 
         return to_route('admin.correcciones.index');
     }

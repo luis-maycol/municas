@@ -140,7 +140,7 @@ function AccionesDeUsuario({
                       <DialogoDeAccion
                           disparador={<>Desactivar{nombreOculto}</>}
                           titulo={`¿Desactivar a ${usuario.nombre}?`}
-                          descripcion="Perderá el acceso desde su siguiente acción en MuniCAS. Su historial se conserva y puedes reactivarlo después."
+                          descripcion="Perderá el acceso desde su siguiente acción en MuniCAS. Su historial se conserva y se puede reactivar después."
                           accion={desactivar.form(argumentos)}
                           etiquetaConfirmar="Desactivar"
                           peligro
@@ -244,7 +244,7 @@ export default function ListaDeUsuarios({
                             Usuarios
                         </h1>
                         <p className="text-sm text-muted-foreground">
-                            Personal que puede acceder al espacio de tu
+                            Personal que puede acceder al espacio de la
                             municipalidad.
                         </p>
                         {motivoDeshabilitado && (
@@ -253,7 +253,7 @@ export default function ListaDeUsuarios({
                                 className="text-sm font-medium text-warning"
                             >
                                 Las acciones están deshabilitadas: la
-                                municipalidad está suspendida y solo puede
+                                municipalidad está suspendida y solo se permite
                                 consultar.
                             </p>
                         )}
@@ -302,7 +302,7 @@ export default function ListaDeUsuarios({
                     {usuarios.data.length === 0 ? (
                         <div className="rounded-xl border border-border bg-card p-8">
                             <p className="text-sm text-muted-foreground">
-                                Aún no hay personal registrado en tu
+                                Aún no hay personal registrado en la
                                 municipalidad.
                             </p>
                         </div>

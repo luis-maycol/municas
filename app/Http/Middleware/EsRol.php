@@ -23,7 +23,7 @@ class EsRol
         $usuario = $request->user();
 
         if (! $usuario instanceof User || ! in_array($usuario->rol->value, $roles, true)) {
-            abort(403, 'No tiene permiso para acceder a esta sección.');
+            abort(403, 'Esta sección no está disponible para la cuenta actual.');
         }
 
         return $next($request);

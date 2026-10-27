@@ -29,7 +29,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
         <div className="px-4 py-6">
             <Heading
                 title="Configuración"
-                description="Administra tu perfil y la configuración de tu cuenta"
+                description="Perfil y configuración de la cuenta"
             />
 
             <div className="flex flex-col lg:flex-row lg:space-x-12">

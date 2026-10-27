@@ -92,5 +92,5 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
 
 ResetPassword.layout = {
     title: 'Restablecer contraseña',
-    description: 'Ingresa tu contraseña nueva',
+    description: 'Contraseña nueva de la cuenta',
 };

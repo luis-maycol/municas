@@ -61,7 +61,7 @@ class CrearSuperAdmin extends Command
         }
 
         if ($resultado !== Password::RESET_LINK_SENT) {
-            $this->warn("Se creó la cuenta, pero no se pudo enviar el enlace de contraseña ({$resultado}). Use «¿Olvidó su contraseña?» para generarlo.");
+            $this->warn("Se creó la cuenta, pero no se pudo enviar el enlace de contraseña ({$resultado}). Se puede generar desde «Olvidé mi contraseña».");
 
             return self::FAILURE;
         }

@@ -13,10 +13,10 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 // Rojo esperado hasta T116–T119: acciones de estado, rutas de /admin, `solo.lectura` y login.
 
-const MENSAJE_SUSPENDIDA = 'La municipalidad está suspendida: solo puede consultar.';
+const MENSAJE_SUSPENDIDA = 'La municipalidad está suspendida: solo se permite consultar.';
 
 // Genérico, como el del login (T119): no revela que la municipalidad fue dada de baja.
-const AVISO_SESION_CERRADA = 'Su sesión se cerró por seguridad. Vuelva a iniciar sesión.';
+const AVISO_SESION_CERRADA = 'La sesión se cerró por seguridad. Es necesario volver a iniciar sesión.';
 
 /**
  * Municipalidad con un RRHH (con doble factor) y un evaluador, para probar al personal.

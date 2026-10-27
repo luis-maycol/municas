@@ -38,7 +38,7 @@ export default function Auditoria({
                         Auditoría
                     </h1>
                     <p className="text-sm text-muted-foreground">
-                        Registro de las acciones sobre tu municipalidad,
+                        Registro de las acciones sobre la municipalidad,
                         incluidas las de la administración de MuniCAS. Solo
                         lectura. Las fechas están en hora de Perú.
                     </p>

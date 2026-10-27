@@ -14,7 +14,7 @@ use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
  */
 class RestablecimientoNeutroResponse implements FailedPasswordResetLinkRequestResponse, SuccessfulPasswordResetLinkRequestResponse
 {
-    public const MENSAJE = 'Si el correo está registrado, recibirá instrucciones para restablecer su contraseña.';
+    public const MENSAJE = 'Si el correo está registrado, llegarán a esa dirección las instrucciones para restablecer la contraseña.';
 
     /**
      * @param  Request  $request

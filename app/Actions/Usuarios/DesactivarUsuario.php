@@ -32,7 +32,7 @@ class DesactivarUsuario
     public function ejecutar(User $usuario, User $actor): User
     {
         if ($usuario->id === $actor->id) {
-            throw ValidationException::withMessages(['usuario' => 'No puede desactivar su propia cuenta.']);
+            throw ValidationException::withMessages(['usuario' => 'La cuenta propia no se puede desactivar.']);
         }
 
         return DB::transaction(function () use ($usuario): User {

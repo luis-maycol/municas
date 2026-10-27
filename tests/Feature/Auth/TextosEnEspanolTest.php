@@ -21,9 +21,9 @@ test('los correos de verificación y restablecimiento están en español', funct
     $verificacion = (new VerifyEmail)->toMail($usuario);
     $restablecimiento = (new ResetPassword('token'))->toMail($usuario);
 
-    expect($verificacion->subject)->toBe('Verifica tu correo electrónico')
+    expect($verificacion->subject)->toBe('Verificación del correo electrónico')
         ->and($verificacion->actionText)->toBe('Verificar correo electrónico')
-        ->and($restablecimiento->subject)->toBe('Restablece tu contraseña')
+        ->and($restablecimiento->subject)->toBe('Restablecimiento de contraseña')
         ->and($restablecimiento->actionText)->toBe('Restablecer contraseña');
 });
 
@@ -137,13 +137,119 @@ test('las páginas de error del framework se muestran en español', function () 
 
     expect($html)->toContain('<html lang="es">')
         ->and($html)->toContain('<title>Acceso denegado</title>')
-        ->and($html)->toContain('No tiene permiso para acceder a esta sección.')
+        ->and($html)->toContain('Esta sección no está disponible para la cuenta actual.')
         ->and($html)->not->toContain('Forbidden');
 });
 
 test('el nombre por defecto de la aplicación es MuniCAS y no Laravel', function () {
     expect(File::get(config_path('app.php')))->toContain("env('APP_NAME', 'MuniCAS')")
         ->and(File::get(resource_path('views/app.blade.php')))->not->toContain('Laravel');
+});
+
+/**
+ * Textos de un archivo sin comentarios: en PHP, solo las cadenas; en TS/TSX, el código sin
+ * comentarios (incluye el texto de JSX); en JSON, los valores.
+ */
+function textosDe(string $ruta): string
+{
+    $contenido = File::get($ruta);
+
+    return match (pathinfo($ruta, PATHINFO_EXTENSION)) {
+        'php' => collect(token_get_all($contenido))
+            ->filter(fn ($token) => is_array($token)
+                && in_array($token[0], [T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE, T_INLINE_HTML], true))
+            ->map(fn (array $token) => $token[1])
+            ->implode("\n"),
+        'json' => implode("\n", (array) json_decode($contenido, true)),
+        default => (string) preg_replace(['#/\*.*?\*/#s', '#^\s*//.*$#m'], '', $contenido),
+    };
+}
+
+/**
+ * Archivos del panel (RRHH, evaluador, Súper Admin) y de las páginas compartidas (acceso,
+ * errores, configuración de la cuenta, invitaciones), que usan trato neutro (docs/design.md).
+ *
+ * @return list<string>
+ */
+function archivosDeTratoNeutro(): array
+{
+    $delPostulante = [
+        'pages/postulante/', 'pages/auth/register.tsx', 'pages/legal/', 'layouts/postulante-layout.tsx',
+        'components/aviso-cambio-correo.tsx', 'components/contador-del-tope.tsx',
+        'components/experiencia-formulario.tsx', 'components/formacion-formulario.tsx',
+        'Postulante/', 'Postulantes/', 'CreateNewUser.php', 'PostulantePolicy.php', 'PostulanteAlPerfil.php',
+        'CorreccionIdentidadResuelta.php', 'CorreoAnteriorCambiado.php', 'EliminacionCuentaResuelta.php',
+        'ValidacionCorreccionIdentidad.php', 'VerificarCorreoNuevo.php',
+        // Solo hablan al postulante: el aviso de Mi perfil, y el registro y la verificación del correo.
+        'Settings/ProfileController.php', 'FortifyServiceProvider.php',
+    ];
+
+    return collect([
+        ...File::allFiles(resource_path('js/pages')),
+        ...File::allFiles(resource_path('js/layouts')),
+        ...File::allFiles(resource_path('js/components')),
+        ...File::allFiles(app_path()),
+        ...File::allFiles(lang_path()),
+    ])
+        ->map(fn ($archivo) => str_replace('\\', '/', $archivo->getPathname()))
+        ->reject(fn (string $ruta) => str_contains($ruta, 'components/ui/') || str_contains($ruta, '.test.'))
+        ->reject(fn (string $ruta) => collect($delPostulante)->contains(fn (string $parte) => str_contains($ruta, $parte)))
+        ->values()
+        ->all();
+}
+
+/**
+ * @param  list<string>  $archivos
+ * @param  list<string>  $formas
+ * @return list<string>
+ */
+function formasEncontradas(array $archivos, array $formas): array
+{
+    $encontradas = [];
+
+    foreach ($archivos as $ruta) {
+        $textos = textosDe($ruta);
+
+        foreach ($formas as $forma) {
+            if (preg_match('/(?<![\p{L}])'.$forma.'(?![\p{L}])/iu', $textos)) {
+                $encontradas[] = basename($ruta).': '.$forma;
+            }
+        }
+    }
+
+    return $encontradas;
+}
+
+test('ningún texto de MuniCAS usa formas de usted', function () {
+    $formas = [
+        'usted', 'comun[ií]quese', 'int[eé]ntelo', 'ingrese', 'desactive', 'solicite', 'vuelva a',
+        'revise', 'elija', 'escriba', 'abra', 'defina', 'ignore', 'pida', 'seleccione', 'introduzca',
+        'verifique', 'aseg[uú]rese', 'espere', 'olvid[oó] su', 'le invita',
+    ];
+
+    $archivos = collect([
+        ...File::allFiles(resource_path('js')),
+        ...File::allFiles(app_path()),
+        ...File::allFiles(lang_path()),
+    ])
+        ->map(fn ($archivo) => str_replace('\\', '/', $archivo->getPathname()))
+        ->filter(fn (string $ruta) => in_array(pathinfo($ruta, PATHINFO_EXTENSION), ['php', 'ts', 'tsx', 'json'], true))
+        ->reject(fn (string $ruta) => preg_match('#/js/(actions|routes|wayfinder|components/ui)/#', $ruta) === 1
+            // Contenido legal provisional: lo define el área legal (T128).
+            || str_contains($ruta, 'pages/legal/'))
+        ->values()
+        ->all();
+
+    expect(formasEncontradas($archivos, $formas))->toBe([]);
+});
+
+test('el panel y las páginas compartidas no tutean', function () {
+    $formas = [
+        'tu', 'tus', 'te', 'ti', 'puedes', 'podrás', 'quieres', 'tienes', 'debes', 'necesitas',
+        'ingresa', 'elige', 'escribe', 'inténtalo', 'vuelve', 'olvidaste', 'regístrate', 'haz', 'revisa',
+    ];
+
+    expect(formasEncontradas(archivosDeTratoNeutro(), $formas))->toBe([]);
 });
 
 test('el logo de MuniCAS está disponible para la interfaz', function () {

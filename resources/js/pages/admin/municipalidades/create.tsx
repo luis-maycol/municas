@@ -17,7 +17,7 @@ export default function RegistrarMunicipalidad({
                         Registrar municipalidad
                     </h1>
                     <p className="text-sm text-muted-foreground">
-                        Da de alta la entidad, asígnale un plan e invita a su
+                        Alta de la entidad, con su plan y la invitación a su
                         primer administrador de Recursos Humanos.
                     </p>
                 </header>
@@ -27,8 +27,8 @@ export default function RegistrarMunicipalidad({
                         role="status"
                         className="max-w-2xl rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground"
                     >
-                        Aún no hay planes. Crea uno desde la sección Planes para
-                        poder registrar municipalidades.
+                        Aún no hay planes. Hace falta crear uno en la sección
+                        Planes para poder registrar municipalidades.
                     </p>
                 )}
 

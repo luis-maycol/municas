@@ -46,8 +46,8 @@ export default function UsoDelPlan({ limite }: { limite: LimiteDeUsuarios }) {
                     className="flex-[1_1_220px] rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning"
                 >
                     Se alcanzó el límite del plan. Para invitar a alguien más,
-                    desactiva a un usuario o solicita un plan mayor al Súper
-                    Admin.
+                    hay que desactivar a un usuario o pedir un plan mayor al
+                    Súper Admin.
                 </p>
             )}
         </section>

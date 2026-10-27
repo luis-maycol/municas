@@ -35,7 +35,7 @@ export default function Profile({
                 <Heading
                     variant="small"
                     title="Perfil"
-                    description="Actualiza tu nombre y tu correo electrónico"
+                    description="Nombre y correo electrónico de la cuenta"
                 />
 
                 <Form
@@ -92,15 +92,15 @@ export default function Profile({
                                 auth.user.email_verified_at === null && (
                                     <div>
                                         <p className="-mt-4 text-sm text-muted-foreground">
-                                            Tu correo electrónico no está
+                                            El correo electrónico no está
                                             verificado.{' '}
                                             <Link
                                                 href={send()}
                                                 as="button"
                                                 className="text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
                                             >
-                                                Haz clic aquí para reenviar el
-                                                correo de verificación.
+                                                Reenviar el correo de
+                                                verificación.
                                             </Link>
                                         </p>
 
@@ -112,8 +112,8 @@ export default function Profile({
                                                 className="mt-2"
                                             >
                                                 <AlertDescription className="text-warning">
-                                                    Te enviamos un nuevo enlace
-                                                    de verificación a tu correo
+                                                    Se envió un nuevo enlace de
+                                                    verificación al correo
                                                     electrónico.
                                                 </AlertDescription>
                                             </Alert>

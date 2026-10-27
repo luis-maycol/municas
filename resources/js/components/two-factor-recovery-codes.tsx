@@ -60,9 +60,9 @@ export default function TwoFactorRecoveryCodes({
                     Códigos de recuperación
                 </CardTitle>
                 <CardDescription>
-                    Los códigos de recuperación te permiten volver a entrar si
-                    pierdes tu dispositivo de verificación. Guárdalos en un
-                    lugar seguro.
+                    Los códigos de recuperación permiten volver a entrar si se
+                    pierde el dispositivo de verificación. Conviene guardarlos
+                    en un lugar seguro.
                 </CardDescription>
             </CardHeader>
             <CardContent>
@@ -148,8 +148,8 @@ export default function TwoFactorRecoveryCodes({
                                 <div className="text-xs text-muted-foreground select-none">
                                     <p id="regenerate-warning">
                                         Cada código de recuperación se usa una
-                                        sola vez y se elimina después. Si
-                                        necesitas más, pulsa{' '}
+                                        sola vez y se elimina después. Para
+                                        tener más, está el botón{' '}
                                         <span className="font-bold">
                                             Generar códigos nuevos
                                         </span>{' '}

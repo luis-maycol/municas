@@ -25,7 +25,7 @@ export default function TwoFactorChallenge() {
             return {
                 title: 'Código de recuperación',
                 description:
-                    'Confirma el acceso a tu cuenta ingresando uno de tus códigos de recuperación.',
+                    'El acceso se confirma con uno de los códigos de recuperación de la cuenta.',
                 toggleText: 'iniciar sesión con un código de autenticación',
             };
         }
@@ -33,7 +33,7 @@ export default function TwoFactorChallenge() {
         return {
             title: 'Código de autenticación',
             description:
-                'Ingresa el código que te muestra tu aplicación de autenticación.',
+                'El acceso se confirma con el código que muestra la aplicación de autenticación.',
             toggleText: 'iniciar sesión con un código de recuperación',
         };
     }, [showRecoveryInput]);
@@ -67,7 +67,7 @@ export default function TwoFactorChallenge() {
                                     <Input
                                         name="recovery_code"
                                         type="text"
-                                        placeholder="Ingresa el código de recuperación"
+                                        placeholder="Código de recuperación"
                                         autoFocus={showRecoveryInput}
                                         required
                                     />
@@ -113,7 +113,7 @@ export default function TwoFactorChallenge() {
                             </Button>
 
                             <div className="text-center text-sm text-muted-foreground">
-                                <span>o puedes </span>
+                                <span>o </span>
                                 <button
                                     type="button"
                                     className="cursor-pointer text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"

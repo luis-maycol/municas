@@ -32,7 +32,7 @@ export default function Security(props: Props) {
                 <Heading
                     variant="small"
                     title="Cambiar contraseña"
-                    description="Usa una contraseña larga y difícil de adivinar para mantener segura tu cuenta"
+                    description="Una contraseña larga y difícil de adivinar mantiene segura la cuenta"
                 />
 
                 <Form

@@ -34,7 +34,7 @@ export default function InvitarUsuario({ limite, roles }: Props) {
                     </h1>
                     <p className="text-sm text-muted-foreground">
                         La persona recibe por correo un enlace de un solo uso
-                        para activar su cuenta en tu municipalidad.
+                        para activar su cuenta en la municipalidad.
                     </p>
                 </header>
 
@@ -118,7 +118,7 @@ export default function InvitarUsuario({ limite, roles }: Props) {
                                             aria-describedby={describedBy}
                                         >
                                             <option value="" disabled>
-                                                Elige un rol
+                                                Seleccionar un rol
                                             </option>
                                             {roles.map((rol) => (
                                                 <option

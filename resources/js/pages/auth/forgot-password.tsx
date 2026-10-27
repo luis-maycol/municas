@@ -60,7 +60,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                 </Form>
 
                 <div className="space-x-1 text-center text-sm text-muted-foreground">
-                    <span>O vuelve a</span>
+                    <span>O volver a</span>
                     <TextLink href={login()}>iniciar sesión</TextLink>
                 </div>
             </div>
@@ -71,5 +71,5 @@ export default function ForgotPassword({ status }: { status?: string }) {
 ForgotPassword.layout = {
     title: 'Olvidé mi contraseña',
     description:
-        'Ingresa tu correo electrónico para recibir un enlace de restablecimiento',
+        'El enlace de restablecimiento llega al correo electrónico de la cuenta',
 };

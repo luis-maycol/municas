@@ -52,7 +52,7 @@ class LimitesDelPlan
     {
         $plan = $this->planDe($municipalidad);
 
-        return "Se alcanzó el límite de {$plan->max_usuarios} usuarios de su plan: cuentan los usuarios activos y las invitaciones pendientes. Desactive a un usuario o solicite un plan mayor al Súper Admin.";
+        return "Se alcanzó el límite de {$plan->max_usuarios} usuarios del plan: cuentan los usuarios activos y las invitaciones pendientes. Para invitar a alguien más, hay que desactivar a un usuario o pedir un plan mayor al Súper Admin.";
     }
 
     /**

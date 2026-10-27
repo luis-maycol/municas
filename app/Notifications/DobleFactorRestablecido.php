@@ -40,12 +40,12 @@ class DobleFactorRestablecido extends Notification implements ShouldDispatchAfte
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Se restableció su doble factor en MuniCAS')
+            ->subject('Se restableció el doble factor de la cuenta en MuniCAS')
             ->greeting('Hola:')
-            ->line('Un administrador restableció el doble factor de autenticación de su cuenta.')
-            ->line('Por seguridad, se cerraron sus sesiones abiertas y sus códigos de recuperación anteriores ya no sirven.')
-            ->line('La próxima vez que inicie sesión deberá configurar un nuevo doble factor en su aplicación de autenticación.')
+            ->line('Un administrador restableció el doble factor de autenticación de la cuenta.')
+            ->line('Por seguridad, se cerraron las sesiones abiertas y los códigos de recuperación anteriores ya no sirven.')
+            ->line('Al volver a iniciar sesión será necesario configurar un nuevo doble factor en la aplicación de autenticación.')
             ->action('Iniciar sesión', route('login'))
-            ->line('Si usted no pidió este restablecimiento, comuníquese de inmediato con el administrador que gestiona su cuenta.');
+            ->line('Si este restablecimiento no se pidió, es importante avisar de inmediato al administrador que gestiona la cuenta.');
     }
 }

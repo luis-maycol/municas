@@ -31,11 +31,11 @@ class UsuarioActivo
         }
 
         if ($usuario->desactivado_en !== null || $usuario->anonimizado_en !== null) {
-            return $this->cerrarSesion($request, 'Su cuenta está desactivada. Si cree que es un error, comuníquese con la oficina de Recursos Humanos de su municipalidad.');
+            return $this->cerrarSesion($request, 'La cuenta está desactivada. Ante cualquier duda, la oficina de Recursos Humanos de la municipalidad puede revisarla.');
         }
 
         if ($this->sesionInvalidada($request, $usuario)) {
-            return $this->cerrarSesion($request, 'Su sesión se cerró por seguridad. Vuelva a iniciar sesión.');
+            return $this->cerrarSesion($request, 'La sesión se cerró por seguridad. Es necesario volver a iniciar sesión.');
         }
 
         return $next($request);

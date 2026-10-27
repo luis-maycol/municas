@@ -20,7 +20,7 @@ class SlugMunicipalidad implements ValidationRule
         }
 
         if (in_array($value, config('municas.slugs_reservados'), true)) {
-            $fail('Ese identificador corto está reservado por la plataforma; elija otro.');
+            $fail('Ese identificador corto está reservado por la plataforma.');
         }
     }
 }

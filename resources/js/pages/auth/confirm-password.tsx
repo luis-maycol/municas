@@ -23,7 +23,7 @@ export default function ConfirmPassword() {
                 }}
                 label="Confirmar con llave de acceso"
                 loadingLabel="Confirmando..."
-                separator="O confirma con tu contraseña"
+                separator="O confirmar con la contraseña"
             />
 
             <Form {...store.form()} resetOnSuccess={['password']}>
@@ -62,5 +62,5 @@ export default function ConfirmPassword() {
 ConfirmPassword.layout = {
     title: 'Confirmar contraseña',
     description:
-        'Esta es una zona segura de la aplicación. Confirma tu contraseña antes de continuar.',
+        'Esta es una zona segura de la aplicación. Es necesario confirmar la contraseña antes de continuar.',
 };

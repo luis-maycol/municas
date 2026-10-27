@@ -96,7 +96,7 @@ function TwoFactorSetupStep({
                     <div className="relative flex w-full items-center justify-center">
                         <div className="absolute inset-0 top-1/2 h-px w-full bg-border" />
                         <span className="relative bg-card px-2 py-1">
-                            o ingresa el código manualmente
+                            o escribir el código a mano
                         </span>
                     </div>
 
@@ -256,16 +256,16 @@ export default function TwoFactorSetupModal({
             return {
                 title: 'Autenticación en dos pasos activada',
                 description:
-                    'La autenticación en dos pasos ya está activa. Escanea el código QR o ingresa la clave de configuración en tu aplicación de autenticación.',
+                    'La autenticación en dos pasos ya está activa en la aplicación de autenticación.',
                 buttonText: 'Cerrar',
             };
         }
 
         if (showVerificationStep) {
             return {
-                title: 'Verifica el código de autenticación',
+                title: 'Verificar el código de autenticación',
                 description:
-                    'Ingresa el código de 6 dígitos de tu aplicación de autenticación',
+                    'Código de 6 dígitos de la aplicación de autenticación',
                 buttonText: 'Continuar',
             };
         }
@@ -273,7 +273,7 @@ export default function TwoFactorSetupModal({
         return {
             title: 'Activar la autenticación en dos pasos',
             description:
-                'Para terminar de activarla, escanea el código QR o ingresa la clave de configuración en tu aplicación de autenticación',
+                'Para terminar de activarla, hay que escanear el código QR o escribir la clave de configuración en la aplicación de autenticación',
             buttonText: 'Continuar',
         };
     }, [twoFactorEnabled, showVerificationStep]);

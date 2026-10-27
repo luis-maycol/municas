@@ -59,7 +59,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                             className="ml-auto text-sm"
                                             tabIndex={5}
                                         >
-                                            ¿Olvidaste tu contraseña?
+                                            Olvidé mi contraseña
                                         </TextLink>
                                     )}
                                 </div>
@@ -96,9 +96,9 @@ export default function Login({ status, canResetPassword }: Props) {
                         </div>
 
                         <div className="text-center text-sm text-muted-foreground">
-                            ¿No tienes una cuenta?{' '}
+                            ¿Sin cuenta de postulante?{' '}
                             <TextLink href={register()} tabIndex={5}>
-                                Regístrate
+                                Crear cuenta
                             </TextLink>
                         </div>
                     </>
@@ -117,6 +117,6 @@ export default function Login({ status, canResetPassword }: Props) {
 }
 
 Login.layout = {
-    title: 'Inicia sesión en tu cuenta',
-    description: 'Ingresa tu correo electrónico y tu contraseña',
+    title: 'Iniciar sesión',
+    description: 'Correo electrónico y contraseña de la cuenta',
 };

@@ -19,8 +19,8 @@ export default function NoEncontrado() {
                     No encontramos lo que busca
                 </h1>
                 <p className="max-w-md text-muted-foreground">
-                    La página no existe o no tiene acceso a ella. Revise la
-                    dirección o vuelva al inicio.
+                    La página no existe o no está disponible para esta cuenta.
+                    Conviene revisar la dirección o volver al inicio.
                 </p>
                 <Button asChild>
                     <Link href={home()}>Volver al inicio</Link>

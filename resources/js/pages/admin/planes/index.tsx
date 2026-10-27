@@ -35,8 +35,8 @@ export default function ListaDePlanes({ planes }: { planes: PlanConUso[] }) {
                 {planes.length === 0 ? (
                     <div className="rounded-xl border border-border bg-card p-8">
                         <p className="mb-4 text-sm text-muted-foreground">
-                            Aún no hay planes. Crea uno para poder registrar
-                            municipalidades.
+                            Aún no hay planes. Hace falta crear uno para poder
+                            registrar municipalidades.
                         </p>
                         <Button asChild>
                             <Link href={create()}>Crear plan</Link>

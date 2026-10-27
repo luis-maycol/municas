@@ -34,7 +34,7 @@ export default function AccionesDeEstadoMunicipalidad({
                 <DialogoDeAccion
                     disparador={<>Suspender{nombreOculto}</>}
                     titulo={`¿Suspender ${razonSocial}?`}
-                    descripcion="Su personal solo podrá consultar: no podrá crear, modificar ni invitar hasta que la reactives. Sus convocatorias publicadas no recibirán postulaciones nuevas. No se borra ningún dato ni cambia ninguna fecha."
+                    descripcion="Su personal solo podrá consultar: no podrá crear, modificar ni invitar hasta que se reactive. Sus convocatorias publicadas no recibirán postulaciones nuevas. No se borra ningún dato ni cambia ninguna fecha."
                     accion={suspender.form(slug)}
                     etiquetaConfirmar="Suspender municipalidad"
                     claseDisparador={claseDisparador}

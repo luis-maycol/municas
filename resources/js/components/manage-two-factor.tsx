@@ -49,14 +49,14 @@ export default function ManageTwoFactor(props: Props) {
             <Heading
                 variant="small"
                 title="Autenticación en dos pasos"
-                description="Administra la autenticación en dos pasos de tu cuenta"
+                description="Autenticación en dos pasos de la cuenta"
             />
             {twoFactorEnabled ? (
                 <div className="flex flex-col items-start justify-start space-y-4">
                     <p className="text-sm text-muted-foreground">
-                        Al iniciar sesión te pediremos un código seguro y
-                        aleatorio, que obtienes de una aplicación de
-                        autenticación en tu celular.
+                        Al iniciar sesión se pide un código seguro y aleatorio,
+                        que se obtiene de una aplicación de autenticación en el
+                        celular.
                     </p>
 
                     <div className="relative inline">
@@ -82,9 +82,9 @@ export default function ManageTwoFactor(props: Props) {
             ) : (
                 <div className="flex flex-col items-start justify-start space-y-4">
                     <p className="text-sm text-muted-foreground">
-                        Si activas la autenticación en dos pasos, al iniciar
-                        sesión te pediremos un código seguro. Lo obtienes de una
-                        aplicación de autenticación en tu celular.
+                        Con la autenticación en dos pasos activa, al iniciar
+                        sesión se pide un código seguro, que se obtiene de una
+                        aplicación de autenticación en el celular.
                     </p>
 
                     <div>

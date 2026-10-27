@@ -149,7 +149,7 @@ export default function DetalleDeMunicipalidad({
                         {municipalidad.estado === 'activa' &&
                             'Activa: su personal trabaja con normalidad. Suspenderla es reversible; la baja es definitiva.'}
                         {municipalidad.estado === 'suspendida' &&
-                            'Suspendida: su personal solo puede consultar. Puedes reactivarla o darla de baja.'}
+                            'Suspendida: su personal solo puede consultar. Se puede reactivar o dar de baja.'}
                         {municipalidad.estado === 'de_baja' &&
                             'De baja: su personal ya no puede ingresar. La baja es definitiva y el historial se conserva.'}
                     </p>
@@ -252,7 +252,7 @@ export default function DetalleDeMunicipalidad({
                     </h2>
                     <p className="mb-4 text-sm text-muted-foreground">
                         Si un administrador perdió su doble factor y sus códigos
-                        de recuperación, restablécelo para que configure uno
+                        de recuperación, al restablecerlo podrá configurar uno
                         nuevo.
                     </p>
 

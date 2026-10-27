@@ -32,7 +32,7 @@ class ExigirDobleFactor
         }
 
         return redirect()->route('security.edit')
-            ->with('status', 'Configure el doble factor de autenticación para continuar.');
+            ->with('status', 'Es necesario configurar el doble factor de autenticación para continuar.');
     }
 
     private function esRutaExenta(Request $request): bool

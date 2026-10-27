@@ -112,7 +112,7 @@ class RegistrarMunicipalidadRequest extends FormRequest
     {
         return [
             'ruc.unique' => 'Ya existe una municipalidad con ese RUC.',
-            'slug.unique' => 'Ese identificador corto ya está en uso; elija otro.',
+            'slug.unique' => 'Ese identificador corto ya está en uso.',
             'admin_email.unique' => 'Ya existe una cuenta con ese correo.',
             'logo.image' => 'El logo debe ser una imagen PNG, JPG o WebP.',
             'logo.mimes' => 'El logo debe ser PNG, JPG o WebP (no se admite SVG).',

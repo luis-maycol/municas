@@ -13,8 +13,7 @@ export default function CrearPlan() {
                         Crear plan
                     </h1>
                     <p className="text-sm text-muted-foreground">
-                        Define los límites que tendrá cada municipalidad con
-                        este plan.
+                        Límites que tendrá cada municipalidad con este plan.
                     </p>
                 </header>
 

@@ -47,7 +47,7 @@ class CorregirIdentificadorRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'slug.unique' => 'Ese identificador corto ya está en uso; elija otro.',
+            'slug.unique' => 'Ese identificador corto ya está en uso.',
         ];
     }
 }

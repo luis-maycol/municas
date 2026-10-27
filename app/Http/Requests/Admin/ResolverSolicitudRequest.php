@@ -40,9 +40,9 @@ class ResolverSolicitudRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'estado.required' => 'Elige si apruebas o rechazas la solicitud.',
+            'estado.required' => 'Falta indicar si la solicitud se aprueba o se rechaza.',
             'estado.in' => 'La solicitud solo puede aprobarse o rechazarse.',
-            'observacion.required_if' => 'Escribe la observación que recibirá el postulante al rechazar.',
+            'observacion.required_if' => 'Para rechazar, falta la observación que recibirá el postulante.',
             'observacion.max' => 'La observación no puede superar los 2000 caracteres.',
         ];
     }

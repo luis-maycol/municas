@@ -45,8 +45,8 @@ export default function ListaDeMunicipalidades({
                 {municipalidades.data.length === 0 ? (
                     <div className="rounded-xl border border-border bg-card p-8">
                         <p className="mb-4 text-sm text-muted-foreground">
-                            Aún no hay municipalidades registradas. Registra la
-                            primera para invitar a su administrador de Recursos
+                            Aún no hay municipalidades registradas. Al registrar
+                            la primera se invita a su administrador de Recursos
                             Humanos.
                         </p>
                         <Button asChild>

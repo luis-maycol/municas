@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 const MENSAJE_ULTIMO_ADMINISTRADOR = 'La municipalidad debe conservar al menos un administrador de RRHH activo.';
 
-const MENSAJE_DESACTIVARSE_A_SI_MISMO = 'No puede desactivar su propia cuenta.';
+const MENSAJE_DESACTIVARSE_A_SI_MISMO = 'La cuenta propia no se puede desactivar.';
 
 /**
  * Deja la municipalidad como actual, igual que `ResolverMunicipalidad` en una petición. Las

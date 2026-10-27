@@ -17,9 +17,9 @@ const EmptyState = () => {
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted">
                 <KeyRound className="h-7 w-7 text-muted-foreground" />
             </div>
-            <p className="font-medium">Aún no tienes llaves de acceso</p>
+            <p className="font-medium">Aún no hay llaves de acceso</p>
             <p className="mt-1 text-sm text-muted-foreground">
-                Agrega una llave de acceso para iniciar sesión sin contraseña
+                Una llave de acceso permite iniciar sesión sin contraseña
             </p>
         </div>
     );
@@ -48,7 +48,7 @@ export default function ManagePasskeys(props: Props) {
             <Heading
                 variant="small"
                 title="Llaves de acceso"
-                description="Administra tus llaves de acceso para iniciar sesión sin contraseña"
+                description="Llaves de acceso para iniciar sesión sin contraseña"
             />
 
             <div className="overflow-hidden rounded-lg border border-border">

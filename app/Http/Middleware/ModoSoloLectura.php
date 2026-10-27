@@ -31,9 +31,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ModoSoloLectura
 {
-    public const MENSAJE_SUSPENDIDA = 'La municipalidad está suspendida: solo puede consultar.';
+    public const MENSAJE_SUSPENDIDA = 'La municipalidad está suspendida: solo se permite consultar.';
 
-    public const AVISO_SESION_CERRADA = 'Su sesión se cerró por seguridad. Vuelva a iniciar sesión.';
+    public const AVISO_SESION_CERRADA = 'La sesión se cerró por seguridad. Es necesario volver a iniciar sesión.';
 
     /**
      * Handle an incoming request.

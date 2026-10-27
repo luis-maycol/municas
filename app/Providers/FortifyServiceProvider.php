@@ -190,7 +190,7 @@ class FortifyServiceProvider extends ServiceProvider
                 fn (Request $request, array $headers): Response => $this->demasiadosIntentos(
                     $request,
                     $headers,
-                    fn (int $segundos): string => 'Ya pediste 6 enlaces de verificación en la última hora. Espera '.$this->minutos($segundos).' para pedir otro.',
+                    fn (int $segundos): string => 'Se alcanzó el máximo de 6 enlaces de verificación por hora. Se podrá pedir otro en '.$this->minutos($segundos).'.',
                 ),
             );
         });
@@ -218,7 +218,7 @@ class FortifyServiceProvider extends ServiceProvider
             return $this->accesoRechazado(
                 $request,
                 $segundosDeBloqueo,
-                'Bloqueamos el acceso por seguridad tras 10 intentos fallidos seguidos. Espera '.$this->minutos($segundosDeBloqueo).' e inténtalo de nuevo.',
+                'El acceso quedó bloqueado por seguridad tras 10 intentos fallidos seguidos. Se podrá intentar de nuevo en '.$this->minutos($segundosDeBloqueo).'.',
                 $campos,
             );
         }
@@ -227,7 +227,7 @@ class FortifyServiceProvider extends ServiceProvider
             fn (Request $request, array $headers): Response => $this->accesoRechazado(
                 $request,
                 $segundos = (int) ($headers['Retry-After'] ?? 60),
-                "{$motivo} Espera {$segundos} segundos e inténtalo de nuevo.",
+                "{$motivo} Se podrá intentar de nuevo en {$segundos} segundos.",
                 $campos,
             ),
         );

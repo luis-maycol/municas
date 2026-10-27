@@ -24,14 +24,12 @@ export default function DeleteUser() {
             <Heading
                 variant="small"
                 title="Eliminar cuenta"
-                description="Elimina tu cuenta y todos sus datos"
+                description="Eliminación de la cuenta y de todos sus datos"
             />
             <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
                 <div className="relative space-y-0.5 text-red-600 dark:text-red-100">
                     <p className="font-medium">Advertencia</p>
-                    <p className="text-sm">
-                        Procede con cuidado: esta acción no se puede deshacer.
-                    </p>
+                    <p className="text-sm">Esta acción no se puede deshacer.</p>
                 </div>
 
                 <Dialog>
@@ -44,13 +42,11 @@ export default function DeleteUser() {
                         </Button>
                     </DialogTrigger>
                     <DialogContent>
-                        <DialogTitle>
-                            ¿Seguro que quieres eliminar tu cuenta?
-                        </DialogTitle>
+                        <DialogTitle>¿Eliminar la cuenta?</DialogTitle>
                         <DialogDescription>
-                            Al eliminar tu cuenta, todos sus datos se borrarán
-                            de forma permanente. Ingresa tu contraseña para
-                            confirmar que quieres eliminarla.
+                            Al eliminar la cuenta, todos sus datos se borrarán
+                            de forma permanente. Para confirmar, es necesario
+                            escribir la contraseña.
                         </DialogDescription>
 
                         <Form

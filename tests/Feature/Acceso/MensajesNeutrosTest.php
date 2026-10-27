@@ -3,7 +3,7 @@
 use App\Models\User;
 use Illuminate\Support\Facades\Notification;
 
-const MENSAJE_NEUTRO_DE_RESTABLECIMIENTO = 'Si el correo está registrado, recibirá instrucciones';
+const MENSAJE_NEUTRO_DE_RESTABLECIMIENTO = 'Si el correo está registrado, llegarán a esa dirección las instrucciones';
 
 beforeEach(function () {
     Notification::fake();

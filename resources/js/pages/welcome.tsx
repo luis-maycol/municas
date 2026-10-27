@@ -8,8 +8,8 @@ export default function Welcome() {
             <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background p-6 text-center text-foreground">
                 <h1 className="text-3xl font-semibold">MuniCAS</h1>
                 <p className="max-w-md text-muted-foreground">
-                    Convocatorias CAS de tu municipalidad, sin papel y desde
-                    cualquier dispositivo.
+                    Convocatorias CAS municipales, sin papel y desde cualquier
+                    dispositivo.
                 </p>
                 <nav className="flex flex-col gap-3 sm:flex-row">
                     <Link

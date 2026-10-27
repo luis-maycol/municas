@@ -13,7 +13,7 @@ export default function Dashboard() {
                 <div className="rounded-xl border border-border bg-card p-8">
                     <p className="text-sm text-muted-foreground">
                         Aún no hay nada que mostrar aquí. Cuando haya
-                        información de tu cuenta, la verás en esta página.
+                        información de la cuenta, aparecerá en esta página.
                     </p>
                 </div>
             </div>

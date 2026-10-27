@@ -53,8 +53,8 @@ function CampoDeObservacion({
             etiqueta={obligatoria ? 'Observación' : 'Observación (opcional)'}
             ayuda={
                 obligatoria
-                    ? 'El postulante la recibirá por correo. Explica qué falta o por qué no procede.'
-                    : 'Si la escribes, el postulante la recibirá por correo.'
+                    ? 'El postulante la recibirá por correo. Conviene explicar qué falta o por qué no procede.'
+                    : 'Si hay observación, el postulante la recibirá por correo.'
             }
             error={error}
         >

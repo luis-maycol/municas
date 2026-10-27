@@ -22,6 +22,6 @@ class InvitacionRechazadaException extends DomainException
      */
     public static function correoConCuenta(?Throwable $causa = null): self
     {
-        return new self('Este correo ya tiene una cuenta en MuniCAS. Pida una nueva invitación con otro correo.', 0, $causa);
+        return new self('Este correo ya tiene una cuenta en MuniCAS. Hace falta una nueva invitación con otro correo.', 0, $causa);
     }
 }

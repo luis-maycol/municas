@@ -31,7 +31,7 @@ class RestablecerDobleFactor
     public function ejecutar(User $usuario, User $actor): User
     {
         if ($usuario->id === $actor->id) {
-            throw ValidationException::withMessages(['usuario' => 'No puede restablecer su propio doble factor.']);
+            throw ValidationException::withMessages(['usuario' => 'El doble factor propio no se puede restablecer desde aquí.']);
         }
 
         return DB::transaction(function () use ($usuario): User {

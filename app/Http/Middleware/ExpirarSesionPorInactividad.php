@@ -45,7 +45,7 @@ class ExpirarSesionPorInactividad
             $request->session()->regenerateToken();
 
             return redirect()->route('login')
-                ->with('status', "Su sesión se cerró tras {$minutos} minutos sin actividad. Vuelva a iniciar sesión.");
+                ->with('status', "La sesión se cerró tras {$minutos} minutos sin actividad. Es necesario volver a iniciar sesión.");
         }
 
         $request->session()->put(self::CLAVE_DE_SESION, $ahora);

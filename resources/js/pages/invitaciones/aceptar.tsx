@@ -165,8 +165,9 @@ export default function AceptarInvitacion({ token, invitacion, error }: Props) {
                             </Button>
 
                             <p className="text-sm text-muted-foreground">
-                                Este enlace se puede usar una sola vez. Si no lo
-                                solicitaste, ignora el mensaje.
+                                Este enlace se puede usar una sola vez. Si la
+                                invitación no se esperaba, el mensaje se puede
+                                ignorar.
                             </p>
                         </>
                     )}
@@ -177,7 +178,6 @@ export default function AceptarInvitacion({ token, invitacion, error }: Props) {
 }
 
 AceptarInvitacion.layout = {
-    title: 'Activa tu cuenta',
-    description:
-        'Te invitaron a unirte al equipo de selección de una municipalidad.',
+    title: 'Activar cuenta',
+    description: 'Invitación al equipo de selección de una municipalidad.',
 };

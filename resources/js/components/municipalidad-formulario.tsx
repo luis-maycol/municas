@@ -186,7 +186,7 @@ export default function MunicipalidadFormulario({
                                             aria-describedby={describedBy}
                                         >
                                             <option value="" disabled>
-                                                Elige un tipo
+                                                Seleccionar un tipo
                                             </option>
                                             {tipos.map((tipo) => (
                                                 <option
@@ -217,7 +217,7 @@ export default function MunicipalidadFormulario({
                                             aria-describedby={describedBy}
                                         >
                                             <option value="" disabled>
-                                                Elige un plan
+                                                Seleccionar un plan
                                             </option>
                                             {planes.map((plan) => (
                                                 <option
@@ -314,8 +314,8 @@ export default function MunicipalidadFormulario({
                                     Primer administrador de Recursos Humanos
                                 </legend>
                                 <p className="text-sm text-muted-foreground">
-                                    Recibirá una invitación por correo para
-                                    activar su cuenta.
+                                    La persona recibe una invitación por correo
+                                    para activar su cuenta.
                                 </p>
                                 <Campo
                                     id="admin_nombre"

@@ -70,9 +70,8 @@ export default function PasskeyItem({ passkey, onDelete }: Props) {
                 <DialogContent>
                     <DialogTitle>Quitar llave de acceso</DialogTitle>
                     <DialogDescription>
-                        ¿Seguro que quieres quitar la llave de acceso «
-                        {passkey.name}»? Ya no podrás usarla para iniciar
-                        sesión.
+                        ¿Quitar la llave de acceso «{passkey.name}»? Ya no
+                        servirá para iniciar sesión.
                     </DialogDescription>
                     <DialogFooter className="gap-2">
                         <DialogClose asChild>

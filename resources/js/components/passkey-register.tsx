@@ -91,7 +91,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
                     autoFocus
                 />
                 <p className="text-xs text-muted-foreground">
-                    Un nombre te ayuda a reconocer esta llave después.
+                    Un nombre ayuda a reconocer esta llave después.
                 </p>
             </div>
 

@@ -28,7 +28,7 @@ const CONTRASENA_VALIDA = 'contrasena-segura-2026';
 
 const MENSAJE_INVITACION_RECHAZADA = 'Invitación inválida, usada o vencida.';
 
-const MENSAJE_CORREO_CON_CUENTA = 'Este correo ya tiene una cuenta en MuniCAS. Pida una nueva invitación con otro correo.';
+const MENSAJE_CORREO_CON_CUENTA = 'Este correo ya tiene una cuenta en MuniCAS. Hace falta una nueva invitación con otro correo.';
 
 afterEach(function () {
     Str::createRandomStringsNormally();
