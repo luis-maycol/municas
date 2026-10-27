@@ -90,7 +90,7 @@ export default function EliminacionesDeCuenta({ solicitudes }: Props) {
                     </div>
                 ) : (
                     <>
-                        <ul className="flex flex-col gap-3 md:hidden">
+                        <ul className="flex flex-col gap-3 lg:hidden">
                             {solicitudes.data.map((solicitud) => (
                                 <li
                                     key={solicitud.id}
@@ -131,7 +131,7 @@ export default function EliminacionesDeCuenta({ solicitudes }: Props) {
                             ))}
                         </ul>
 
-                        <div className="hidden overflow-x-auto rounded-xl border border-border bg-card md:block">
+                        <div className="hidden overflow-x-auto rounded-xl border border-border bg-card lg:block">
                             <table className="w-full border-collapse text-sm">
                                 <caption className="sr-only">
                                     Solicitudes de eliminación de cuenta
@@ -174,7 +174,8 @@ export default function EliminacionesDeCuenta({ solicitudes }: Props) {
                                                             .nombres
                                                     }
                                                 </span>
-                                                <span className="font-mono text-muted-foreground">
+                                                <span className="font-mono whitespace-nowrap text-muted-foreground">
+                                                    {' '}
                                                     {solicitud.postulante.dni}
                                                 </span>
                                             </th>

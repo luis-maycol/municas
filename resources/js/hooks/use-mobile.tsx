@@ -1,6 +1,10 @@
 import { useSyncExternalStore } from 'react';
 
-const MOBILE_BREAKPOINT = 768;
+/**
+ * Bajo `lg` (1024 px) el menú lateral es desplegable: en tablet, una barra fija de 248 px no
+ * deja ancho para las tablas del panel. Coincide con las clases `lg:` de `ui/sidebar.tsx`.
+ */
+const MOBILE_BREAKPOINT = 1024;
 
 const mql =
     typeof window === 'undefined'

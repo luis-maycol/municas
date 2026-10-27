@@ -39,7 +39,7 @@ function Valor({ solicitud, valor }: { solicitud: Solicitud; valor: string }) {
         <span
             className={
                 solicitud.campo === 'dni'
-                    ? 'font-mono break-all'
+                    ? 'font-mono whitespace-nowrap'
                     : 'break-words'
             }
         >
@@ -165,7 +165,7 @@ export default function CorreccionesDeIdentidad({ solicitudes }: Props) {
                     </div>
                 ) : (
                     <>
-                        <ul className="flex flex-col gap-3 md:hidden">
+                        <ul className="flex flex-col gap-3 lg:hidden">
                             {solicitudes.data.map((solicitud) => (
                                 <li
                                     key={solicitud.id}
@@ -208,7 +208,7 @@ export default function CorreccionesDeIdentidad({ solicitudes }: Props) {
                             ))}
                         </ul>
 
-                        <div className="hidden overflow-x-auto rounded-xl border border-border bg-card md:block">
+                        <div className="hidden overflow-x-auto rounded-xl border border-border bg-card lg:block">
                             <table className="w-full border-collapse text-sm">
                                 <caption className="sr-only">
                                     Solicitudes de corrección de identidad
@@ -254,7 +254,8 @@ export default function CorreccionesDeIdentidad({ solicitudes }: Props) {
                                                             .nombres
                                                     }
                                                 </span>
-                                                <span className="font-mono text-muted-foreground">
+                                                <span className="font-mono whitespace-nowrap text-muted-foreground">
+                                                    {' '}
                                                     {solicitud.postulante.dni}
                                                 </span>
                                             </th>

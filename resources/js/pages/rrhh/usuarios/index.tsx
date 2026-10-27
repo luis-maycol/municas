@@ -308,7 +308,7 @@ export default function ListaDeUsuarios({
                         </div>
                     ) : (
                         <>
-                            <ul className="flex flex-col gap-3 md:hidden">
+                            <ul className="flex flex-col gap-3 lg:hidden">
                                 {usuarios.data.map((usuario) => (
                                     <li
                                         key={usuario.id}
@@ -342,7 +342,7 @@ export default function ListaDeUsuarios({
                                 ))}
                             </ul>
 
-                            <div className="hidden overflow-x-auto rounded-xl border border-border bg-card md:block">
+                            <div className="hidden overflow-x-auto rounded-xl border border-border bg-card lg:block">
                                 <table className="w-full border-collapse text-sm">
                                     <caption className="sr-only">
                                         Personal de la municipalidad
@@ -394,10 +394,12 @@ export default function ListaDeUsuarios({
                                                         {usuario.email}
                                                     </span>
                                                 </th>
-                                                <td className="px-4 py-3.5">
+                                                <td className="px-4 py-3.5 whitespace-nowrap">
+                                                    {' '}
                                                     {usuario.rol_etiqueta}
                                                 </td>
-                                                <td className="px-4 py-3.5">
+                                                <td className="px-4 py-3.5 whitespace-nowrap">
+                                                    {' '}
                                                     <EstadoUsuario
                                                         usuario={usuario}
                                                     />
@@ -468,7 +470,7 @@ export default function ListaDeUsuarios({
                         </div>
                     ) : (
                         <>
-                            <ul className="flex flex-col gap-3 md:hidden">
+                            <ul className="flex flex-col gap-3 lg:hidden">
                                 {invitaciones.map((invitacion) => (
                                     <li
                                         key={invitacion.id}
@@ -508,7 +510,7 @@ export default function ListaDeUsuarios({
                                 ))}
                             </ul>
 
-                            <div className="hidden overflow-x-auto rounded-xl border border-border bg-card md:block">
+                            <div className="hidden overflow-x-auto rounded-xl border border-border bg-card lg:block">
                                 <table className="w-full border-collapse text-sm">
                                     <caption className="sr-only">
                                         Invitaciones pendientes de la
@@ -567,15 +569,18 @@ export default function ListaDeUsuarios({
                                                         {invitacion.nombre}
                                                     </span>
                                                 </th>
-                                                <td className="px-4 py-3.5">
+                                                <td className="px-4 py-3.5 whitespace-nowrap">
+                                                    {' '}
                                                     {invitacion.rol_etiqueta}
                                                 </td>
-                                                <td className="px-4 py-3.5">
+                                                <td className="px-4 py-3.5 whitespace-nowrap">
+                                                    {' '}
                                                     {formatearFechaHora(
                                                         invitacion.vence_en,
                                                     )}
                                                 </td>
-                                                <td className="px-4 py-3.5">
+                                                <td className="px-4 py-3.5 whitespace-nowrap">
+                                                    {' '}
                                                     <EstadoInvitacion
                                                         invitacion={invitacion}
                                                     />

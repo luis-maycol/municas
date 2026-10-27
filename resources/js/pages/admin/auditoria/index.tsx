@@ -65,7 +65,7 @@ function Detalle({
             {Object.entries(detalle).map(([clave, valor]) => (
                 <div key={clave} className="flex flex-wrap gap-x-1.5">
                     <dt className="text-muted-foreground">{clave}:</dt>
-                    <dd className="font-mono break-all">
+                    <dd className="font-mono break-words">
                         {valorLegible(valor)}
                     </dd>
                 </div>
@@ -130,7 +130,7 @@ export default function AuditoriaDePlataforma({
                     </div>
                 ) : (
                     <>
-                        <ul className="flex flex-col gap-3 md:hidden">
+                        <ul className="flex flex-col gap-3 lg:hidden">
                             {registros.data.map((registro) => (
                                 <li
                                     key={registro.id}
@@ -165,7 +165,7 @@ export default function AuditoriaDePlataforma({
                             ))}
                         </ul>
 
-                        <div className="hidden overflow-x-auto rounded-xl border border-border bg-card md:block">
+                        <div className="hidden overflow-x-auto rounded-xl border border-border bg-card lg:block">
                             <table className="w-full border-collapse text-sm">
                                 <caption className="sr-only">
                                     Acciones de plataforma y del Súper Admin
@@ -214,7 +214,7 @@ export default function AuditoriaDePlataforma({
                                             >
                                                 {registro.accion}
                                             </th>
-                                            <td className="px-4 py-3.5 break-all text-muted-foreground">
+                                            <td className="px-4 py-3.5 text-muted-foreground">
                                                 {registro.sujeto ?? '—'}
                                             </td>
                                             <td className="px-4 py-3.5">

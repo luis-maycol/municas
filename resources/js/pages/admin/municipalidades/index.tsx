@@ -55,7 +55,7 @@ export default function ListaDeMunicipalidades({
                     </div>
                 ) : (
                     <>
-                        <ul className="flex flex-col gap-3 md:hidden">
+                        <ul className="flex flex-col gap-3 lg:hidden">
                             {municipalidades.data.map((municipalidad) => (
                                 <li
                                     key={municipalidad.id}
@@ -130,7 +130,7 @@ export default function ListaDeMunicipalidades({
                             ))}
                         </ul>
 
-                        <div className="hidden overflow-x-auto rounded-xl border border-border bg-card md:block">
+                        <div className="hidden overflow-x-auto rounded-xl border border-border bg-card lg:block">
                             <table className="w-full border-collapse text-sm">
                                 <caption className="sr-only">
                                     Municipalidades registradas, con su plan y
@@ -198,16 +198,20 @@ export default function ListaDeMunicipalidades({
                                                         </div>
                                                     </div>
                                                 </th>
-                                                <td className="px-4 py-3.5 font-mono">
+                                                <td className="px-4 py-3.5 font-mono whitespace-nowrap">
+                                                    {' '}
                                                     {municipalidad.ruc}
                                                 </td>
-                                                <td className="px-4 py-3.5 font-mono">
+                                                <td className="px-4 py-3.5 font-mono whitespace-nowrap">
+                                                    {' '}
                                                     {municipalidad.slug}
                                                 </td>
-                                                <td className="px-4 py-3.5">
+                                                <td className="px-4 py-3.5 whitespace-nowrap">
+                                                    {' '}
                                                     {municipalidad.plan}
                                                 </td>
-                                                <td className="px-4 py-3.5">
+                                                <td className="px-4 py-3.5 whitespace-nowrap">
+                                                    {' '}
                                                     <EstadoMunicipalidad
                                                         estado={
                                                             municipalidad.estado
