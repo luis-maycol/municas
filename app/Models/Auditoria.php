@@ -59,6 +59,53 @@ class Auditoria extends Model
         'cuenta.eliminacion_rechazada' => 'Eliminación de cuenta rechazada',
     ];
 
+    /** Etiquetas en español de los campos que se auditan con `antes` y `despues` como objetos. */
+    private const ETIQUETAS_DE_CAMPO = [
+        'nombre' => 'Nombre',
+        'max_convocatorias_activas' => 'Máx. convocatorias activas',
+        'max_usuarios' => 'Máx. usuarios',
+        'max_almacenamiento_mb' => 'Máx. almacenamiento (MB)',
+    ];
+
+    /**
+     * Pares legibles de los campos que cambiaron cuando `detalle` guarda `antes` y `despues`
+     * como objetos (p. ej., `plan.actualizado`); nulo en cualquier otro caso. Los campos sin
+     * etiqueta, como `id`, no se muestran.
+     *
+     * @param  array<string, mixed>|null  $detalle
+     * @return list<array{campo: string, antes: mixed, despues: mixed}>|null
+     */
+    public static function cambiosLegibles(?array $detalle): ?array
+    {
+        $antes = $detalle['antes'] ?? null;
+        $despues = $detalle['despues'] ?? null;
+
+        if (! is_array($antes) || ! is_array($despues)) {
+            return null;
+        }
+
+        $cambios = [];
+
+        foreach (self::ETIQUETAS_DE_CAMPO as $campo => $etiqueta) {
+            $valorAntes = self::normalizar($antes[$campo] ?? null);
+            $valorDespues = self::normalizar($despues[$campo] ?? null);
+
+            if ($valorAntes !== $valorDespues) {
+                $cambios[] = ['campo' => $etiqueta, 'antes' => $valorAntes, 'despues' => $valorDespues];
+            }
+        }
+
+        return $cambios;
+    }
+
+    /**
+     * Las filas anteriores a la corrección guardaron los límites como texto («15»).
+     */
+    private static function normalizar(mixed $valor): mixed
+    {
+        return is_string($valor) && ctype_digit($valor) ? (int) $valor : $valor;
+    }
+
     /**
      * Etiqueta en español de la acción; si no tiene una, la acción tal como se guardó.
      */

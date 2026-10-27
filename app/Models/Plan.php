@@ -29,6 +29,20 @@ class Plan extends Model
     use HasFactory;
 
     /**
+     * Los límites llegan del formulario como texto: así se guardan y se auditan como enteros.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'max_convocatorias_activas' => 'integer',
+            'max_usuarios' => 'integer',
+            'max_almacenamiento_mb' => 'integer',
+        ];
+    }
+
+    /**
      * @return HasMany<Municipalidad, $this>
      */
     public function municipalidades(): HasMany

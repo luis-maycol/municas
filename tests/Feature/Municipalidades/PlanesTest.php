@@ -6,6 +6,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\MunicipalidadActual;
 use Illuminate\Database\Eloquent\Collection;
+use Inertia\Testing\AssertableInertia as Assert;
 
 // Rojo esperado hasta T051: estas pruebas pasan por las rutas de /admin/planes.
 
@@ -72,6 +73,47 @@ test('el Súper Admin edita un plan y se audita sin tenant con los límites ante
         ->and($auditorias->first()->tenant_id)->toBeNull()
         ->and($auditorias->first()->detalle['antes']['max_usuarios'])->toBe(10)
         ->and($auditorias->first()->detalle['despues']['max_usuarios'])->toBe(30);
+});
+
+test('los límites del formulario llegan como texto y la auditoría los guarda como enteros', function () {
+    $plan = Plan::factory()->create(['nombre' => 'Plan Distrital', 'max_usuarios' => 2]);
+
+    $this->actingAs(superAdminConDobleFactor())
+        ->patch(route('admin.planes.update', $plan), [
+            'nombre' => 'Plan Distrital',
+            'max_convocatorias_activas' => (string) $plan->max_convocatorias_activas,
+            'max_usuarios' => '15',
+            'max_almacenamiento_mb' => (string) $plan->max_almacenamiento_mb,
+        ])
+        ->assertSessionHasNoErrors();
+
+    $detalle = auditoriasDePlan('plan.actualizado')->sole()->detalle;
+
+    expect($detalle['antes']['max_usuarios'])->toBe(2)
+        ->and($detalle['despues']['max_usuarios'])->toBe(15)
+        ->and($detalle['despues']['max_convocatorias_activas'])->toBe($plan->max_convocatorias_activas)
+        ->and($detalle['despues']['max_almacenamiento_mb'])->toBe($plan->max_almacenamiento_mb);
+});
+
+test('la auditoría muestra el cambio de un plan como pares legibles y no como JSON', function () {
+    $superAdmin = superAdminConDobleFactor();
+    $plan = Plan::factory()->create(['nombre' => 'Plan Distrital', 'max_usuarios' => 2]);
+
+    $this->actingAs($superAdmin)
+        ->patch(route('admin.planes.update', $plan), datosDePlan([
+            'nombre' => 'Plan Distrital',
+            'max_convocatorias_activas' => $plan->max_convocatorias_activas,
+            'max_usuarios' => '15',
+            'max_almacenamiento_mb' => $plan->max_almacenamiento_mb,
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs($superAdmin)
+        ->get(route('admin.auditoria.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $pagina) => $pagina
+            ->where('registros.data.0.accion', 'Plan actualizado')
+            ->where('registros.data.0.cambios', [['campo' => 'Máx. usuarios', 'antes' => 2, 'despues' => 15]]));
 });
 
 test('un límite menor que 1 se rechaza y no se crea el plan', function (string $campo, int $valor) {

@@ -10,7 +10,14 @@ type Registro = {
     sujeto: string | null;
     municipalidad: string | null;
     detalle: Record<string, unknown> | null;
+    cambios: Cambio[] | null;
     fecha: string;
+};
+
+type Cambio = {
+    campo: string;
+    antes: unknown;
+    despues: unknown;
 };
 
 type Paginado<T> = {
@@ -38,7 +45,17 @@ function valorLegible(valor: unknown): string {
 /**
  * El `detalle` tal como se guardó: el DNI ya viene enmascarado (`****5678`).
  */
-function Detalle({ detalle }: { detalle: Registro['detalle'] }) {
+function Detalle({
+    detalle,
+    cambios,
+}: {
+    detalle: Registro['detalle'];
+    cambios: Registro['cambios'];
+}) {
+    if (cambios !== null) {
+        return <Cambios cambios={cambios} />;
+    }
+
     if (detalle === null || Object.keys(detalle).length === 0) {
         return <span className="text-muted-foreground">—</span>;
     }
@@ -50,6 +67,33 @@ function Detalle({ detalle }: { detalle: Registro['detalle'] }) {
                     <dt className="text-muted-foreground">{clave}:</dt>
                     <dd className="font-mono break-all">
                         {valorLegible(valor)}
+                    </dd>
+                </div>
+            ))}
+        </dl>
+    );
+}
+
+/**
+ * Lo que cambió, como pares legibles: «Máx. usuarios: 2 → 15».
+ */
+function Cambios({ cambios }: { cambios: Cambio[] }) {
+    if (cambios.length === 0) {
+        return (
+            <span className="text-xs text-muted-foreground">Sin cambios</span>
+        );
+    }
+
+    return (
+        <dl className="grid gap-0.5 text-xs">
+            {cambios.map((cambio) => (
+                <div key={cambio.campo} className="flex flex-wrap gap-x-1.5">
+                    <dt className="text-muted-foreground">{cambio.campo}:</dt>
+                    <dd>
+                        {valorLegible(cambio.antes)}{' '}
+                        <span aria-hidden="true">→</span>
+                        <span className="sr-only">pasa a</span>{' '}
+                        {valorLegible(cambio.despues)}
                     </dd>
                 </div>
             ))}
@@ -106,7 +150,10 @@ export default function AuditoriaDePlataforma({
                                             'Ninguna (plataforma)'}
                                     </p>
                                     <div className="mt-2">
-                                        <Detalle detalle={registro.detalle} />
+                                        <Detalle
+                                            detalle={registro.detalle}
+                                            cambios={registro.cambios}
+                                        />
                                     </div>
                                     <p className="mt-2 text-sm break-words text-muted-foreground">
                                         {registro.quien} ·{' '}
@@ -180,6 +227,7 @@ export default function AuditoriaDePlataforma({
                                             <td className="max-w-xs px-4 py-3.5">
                                                 <Detalle
                                                     detalle={registro.detalle}
+                                                    cambios={registro.cambios}
                                                 />
                                             </td>
                                         </tr>

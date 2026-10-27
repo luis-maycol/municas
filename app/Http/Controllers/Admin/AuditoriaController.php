@@ -26,8 +26,10 @@ use Inertia\Response;
  * municipalidad, con la municipalidad afectada. Es un listado: puede leerse de la réplica
  * (Regla 6).
  *
- * `detalle` se muestra tal como está guardado: `Auditor` ya enmascaró el DNI (`****5678`). Un
- * postulante nunca aparece con su nombre, ni como quien actúa ni como sujeto.
+ * `detalle` se muestra tal como está guardado: `Auditor` ya enmascaró el DNI (`****5678`). Si
+ * guarda `antes` y `despues` como objetos (`plan.actualizado`), `cambios` lleva los pares
+ * legibles de lo que cambió. Un postulante nunca aparece con su nombre, ni como quien actúa
+ * ni como sujeto.
  */
 class AuditoriaController extends Controller
 {
@@ -62,6 +64,7 @@ class AuditoriaController extends Controller
                 'sujeto' => $this->sujeto($registro, $usuarios, $municipalidades, $planes),
                 'municipalidad' => $registro->tenant_id === null ? null : $municipalidades->get($registro->tenant_id),
                 'detalle' => $registro->detalle,
+                'cambios' => Auditoria::cambiosLegibles($registro->detalle),
                 'fecha' => $registro->creado_en->toIso8601String(),
             ]),
         ]);
