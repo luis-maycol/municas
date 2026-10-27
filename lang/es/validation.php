@@ -1,8 +1,8 @@
 <?php
 
 return [
-    'accepted' => 'Debes aceptar el campo :attribute.',
-    'accepted_if' => 'Debes aceptar el campo :attribute cuando :other es :value.',
+    'accepted' => 'Es necesario aceptar el campo :attribute.',
+    'accepted_if' => 'Es necesario aceptar el campo :attribute cuando :other es :value.',
     'active_url' => 'El campo :attribute debe ser una URL válida.',
     'after' => 'El campo :attribute debe ser una fecha posterior a :date.',
     'after_or_equal' => 'El campo :attribute debe ser una fecha posterior o igual a :date.',
@@ -116,7 +116,7 @@ return [
         'mixed' => 'El campo :attribute debe contener al menos una letra mayúscula y una minúscula.',
         'numbers' => 'El campo :attribute debe contener al menos un número.',
         'symbols' => 'El campo :attribute debe contener al menos un símbolo.',
-        'uncompromised' => 'El valor de :attribute apareció en una filtración de datos. Elige otro valor para :attribute.',
+        'uncompromised' => 'El valor de :attribute apareció en una filtración de datos. Es necesario elegir otro valor para :attribute.',
     ],
     'present' => 'El campo :attribute debe estar presente.',
     'present_if' => 'El campo :attribute debe estar presente cuando :other es :value.',

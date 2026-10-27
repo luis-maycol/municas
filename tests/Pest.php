@@ -1,5 +1,12 @@
 <?php
 
+use App\Models\Municipalidad;
+use App\Models\Plan;
+use App\Models\Postulante;
+use App\Models\User;
+use App\Services\MunicipalidadActual;
+use App\Services\RelojDeBaseDeDatos;
+use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -18,7 +25,7 @@ pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->in('Feature');
 
-pest()->extend(TestCase::class)->in('Arch');
+pest()->extend(TestCase::class)->in('Arch', 'Unit');
 
 /*
 |--------------------------------------------------------------------------
@@ -46,7 +53,91 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * Crea una cuenta global (postulante por defecto, o super_admin con su estado) dentro de un
+ * contexto global declarado: sin municipalidad actual, BelongsToTenant falla cerrado (R-03).
+ * Se recarga desde la BD para tener todas las columnas, como el usuario que lee `usuario.activo`.
+ */
+function crearUsuarioGlobal(?UserFactory $factory = null): User
 {
-    // ..
+    return app(MunicipalidadActual::class)->sinAislamiento(
+        fn (): User => ($factory ?? User::factory())->create()->refresh(),
+    );
+}
+
+/**
+ * @param  array<string, mixed>  $cambios
+ * @return array<string, mixed>
+ */
+function datosDeAltaDeMunicipalidad(array $cambios = []): array
+{
+    $modelo = Municipalidad::factory()->make();
+
+    return [
+        'razon_social' => 'Municipalidad Provincial de Huamanga',
+        'ruc' => $modelo->ruc,
+        'ubigeo' => '050101',
+        'tipo' => 'provincial',
+        'slug' => 'huamanga',
+        'plan_id' => Plan::factory()->create()->id,
+        'admin_nombre' => 'Rosa Huaman',
+        'admin_email' => 'rosa.huaman@muni-huamanga.pe',
+        ...$cambios,
+    ];
+}
+
+function superAdminConDobleFactor(): User
+{
+    return crearUsuarioGlobal(User::factory()->superAdmin()->conDobleFactor());
+}
+
+/**
+ * Consulta sin aislamiento como al terminar una petición: el servicio `scoped`
+ * MunicipalidadActual puede conservar el tenant que fijó la última petición de la prueba.
+ *
+ * @template TResultado
+ *
+ * @param  Closure(): TResultado  $consulta
+ * @return TResultado
+ */
+function consultarSinAislamiento(Closure $consulta): mixed
+{
+    app(MunicipalidadActual::class)->limpiar();
+
+    return app(MunicipalidadActual::class)->sinAislamiento($consulta);
+}
+
+/**
+ * Postulante con su cuenta global (rol postulante, `tenant_id` nulo). Postulante no usa
+ * BelongsToTenant; solo su `User` necesita el contexto global para crearse.
+ *
+ * @param  array<string, mixed>  $datos
+ */
+function crearPostulante(?UserFactory $usuario = null, array $datos = []): Postulante
+{
+    $cuenta = crearUsuarioGlobal(($usuario ?? User::factory())->postulante());
+
+    // La relación queda cargada: leerla después, fuera de un contexto, fallaría cerrado.
+    return Postulante::factory()->for($cuenta)->create($datos)->refresh()->setRelation('user', $cuenta);
+}
+
+/**
+ * Datos válidos del formulario público de registro de ciudadanos (FR-010, FR-010f).
+ *
+ * @param  array<string, mixed>  $cambios
+ * @return array<string, mixed>
+ */
+function datosDeRegistro(array $cambios = []): array
+{
+    return [
+        'dni' => '45678912',
+        'nombres' => 'María Quispe Huamán',
+        'fecha_nacimiento' => app(RelojDeBaseDeDatos::class)->ahora()->subYears(30)->toDateString(),
+        'email' => 'maria.quispe@correo.pe',
+        'celular' => '987654321',
+        'password' => 'clave-segura-2026',
+        'password_confirmation' => 'clave-segura-2026',
+        'acepta_politica' => '1',
+        ...$cambios,
+    ];
 }

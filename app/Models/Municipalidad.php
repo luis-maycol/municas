@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\EstadoMunicipalidad;
+use App\Enums\TipoMunicipalidad;
+use Database\Factories\MunicipalidadFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+
+/**
+ * El tenant. No usa BelongsToTenant: es la entidad que define el aislamiento.
+ *
+ * @property int $id
+ * @property string $razon_social
+ * @property string $ruc
+ * @property string $ubigeo
+ * @property TipoMunicipalidad $tipo
+ * @property string $slug
+ * @property string|null $logo_ruta
+ * @property EstadoMunicipalidad $estado
+ * @property int $plan_id
+ * @property int $almacenamiento_usado_bytes
+ * @property Carbon|null $suspendida_en
+ * @property Carbon|null $dada_de_baja_en
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Plan $plan
+ */
+#[Table('municipalidades')]
+#[Fillable(['razon_social', 'ruc', 'ubigeo', 'tipo', 'logo_ruta', 'plan_id'])]
+class Municipalidad extends Model
+{
+    /** @use HasFactory<MunicipalidadFactory> */
+    use HasFactory;
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'tipo' => TipoMunicipalidad::class,
+            'estado' => EstadoMunicipalidad::class,
+            'suspendida_en' => 'datetime',
+            'dada_de_baja_en' => 'datetime',
+        ];
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
+    /**
+     * @return BelongsTo<Plan, $this>
+     */
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class);
+    }
+
+    /**
+     * Cuentas de la municipalidad. Solo para conteos en contexto global (métricas del Súper
+     * Admin); dentro de un tenant, `User` ya se filtra por su Global Scope.
+     *
+     * @return HasMany<User, $this>
+     */
+    public function personal(): HasMany
+    {
+        return $this->hasMany(User::class, 'tenant_id');
+    }
+
+    /**
+     * Invitaciones de la municipalidad. Igual que `personal()`: solo para conteos en contexto
+     * global.
+     *
+     * @return HasMany<Invitacion, $this>
+     */
+    public function invitaciones(): HasMany
+    {
+        return $this->hasMany(Invitacion::class, 'tenant_id');
+    }
+
+    public function estaActiva(): bool
+    {
+        return $this->estado === EstadoMunicipalidad::Activa;
+    }
+
+    public function estaSuspendida(): bool
+    {
+        return $this->estado === EstadoMunicipalidad::Suspendida;
+    }
+
+    public function estaDeBaja(): bool
+    {
+        return $this->estado === EstadoMunicipalidad::DeBaja;
+    }
+
+    /**
+     * Solo una municipalidad activa recibe postulaciones nuevas (FR-004a).
+     */
+    public function aceptaPostulaciones(): bool
+    {
+        return $this->estaActiva();
+    }
+}

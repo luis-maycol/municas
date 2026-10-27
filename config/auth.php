@@ -63,7 +63,7 @@ return [
 
     'providers' => [
         'users' => [
-            'driver' => 'eloquent',
+            'driver' => 'municas',
             'model' => env('AUTH_MODEL', User::class),
         ],
 
@@ -99,6 +99,19 @@ return [
             'expire' => 60,
             'throttle' => 60,
         ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Email Verification Expiration
+    |--------------------------------------------------------------------------
+    |
+    | Minutes that a signed email verification link remains valid.
+    |
+    */
+
+    'verification' => [
+        'expire' => 60,
     ],
 
     /*

@@ -1,0 +1,260 @@
+<?php
+
+use App\Concerns\BelongsToTenant;
+use App\Http\Middleware\ContextoGlobal;
+use App\Jobs\Concerns\ConTenant;
+use App\Models\Municipalidad;
+use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Route as LaravelRoute;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Pest\Repositories\DatasetsRepository;
+
+/**
+ * Devuelve el código de cada archivo PHP de app/ sin comentarios, indexado por su ruta relativa.
+ *
+ * @return array<string, string>
+ */
+function codigoDeApp(): array
+{
+    $archivos = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(app_path(), FilesystemIterator::SKIP_DOTS));
+    $codigo = [];
+
+    foreach ($archivos as $archivo) {
+        if ($archivo->getExtension() !== 'php') {
+            continue;
+        }
+
+        $ruta = 'app/'.str_replace('\\', '/', Str::after($archivo->getPathname(), app_path().DIRECTORY_SEPARATOR));
+
+        $codigo[$ruta] = collect(PhpToken::tokenize((string) file_get_contents($archivo->getPathname())))
+            ->reject(fn (PhpToken $token): bool => $token->is([T_COMMENT, T_DOC_COMMENT]))
+            ->map(fn (PhpToken $token): string => $token->text)
+            ->implode('');
+    }
+
+    ksort($codigo);
+
+    return $codigo;
+}
+
+/**
+ * Lista "ruta: patrón" de cada archivo de app/ que usa un patrón fuera de las rutas permitidas.
+ *
+ * @param  list<string>  $patrones
+ * @param  list<string>  $rutasPermitidas  admite comodines (Str::is)
+ * @return list<string>
+ */
+function infractores(array $patrones, array $rutasPermitidas): array
+{
+    $infractores = [];
+
+    foreach (codigoDeApp() as $ruta => $codigo) {
+        if (Str::is($rutasPermitidas, $ruta)) {
+            continue;
+        }
+
+        foreach ($patrones as $patron) {
+            if (str_contains($codigo, $patron)) {
+                $infractores[] = "{$ruta}: {$patron}";
+            }
+        }
+    }
+
+    return $infractores;
+}
+
+test('sinAislamiento() solo se usa en la lista cerrada de llamadores', function () {
+    expect(infractores(['sinAislamiento('], [
+        'app/Auth/ProveedorDeUsuarios.php',
+        'app/Http/Middleware/ContextoGlobalDeSuperAdmin.php',
+        'app/Http/Middleware/ContextoGlobal.php',
+        'app/Console/Commands/*',
+        'app/Actions/Invitaciones/AceptarInvitacion.php',
+        'app/Http/Controllers/InvitacionAceptacionController.php',
+        'app/Jobs/Concerns/ConTenant.php',
+        'app/Services/MunicipalidadActual.php',
+    ]))->toBe([]);
+});
+
+test('withoutGlobalScope(s) solo se usa en BelongsToTenant', function () {
+    expect(infractores(['withoutGlobalScope(', 'withoutGlobalScopes('], [
+        'app/Concerns/BelongsToTenant.php',
+    ]))->toBe([]);
+});
+
+test('el SQL crudo y CURRENT_TIMESTAMP solo aparecen en RelojDeBaseDeDatos y AceptarInvitacion', function () {
+    expect(infractores(['DB::table(', 'DB::select', 'DB::statement(', 'DB::raw(', 'whereRaw(', 'CURRENT_TIMESTAMP'], [
+        'app/Services/RelojDeBaseDeDatos.php',
+        'app/Actions/Invitaciones/AceptarInvitacion.php',
+    ]))->toBe([]);
+});
+
+test('la hora de negocio nunca sale de now() ni de Carbon::now() de PHP', function () {
+    expect(infractores(['now(', 'Carbon::now('], []))->toBe([]);
+});
+
+/**
+ * Clases concretas de un directorio de app/ (recursivo), sin los subdirectorios excluidos.
+ *
+ * @param  list<string>  $excluidos  rutas relativas a app/ (p. ej. 'Jobs/Concerns')
+ * @return list<class-string>
+ */
+function clasesDe(string $directorio, array $excluidos = []): array
+{
+    $raiz = app_path($directorio);
+
+    if (! is_dir($raiz)) {
+        return [];
+    }
+
+    $prefijosExcluidos = array_map(fn (string $excluido): string => "{$excluido}/", $excluidos);
+    $clases = [];
+
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($raiz, FilesystemIterator::SKIP_DOTS)) as $archivo) {
+        $relativa = str_replace('\\', '/', Str::after($archivo->getPathname(), app_path().DIRECTORY_SEPARATOR));
+
+        if ($archivo->getExtension() !== 'php' || Str::startsWith($relativa, $prefijosExcluidos)) {
+            continue;
+        }
+
+        $clase = 'App\\'.str_replace('/', '\\', Str::beforeLast($relativa, '.php'));
+
+        if (class_exists($clase) && ! (new ReflectionClass($clase))->isAbstract()) {
+            $clases[] = $clase;
+        }
+    }
+
+    sort($clases);
+
+    return $clases;
+}
+
+/**
+ * @param  class-string  $clase
+ */
+function rutaDeClase(string $clase): string
+{
+    return 'app/'.str_replace('\\', '/', Str::after($clase, 'App\\')).'.php';
+}
+
+/**
+ * Notificaciones y jobs de app/; los traits y los middleware de job no son trabajos encolables.
+ *
+ * @return list<class-string>
+ */
+function trabajosEncolables(): array
+{
+    return [
+        ...clasesDe('Notifications'),
+        ...clasesDe('Jobs', ['Jobs/Concerns', 'Jobs/Middleware']),
+    ];
+}
+
+describe('modelos con tenant', function () {
+    test('todo modelo con columna tenant_id usa BelongsToTenant y viceversa (salvo Municipalidad)', function () {
+        $infractores = collect(clasesDe('Models'))
+            ->filter(fn (string $clase): bool => is_subclass_of($clase, Model::class) && $clase !== Municipalidad::class)
+            ->map(function (string $clase): ?string {
+                $tieneColumna = Schema::hasColumn((new $clase)->getTable(), 'tenant_id');
+                $usaTrait = in_array(BelongsToTenant::class, class_uses_recursive($clase), true);
+
+                return match (true) {
+                    $tieneColumna && ! $usaTrait => rutaDeClase($clase).': tiene tenant_id y no usa BelongsToTenant',
+                    ! $tieneColumna && $usaTrait => rutaDeClase($clase).': usa BelongsToTenant y no tiene tenant_id',
+                    default => null,
+                };
+            })
+            ->filter()
+            ->values()
+            ->all();
+
+        expect($infractores)->toBe([]);
+    });
+
+    test('todo modelo con BelongsToTenant está en el dataset modelos_con_tenant', function () {
+        $enDataset = collect(DatasetsRepository::resolve(['modelos_con_tenant'], __FILE__) ?? [])
+            ->map(fn (array $valores): mixed => $valores[0])
+            ->values()
+            ->all();
+
+        $faltantes = collect(clasesDe('Models'))
+            ->filter(fn (string $clase): bool => in_array(BelongsToTenant::class, class_uses_recursive($clase), true))
+            ->reject(fn (string $clase): bool => in_array($clase, $enDataset, true))
+            ->map(fn (string $clase): string => rutaDeClase($clase).': falta en tests/Datasets/ModelosConTenant.php')
+            ->values()
+            ->all();
+
+        expect($enDataset)->not->toBe([])->and($faltantes)->toBe([]);
+    });
+})->uses(RefreshDatabase::class);
+
+describe('ContextoGlobal', function () {
+    test('su lista cerrada de rutas es exactamente el registro y el desafío de doble factor, y cada ruta existe', function () {
+        $lista = (new ReflectionClassConstant(ContextoGlobal::class, 'RUTAS'))->getValue();
+        $inexistentes = collect($lista)->reject(fn (string $nombre): bool => Route::has($nombre))->values()->all();
+
+        expect($lista)->toBe(['register.store', 'two-factor.login', 'two-factor.login.store'])
+            ->and($inexistentes)->toBe([]);
+    });
+
+    test('solo el grupo /postulante declara rol:postulante, seguido de contexto.acotado', function () {
+        $infractores = collect(Route::getRoutes()->getRoutes())
+            ->filter(fn (LaravelRoute $ruta): bool => in_array('rol:postulante', $ruta->gatherMiddleware(), true))
+            ->map(function (LaravelRoute $ruta): ?string {
+                $middleware = $ruta->gatherMiddleware();
+                $posicionDelRol = array_search('rol:postulante', $middleware, true);
+                $posicionDelContexto = array_search('contexto.acotado', $middleware, true);
+
+                return match (true) {
+                    ! Str::startsWith($ruta->uri(), 'postulante') => "{$ruta->uri()}: declara rol:postulante fuera de /postulante",
+                    $posicionDelContexto === false || $posicionDelContexto < $posicionDelRol => "{$ruta->uri()}: no declara contexto.acotado tras rol:postulante",
+                    default => null,
+                };
+            })
+            ->filter()
+            ->values()
+            ->all();
+
+        expect($infractores)->toBe([]);
+    });
+});
+
+describe('notificaciones y jobs', function () {
+    test('toda notificación y todo job implementa ShouldQueue y ShouldDispatchAfterCommit y usa ConTenant', function () {
+        $infractores = collect(trabajosEncolables())
+            ->flatMap(fn (string $clase): array => array_values(array_filter([
+                is_subclass_of($clase, ShouldQueue::class) ? null : rutaDeClase($clase).': no implementa ShouldQueue',
+                is_subclass_of($clase, ShouldDispatchAfterCommit::class) ? null : rutaDeClase($clase).': no implementa ShouldDispatchAfterCommit',
+                in_array(ConTenant::class, class_uses_recursive($clase), true) ? null : rutaDeClase($clase).': no usa ConTenant',
+            ])))
+            ->values()
+            ->all();
+
+        expect(trabajosEncolables())->not->toBe([])
+            ->and($infractores)->toBe([]);
+    });
+
+    test('la que admite un tenantId nulo declara contextoGlobal = true al construirse', function () {
+        $codigo = codigoDeApp();
+
+        $infractores = collect(trabajosEncolables())
+            ->reject(function (string $clase): bool {
+                $parametro = collect((new ReflectionClass($clase))->getConstructor()?->getParameters() ?? [])
+                    ->first(fn (ReflectionParameter $parametro): bool => $parametro->getName() === 'tenantId');
+                $tipo = $parametro?->getType();
+
+                return $tipo instanceof ReflectionNamedType && $tipo->getName() === 'int' && ! $tipo->allowsNull();
+            })
+            ->reject(fn (string $clase): bool => str_contains($codigo[rutaDeClase($clase)] ?? '', '$this->contextoGlobal = true'))
+            ->map(fn (string $clase): string => rutaDeClase($clase).': admite tenantId nulo y no declara contextoGlobal = true')
+            ->values()
+            ->all();
+
+        expect($infractores)->toBe([]);
+    });
+});

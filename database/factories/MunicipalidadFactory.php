@@ -1,0 +1,75 @@
+<?php
+
+namespace Database\Factories;
+
+use App\Enums\EstadoMunicipalidad;
+use App\Enums\TipoMunicipalidad;
+use App\Models\Municipalidad;
+use App\Models\Plan;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
+
+/**
+ * @extends Factory<Municipalidad>
+ */
+class MunicipalidadFactory extends Factory
+{
+    /**
+     * Define the model's default state.
+     *
+     * @return array<string, mixed>
+     */
+    public function definition(): array
+    {
+        $nombre = fake()->unique()->city();
+
+        return [
+            'razon_social' => 'Municipalidad '.fake()->randomElement(['Provincial', 'Distrital']).' de '.$nombre,
+            'ruc' => $this->rucValido(),
+            'ubigeo' => fake()->numerify('######'),
+            'tipo' => fake()->randomElement(TipoMunicipalidad::cases()),
+            'slug' => Str::slug($nombre).'-'.fake()->unique()->numerify('####'),
+            'logo_ruta' => null,
+            'estado' => EstadoMunicipalidad::Activa,
+            'plan_id' => Plan::factory(),
+        ];
+    }
+
+    public function suspendida(): static
+    {
+        return $this->state(fn (): array => [
+            'estado' => EstadoMunicipalidad::Suspendida,
+            'suspendida_en' => now(),
+        ]);
+    }
+
+    public function deBaja(): static
+    {
+        return $this->state(fn (): array => [
+            'estado' => EstadoMunicipalidad::DeBaja,
+            'dada_de_baja_en' => now(),
+        ]);
+    }
+
+    /**
+     * RUC de persona jurídica: empieza con 20 y su dígito verificador cumple el módulo 11.
+     */
+    private function rucValido(): string
+    {
+        $base = '20'.fake()->unique()->numerify('########');
+
+        return $base.$this->digitoVerificador($base);
+    }
+
+    private function digitoVerificador(string $base): int
+    {
+        $pesos = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+        $suma = 0;
+
+        foreach ($pesos as $posicion => $peso) {
+            $suma += (int) $base[$posicion] * $peso;
+        }
+
+        return (11 - $suma % 11) % 10;
+    }
+}

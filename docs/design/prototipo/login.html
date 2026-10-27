@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="utf-8" />
+        <title>Iniciar sesión</title>
+        <script src="./support.js"></script>
+    </head>
+    <body>
+        <x-dc>
+            <helmet>
+                <link rel="preconnect" href="https://fonts.googleapis.com" />
+                <link
+                    href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+                    rel="stylesheet"
+                />
+                <style>
+                    * {
+                        box-sizing: border-box;
+                    }
+                    body {
+                        margin: 0;
+                        font-family: 'Public Sans', system-ui, sans-serif;
+                        color: #111827;
+                        background: #f5f7fa;
+                        -webkit-font-smoothing: antialiased;
+                    }
+                    a {
+                        color: #306066;
+                    }
+                    .btn {
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        gap: 8px;
+                        height: 44px;
+                        padding: 0 18px;
+                        border-radius: 8px;
+                        border: 1px solid #306066;
+                        background: #306066;
+                        color: #fff;
+                        font:
+                            600 14px 'Public Sans',
+                            sans-serif;
+                        text-decoration: none;
+                        cursor: pointer;
+                    }
+                    .btn:hover {
+                        background: #25494e;
+                    }
+                    .input {
+                        width: 100%;
+                        height: 44px;
+                        border: 1px solid #bac3cf;
+                        border-radius: 8px;
+                        padding: 0 12px;
+                        font:
+                            400 15px 'Public Sans',
+                            sans-serif;
+                        background: #fff;
+                        color: #111827;
+                    }
+                    .input:focus,
+                    .btn:focus-visible,
+                    a:focus-visible {
+                        outline: 2px solid #306066;
+                        outline-offset: 2px;
+                    }
+                    label {
+                        display: block;
+                        font:
+                            600 13px/1.3 'Public Sans',
+                            sans-serif;
+                        margin-bottom: 6px;
+                    }
+                    .hint {
+                        font-size: 12.5px;
+                        color: #5b6574;
+                        margin-top: 6px;
+                    }
+                </style>
+            </helmet>
+            <div
+                style="
+                    min-height: 760px;
+                    display: flex;
+                    flex-wrap: wrap;
+                    background: #f5f7fa;
+                "
+            >
+                <main
+                    style="
+                        flex: 1 1 520px;
+                        min-width: 0;
+                        display: flex;
+                        flex-direction: column;
+                        justify-content: space-between;
+                        padding: 40px 64px;
+                        background: #fff;
+                    "
+                >
+                    <div style="display: flex; align-items: center; gap: 10px">
+                        <img
+                            src="/_blob/4a6da9696fe6626d9d14c1d3c15103e1"
+                            alt=""
+                            style="height: 40px; width: auto; display: block"
+                        />
+                        <span
+                            style="
+                                font:
+                                    700 19px 'Public Sans',
+                                    sans-serif;
+                                letter-spacing: -0.01em;
+                            "
+                            >MuniCAS</span
+                        >
+                    </div>
+                    <form
+                        style="
+                            width: 100%;
+                            max-width: 400px;
+                            margin: 0 auto;
+                            padding: 40px 0;
+                        "
+                    >
+                        <h1
+                            style="
+                                margin: 0 0 8px;
+                                font:
+                                    700 28px/1.2 'Public Sans',
+                                    sans-serif;
+                                letter-spacing: -0.015em;
+                            "
+                        >
+                            Iniciar sesión
+                        </h1>
+                        <p
+                            style="
+                                margin: 0 0 28px;
+                                font-size: 15px;
+                                line-height: 1.5;
+                                color: #4a5565;
+                            "
+                        >
+                            Ingresa con tu correo para continuar.
+                        </p>
+                        <div style="margin-bottom: 18px">
+                            <label for="correo">Correo electrónico</label>
+                            <input
+                                class="input"
+                                id="correo"
+                                type="email"
+                                value="maria.quispe@correo.pe"
+                                autocomplete="username"
+                            />
+                        </div>
+                        <div style="margin-bottom: 10px">
+                            <label for="clave">Contraseña</label>
+                            <input
+                                class="input"
+                                id="clave"
+                                type="password"
+                                value="contraseña-demo"
+                                autocomplete="current-password"
+                            />
+                        </div>
+                        <div
+                            style="
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: center;
+                                margin-bottom: 24px;
+                                font-size: 13.5px;
+                            "
+                        >
+                            <label
+                                style="
+                                    display: flex;
+                                    align-items: center;
+                                    gap: 8px;
+                                    margin: 0;
+                                    font-weight: 500;
+                                "
+                                ><input
+                                    type="checkbox"
+                                    style="
+                                        width: 16px;
+                                        height: 16px;
+                                        accent-color: #306066;
+                                    "
+                                />
+                                Mantener la sesión iniciada</label
+                            >
+                            <a
+                                href="#"
+                                style="font-weight: 600; text-decoration: none"
+                                >Olvidé mi contraseña</a
+                            >
+                        </div>
+                        <a
+                            class="btn"
+                            href="Municipalidades.dc.html"
+                            style="width: 100%"
+                            >Ingresar</a
+                        >
+                        <p
+                            style="
+                                margin: 24px 0 0;
+                                font-size: 14px;
+                                color: #4a5565;
+                                text-align: center;
+                            "
+                        >
+                            ¿Vas a postular a una convocatoria?
+                            <a
+                                href="Registro.dc.html"
+                                style="font-weight: 600; text-decoration: none"
+                                >Crea tu cuenta</a
+                            >
+                        </p>
+                    </form>
+                    <p style="margin: 0; font-size: 12.5px; color: #5b6574">
+                        Datos tratados conforme a la Ley N.° 29733.
+                        <a href="#" style="color: #3b4656"
+                            >Política de privacidad</a
+                        >
+                    </p>
+                </main>
+                <aside
+                    style="
+                        flex: 1 1 380px;
+                        min-width: 0;
+                        display: flex;
+                        flex-direction: column;
+                        justify-content: center;
+                        padding: 64px;
+                        background: #eaf2f2;
+                        border-left: 1px solid #e2e6ec;
+                    "
+                >
+                    <div style="max-width: 420px">
+                        <p
+                            style="
+                                margin: 0 0 16px;
+                                font:
+                                    600 13px 'Public Sans',
+                                    sans-serif;
+                                color: #306066;
+                            "
+                        >
+                            Contratación CAS · D. Leg. 1057
+                        </p>
+                        <h2
+                            style="
+                                margin: 0 0 28px;
+                                font:
+                                    700 26px/1.3 'Public Sans',
+                                    sans-serif;
+                                letter-spacing: -0.01em;
+                            "
+                        >
+                            Cada municipalidad gestiona sus convocatorias en su
+                            propio espacio.
+                        </h2>
+                        <ul
+                            style="
+                                list-style: none;
+                                margin: 0;
+                                padding: 0;
+                                display: flex;
+                                flex-direction: column;
+                                gap: 20px;
+                            "
+                        >
+                            <li style="display: flex; gap: 14px">
+                                <span
+                                    style="
+                                        flex: none;
+                                        width: 28px;
+                                        height: 28px;
+                                        border-radius: 50%;
+                                        background: #fff;
+                                        border: 1px solid #c5d9d9;
+                                        display: flex;
+                                        align-items: center;
+                                        justify-content: center;
+                                        font:
+                                            600 13px 'Public Sans',
+                                            sans-serif;
+                                        color: #306066;
+                                    "
+                                    >1</span
+                                ><span
+                                    style="
+                                        font-size: 15px;
+                                        line-height: 1.5;
+                                        color: #2b3544;
+                                    "
+                                    ><strong style="font-weight: 600"
+                                        >Personal municipal.</strong
+                                    >
+                                    Recibe una invitación de tu municipalidad y
+                                    accede con verificación en dos pasos.</span
+                                >
+                            </li>
+                            <li style="display: flex; gap: 14px">
+                                <span
+                                    style="
+                                        flex: none;
+                                        width: 28px;
+                                        height: 28px;
+                                        border-radius: 50%;
+                                        background: #fff;
+                                        border: 1px solid #c5d9d9;
+                                        display: flex;
+                                        align-items: center;
+                                        justify-content: center;
+                                        font:
+                                            600 13px 'Public Sans',
+                                            sans-serif;
+                                        color: #306066;
+                                    "
+                                    >2</span
+                                ><span
+                                    style="
+                                        font-size: 15px;
+                                        line-height: 1.5;
+                                        color: #2b3544;
+                                    "
+                                    ><strong style="font-weight: 600"
+                                        >Postulantes.</strong
+                                    >
+                                    Una sola cuenta para postular en cualquier
+                                    municipalidad.</span
+                                >
+                            </li>
+                        </ul>
+                    </div>
+                </aside>
+            </div>
+        </x-dc>
+        <script
+            type="text/x-dc"
+            data-dc-script
+            data-props='{"$preview":{"width":1360,"height":760}}'
+        >
+            class Component extends DCLogic {
+              renderVals() { return {}; }
+            }
+        </script>
+    </body>
+</html>

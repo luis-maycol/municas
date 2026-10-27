@@ -11,6 +11,8 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
+            municipalidadSlug: string | null;
+            municipalidadEstado: 'activa' | 'suspendida' | 'de_baja' | null;
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

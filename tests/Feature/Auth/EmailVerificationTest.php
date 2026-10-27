@@ -11,7 +11,7 @@ beforeEach(function () {
 });
 
 test('email verification screen can be rendered', function () {
-    $user = User::factory()->unverified()->create();
+    $user = crearUsuarioGlobal(User::factory()->unverified());
 
     $response = $this->actingAs($user)->get(route('verification.notice'));
 
@@ -19,15 +19,15 @@ test('email verification screen can be rendered', function () {
 });
 
 test('unverified users are redirected to the email verification prompt', function () {
-    $user = User::factory()->unverified()->create();
+    $user = crearUsuarioGlobal(User::factory()->superAdmin()->conDobleFactor()->unverified());
 
-    $response = $this->actingAs($user)->get(route('appearance.edit'));
+    $response = $this->actingAs($user)->get(route('dashboard'));
 
     $response->assertRedirect(route('verification.notice'));
 });
 
 test('email can be verified', function () {
-    $user = User::factory()->unverified()->create();
+    $user = crearUsuarioGlobal(User::factory()->superAdmin()->conDobleFactor()->unverified());
 
     Event::fake();
 
@@ -46,7 +46,7 @@ test('email can be verified', function () {
 });
 
 test('email is not verified with invalid hash', function () {
-    $user = User::factory()->unverified()->create();
+    $user = crearUsuarioGlobal(User::factory()->unverified());
 
     Event::fake();
 
@@ -63,7 +63,7 @@ test('email is not verified with invalid hash', function () {
 });
 
 test('email is not verified with invalid user id', function () {
-    $user = User::factory()->unverified()->create();
+    $user = crearUsuarioGlobal(User::factory()->unverified());
 
     Event::fake();
 
@@ -80,7 +80,7 @@ test('email is not verified with invalid user id', function () {
 });
 
 test('verified user is redirected to dashboard from verification prompt', function () {
-    $user = User::factory()->create();
+    $user = crearUsuarioGlobal();
 
     Event::fake();
 
@@ -91,7 +91,7 @@ test('verified user is redirected to dashboard from verification prompt', functi
 });
 
 test('already verified user visiting verification link is redirected without firing event again', function () {
-    $user = User::factory()->create();
+    $user = superAdminConDobleFactor();
 
     Event::fake();
 

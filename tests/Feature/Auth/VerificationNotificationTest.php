@@ -12,7 +12,7 @@ beforeEach(function () {
 test('sends verification notification', function () {
     Notification::fake();
 
-    $user = User::factory()->unverified()->create();
+    $user = crearUsuarioGlobal(User::factory()->unverified());
 
     $this->actingAs($user)
         ->post(route('verification.send'))
@@ -24,7 +24,7 @@ test('sends verification notification', function () {
 test('does not send verification notification if email is verified', function () {
     Notification::fake();
 
-    $user = User::factory()->create();
+    $user = crearUsuarioGlobal();
 
     $this->actingAs($user)
         ->post(route('verification.send'))

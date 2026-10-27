@@ -115,9 +115,13 @@ return [
     */
 
     'limiters' => [
+        // 5 por minuto con `correo|IP` (login) o `login.id|IP` (desafío de 2FA) y bloqueo de
+        // 15 minutos tras 10 fallos seguidos; definidos en FortifyServiceProvider (FR-014c, R-15).
         'login' => 'login',
         'two-factor' => 'two-factor',
         'passkeys' => 'passkeys',
+        // 6 reenvíos del enlace de verificación por hora (FR-012a, R-19).
+        'verification' => 'verificacion',
     ],
 
     /*

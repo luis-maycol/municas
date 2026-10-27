@@ -13,13 +13,10 @@ test('registration screen can be rendered', function () {
 });
 
 test('new users can register', function () {
-    $response = $this->post(route('register.store'), [
-        'name' => 'Test User',
-        'email' => 'test@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
-    ]);
+    $response = $this->post(route('register.store'), datosDeRegistro());
 
+    $response->assertSessionHasNoErrors();
     $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    // El registro público solo crea postulantes: su inicio es su perfil.
+    $response->assertRedirect(route('postulante.perfil.show'));
 });

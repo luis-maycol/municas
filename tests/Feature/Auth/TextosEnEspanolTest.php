@@ -3,6 +3,8 @@
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Route;
 
 test('los mensajes de validación y autenticación están en español', function () {
     $errores = validator(['email' => 'x'], ['email' => 'email', 'password' => 'required'])->errors();
@@ -14,13 +16,244 @@ test('los mensajes de validación y autenticación están en español', function
 });
 
 test('los correos de verificación y restablecimiento están en español', function () {
-    $usuario = User::factory()->unverified()->create();
+    $usuario = crearUsuarioGlobal(User::factory()->unverified());
 
     $verificacion = (new VerifyEmail)->toMail($usuario);
     $restablecimiento = (new ResetPassword('token'))->toMail($usuario);
 
-    expect($verificacion->subject)->toBe('Verifica tu correo electrónico')
+    expect($verificacion->subject)->toBe('Verificación del correo electrónico')
         ->and($verificacion->actionText)->toBe('Verificar correo electrónico')
-        ->and($restablecimiento->subject)->toBe('Restablece tu contraseña')
+        ->and($restablecimiento->subject)->toBe('Restablecimiento de contraseña')
         ->and($restablecimiento->actionText)->toBe('Restablecer contraseña');
+});
+
+test('el marco del starter ya no ofrece la apariencia ni el tema oscuro', function () {
+    $html = $this->withUnencryptedCookie('appearance', 'dark')->get(route('login'))->getContent();
+
+    $this->actingAs(crearUsuarioGlobal(User::factory()))->get('/settings/appearance')->assertNotFound();
+
+    expect(Route::has('appearance.edit'))->toBeFalse()
+        ->and($html)->not->toContain('class="dark"')
+        ->and($html)->toContain('<meta name="color-scheme" content="light">')
+        ->and(File::get(resource_path('css/app.css')))->toContain('color-scheme: light');
+});
+
+test('la interfaz del starter no conserva textos en inglés ni los enlaces a Laravel', function () {
+    $frases = [
+        'Log in', 'Log out', 'Sign up', 'Settings', 'Profile settings', 'Dashboard', 'Email address',
+        'Forgot your password', 'Remember me', 'Confirm password', 'Delete account', 'Repository',
+        'Documentation', 'Two-factor authentication', 'Recovery code', 'Passkey', 'Toggle sidebar',
+        'laravel.com', 'github.com/laravel', 'Something went wrong.', 'Failed to fetch QR code',
+        'Failed to fetch a setup key', 'Failed to fetch recovery codes', 'Laravel',
+    ];
+
+    $archivos = collect(File::allFiles(resource_path('js')))
+        ->filter(fn ($archivo) => in_array($archivo->getExtension(), ['ts', 'tsx'], true))
+        ->reject(fn ($archivo) => str_contains($archivo->getPathname(), 'wayfinder')
+            || preg_match('#[\\/]js[\\/](actions|routes)[\\/]#', $archivo->getPathname()));
+
+    $encontradas = [];
+
+    foreach ($archivos as $archivo) {
+        $contenido = File::get($archivo->getPathname());
+
+        foreach ($frases as $frase) {
+            // Solo texto visible: entre comillas o dentro de JSX, sin identificadores de código.
+            if (preg_match('/(["\'>]\s*)'.preg_quote($frase, '/').'(\s*["\'<])/', $contenido)) {
+                $encontradas[] = $archivo->getFilename().': '.$frase;
+            }
+        }
+    }
+
+    expect($encontradas)->toBe([]);
+});
+
+test('los toasts de la configuración de la cuenta están en español', function () {
+    $usuario = superAdminConDobleFactor();
+
+    $this->actingAs($usuario)
+        ->patch(route('profile.update'), ['name' => 'Ana Quispe', 'email' => $usuario->email])
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Perfil actualizado.']);
+
+    $this->actingAs($usuario)
+        ->from(route('security.edit'))
+        ->put(route('user-password.update'), [
+            'current_password' => 'password',
+            'password' => 'clave-nueva-segura-2026',
+            'password_confirmation' => 'clave-nueva-segura-2026',
+        ])
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Contraseña actualizada.']);
+});
+
+test('ningún texto traducible del backend queda sin traducción al español', function () {
+    $sinTraducir = [];
+
+    foreach (File::allFiles(app_path()) as $archivo) {
+        preg_match_all("/__\('([^']+)'\)/", File::get($archivo->getPathname()), $coincidencias);
+
+        foreach ($coincidencias[1] as $clave) {
+            if (__($clave) === $clave) {
+                $sinTraducir[] = $archivo->getFilename().': '.$clave;
+            }
+        }
+    }
+
+    expect($sinTraducir)->toBe([]);
+});
+
+test('los textos de los paquetes que llegan al usuario tienen traducción al español', function () {
+    $carpetas = [
+        'laravel/framework/src/Illuminate/Foundation/Exceptions/views',
+        'laravel/framework/src/Illuminate/Notifications/resources/views',
+        'laravel/framework/src/Illuminate/Mail/resources/views/html',
+        'laravel/fortify/src/Actions',
+        'laravel/fortify/src/Http',
+        'laravel/passkeys/src',
+    ];
+
+    $sinTraducir = [];
+
+    foreach ($carpetas as $carpeta) {
+        foreach (File::allFiles(base_path('vendor/'.$carpeta)) as $archivo) {
+            // `__('…')` y `@lang('…')`, y los mensajes de InvalidPasskeyException::make('…').
+            preg_match_all("/(?:__|@lang|::make)\(\s*'([^']+)'/", File::get($archivo->getPathname()), $coincidencias);
+
+            foreach (array_unique($coincidencias[1]) as $clave) {
+                if (__($clave) === $clave) {
+                    $sinTraducir[] = $archivo->getFilename().': '.$clave;
+                }
+            }
+        }
+    }
+
+    expect($sinTraducir)->toBe([]);
+});
+
+test('las páginas de error del framework se muestran en español', function () {
+    $html = $this->actingAs(crearUsuarioGlobal(User::factory()))
+        ->get(route('admin.municipalidades.index'))
+        ->assertForbidden()
+        ->getContent();
+
+    expect($html)->toContain('<html lang="es">')
+        ->and($html)->toContain('<title>Acceso denegado</title>')
+        ->and($html)->toContain('Esta sección no está disponible para la cuenta actual.')
+        ->and($html)->not->toContain('Forbidden');
+});
+
+test('el nombre por defecto de la aplicación es MuniCAS y no Laravel', function () {
+    expect(File::get(config_path('app.php')))->toContain("env('APP_NAME', 'MuniCAS')")
+        ->and(File::get(resource_path('views/app.blade.php')))->not->toContain('Laravel');
+});
+
+/**
+ * Textos de un archivo sin comentarios: en PHP, solo las cadenas; en TS/TSX, el código sin
+ * comentarios (incluye el texto de JSX); en JSON, los valores.
+ */
+function textosDe(string $ruta): string
+{
+    $contenido = File::get($ruta);
+
+    return match (pathinfo($ruta, PATHINFO_EXTENSION)) {
+        'php' => collect(token_get_all($contenido))
+            ->filter(fn ($token) => is_array($token)
+                && in_array($token[0], [T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE, T_INLINE_HTML], true))
+            ->map(fn (array $token) => $token[1])
+            ->implode("\n"),
+        'json' => implode("\n", (array) json_decode($contenido, true)),
+        default => (string) preg_replace(['#/\*.*?\*/#s', '#^\s*//.*$#m'], '', $contenido),
+    };
+}
+
+/**
+ * Archivos del panel (RRHH, evaluador, Súper Admin) y de las páginas compartidas (acceso,
+ * errores, configuración de la cuenta, invitaciones), que usan trato neutro (docs/design.md).
+ *
+ * @return list<string>
+ */
+function archivosDeTratoNeutro(): array
+{
+    $delPostulante = [
+        'pages/postulante/', 'pages/auth/register.tsx', 'pages/legal/', 'layouts/postulante-layout.tsx',
+        // Cabecera pública del registro y la política: es del área del postulante.
+        'layouts/publico-layout.tsx',
+        'components/aviso-cambio-correo.tsx', 'components/contador-del-tope.tsx',
+        'components/experiencia-formulario.tsx', 'components/formacion-formulario.tsx',
+        'Postulante/', 'Postulantes/', 'CreateNewUser.php', 'PostulantePolicy.php', 'PostulanteAlPerfil.php',
+        'CorreccionIdentidadResuelta.php', 'CorreoAnteriorCambiado.php', 'EliminacionCuentaResuelta.php',
+        'ValidacionCorreccionIdentidad.php', 'VerificarCorreoNuevo.php',
+        // Solo hablan al postulante: el aviso de Mi perfil, y el registro y la verificación del correo.
+        'Settings/ProfileController.php', 'FortifyServiceProvider.php',
+    ];
+
+    return collect([
+        ...File::allFiles(resource_path('js/pages')),
+        ...File::allFiles(resource_path('js/layouts')),
+        ...File::allFiles(resource_path('js/components')),
+        ...File::allFiles(app_path()),
+        ...File::allFiles(lang_path()),
+    ])
+        ->map(fn ($archivo) => str_replace('\\', '/', $archivo->getPathname()))
+        ->reject(fn (string $ruta) => str_contains($ruta, 'components/ui/') || str_contains($ruta, '.test.'))
+        ->reject(fn (string $ruta) => collect($delPostulante)->contains(fn (string $parte) => str_contains($ruta, $parte)))
+        ->values()
+        ->all();
+}
+
+/**
+ * @param  list<string>  $archivos
+ * @param  list<string>  $formas
+ * @return list<string>
+ */
+function formasEncontradas(array $archivos, array $formas): array
+{
+    $encontradas = [];
+
+    foreach ($archivos as $ruta) {
+        $textos = textosDe($ruta);
+
+        foreach ($formas as $forma) {
+            if (preg_match('/(?<![\p{L}])'.$forma.'(?![\p{L}])/iu', $textos)) {
+                $encontradas[] = basename($ruta).': '.$forma;
+            }
+        }
+    }
+
+    return $encontradas;
+}
+
+test('ningún texto de MuniCAS usa formas de usted', function () {
+    $formas = [
+        'usted', 'comun[ií]quese', 'int[eé]ntelo', 'ingrese', 'desactive', 'solicite', 'vuelva a',
+        'revise', 'elija', 'escriba', 'abra', 'defina', 'ignore', 'pida', 'seleccione', 'introduzca',
+        'verifique', 'aseg[uú]rese', 'espere', 'olvid[oó] su', 'le invita',
+    ];
+
+    $archivos = collect([
+        ...File::allFiles(resource_path('js')),
+        ...File::allFiles(app_path()),
+        ...File::allFiles(lang_path()),
+    ])
+        ->map(fn ($archivo) => str_replace('\\', '/', $archivo->getPathname()))
+        ->filter(fn (string $ruta) => in_array(pathinfo($ruta, PATHINFO_EXTENSION), ['php', 'ts', 'tsx', 'json'], true))
+        ->reject(fn (string $ruta) => preg_match('#/js/(actions|routes|wayfinder|components/ui)/#', $ruta) === 1
+            // Contenido legal provisional: lo define el área legal (T128).
+            || str_contains($ruta, 'pages/legal/'))
+        ->values()
+        ->all();
+
+    expect(formasEncontradas($archivos, $formas))->toBe([]);
+});
+
+test('el panel y las páginas compartidas no tutean', function () {
+    $formas = [
+        'tu', 'tus', 'te', 'ti', 'puedes', 'podrás', 'quieres', 'tienes', 'debes', 'necesitas',
+        'ingresa', 'elige', 'escribe', 'inténtalo', 'vuelve', 'olvidaste', 'regístrate', 'haz', 'revisa',
+    ];
+
+    expect(formasEncontradas(archivosDeTratoNeutro(), $formas))->toBe([]);
+});
+
+test('el logo de MuniCAS está disponible para la interfaz', function () {
+    expect(resource_path('images/logo-municas.png'))->toBeFile();
 });

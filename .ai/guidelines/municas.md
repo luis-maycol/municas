@@ -12,7 +12,7 @@ MuniCAS es un SaaS multitenant para que las municipalidades del Perú gestionen 
 - Código, comentarios y mensajes al usuario en español claro; nombres técnicos de Laravel en inglés (Controller, Policy, Request).
 
 ## Reglas no negociables
-1. **Multitenant:** todo modelo de negocio (salvo `Postulante`) usa el trait `BelongsToTenant` (Global Scope + `tenant_id` automático). Las Policies vuelven a comparar `tenant_id`. Un acceso cruzado responde 404. Prohibido `DB::table()` o SQL crudo en el dominio, excepto la acción `ConfirmarPostulacion` / `RegistrarReclamo`, que filtran `tenant_id` explícitamente.
+1. **Multitenant:** todo modelo de negocio (salvo `Postulante`) usa el trait `BelongsToTenant` (Global Scope + `tenant_id` automático). Las Policies vuelven a comparar `tenant_id`. Un acceso cruzado responde 404. Prohibido `DB::table()` o SQL crudo en el dominio, excepto la acción `ConfirmarPostulacion` / `RegistrarReclamo`, que filtran `tenant_id` explícitamente, y las dos excepciones de la feature 001 justificadas en su `plan.md` (Complexity Tracking): `App\Services\RelojDeBaseDeDatos` (único lugar con SQL de hora, `CURRENT_TIMESTAMP(6)` del Primary) y `App\Actions\Invitaciones\AceptarInvitacion` (consumo atómico de la invitación con `tenant_id` explícito). Una prueba de arquitectura vigila esta lista.
 2. **Hora de cierre:** la decisión de "en plazo" usa SOLO `CURRENT_TIMESTAMP(6)` del Primary dentro de la sentencia `INSERT ... SELECT ... WHERE` (intervalo semiabierto [inicio, cierre)). Nunca `now()` de PHP ni la hora del navegador. Nunca `lockForUpdate()` sobre la convocatoria.
 3. **Unicidad:** índice `UNIQUE (convocatoria_id, postulante_id)`: un solo puesto por convocatoria. Duplicado ⇒ devolver el ticket existente (idempotencia).
 4. **Archivos:** los PDF NUNCA pasan por PHP ni se guardan en MySQL o disco local. Flujo: URL prefirmada (`Storage::temporaryUploadUrl`) → PUT directo a S3 → job de verificación. MySQL guarda solo clave, tamaño, páginas y SHA-256. Ruta: `tenants/{tenant_id}/convocatorias/{convocatoria_id}/{uuid}.pdf`.
@@ -42,3 +42,4 @@ Patrón de siete piezas de la Guía Base del Stack: Migration → Model (`#[Fill
 - Postulación como asistente de pasos: Puesto → Datos → Declaraciones → Expediente → Revisión → Confirmación.
 - La cuenta regresiva usa la hora del servidor (desfase calculado), nunca el reloj del dispositivo.
 - Identidad visual propia de MuniCAS + logo de cada municipalidad. No usar el escudo nacional ni la marca gob.pe.
+- Sistema de diseño: `docs/design.md` es la fuente de verdad (colores, Public Sans, componentes shadcn/ui). Los tokens viven como variables CSS en `resources/css/app.css`; no escribir colores literales en componentes.

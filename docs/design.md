@@ -1,0 +1,146 @@
+---
+version: '1.0.0'
+name: 'MuniCAS'
+description: 'Sistema de diseño de MuniCAS: interfaz institucional, sobria y accesible para la contratación CAS municipal.'
+colors:
+    primary: '#306066'
+    primary-hover: '#25494E'
+    primary-soft: '#E7F1F1'
+    ink: '#111827'
+    ink-soft: '#3B4656'
+    muted: '#5B6574'
+    line: '#E2E6EC'
+    line-strong: '#BAC3CF'
+    canvas: '#F5F7FA'
+    surface: '#FFFFFF'
+    brand-teal: '#66CCC6'
+    brand-slate: '#66848A'
+    brand-pink: '#F04E84'
+    brand-amber: '#FCAE54'
+    success: '#17714A'
+    success-soft: '#E6F4EC'
+    warning: '#7A5200'
+    warning-soft: '#FFF3D6'
+    danger: '#B42318'
+    danger-soft: '#FDECEA'
+typography:
+    display:
+        fontFamily: 'Public Sans'
+        fontSize: 1.75rem
+        fontWeight: 700
+    body:
+        fontFamily: 'Public Sans'
+        fontSize: 0.9375rem
+        fontWeight: 400
+    mono:
+        fontFamily: 'JetBrains Mono'
+        fontSize: 0.8125rem
+        fontWeight: 400
+rounded:
+    sm: 8px
+    md: 12px
+    full: 999px
+spacing:
+    base: 8px
+components:
+    button-primary:
+        backgroundColor: '{colors.primary}'
+        textColor: '{colors.surface}'
+        rounded: '{rounded.sm}'
+        height: 44px
+---
+
+## Resumen
+
+MuniCAS lo usan dos públicos: personal municipal que trabaja con listas y formularios todos los días, y postulantes de distintos niveles de familiaridad digital. La interfaz debe transmitir **confianza institucional y claridad**, no novedad. El prototipo de referencia está en el artefacto «MuniCAS — Prototipo de interfaz» (6 pantallas de la especificación 001).
+
+- Densidad: media. Tablas legibles, sin amontonar.
+- Variación: baja. Una sola jerarquía visual, un solo acento.
+- Movimiento: mínimo. Solo transiciones de 150 ms en estados de foco y hover.
+- Tema: claro. El tema oscuro queda fuera del alcance hasta nueva decisión.
+
+## Principios
+
+1. **Claridad antes que decoración.** Cada pantalla responde: dónde estoy, qué puedo hacer, qué pasó.
+2. **Un solo acento.** El azul institucional marca la acción principal y el foco. El resto es neutro.
+3. **El color nunca es el único portador de significado.** Todo estado lleva texto («Activa», «Suspendida»).
+4. **El texto es de gobierno, no de marketing.** Directo, en español de Perú, sin tecnicismos para el postulante.
+5. **Accesibilidad AA es requisito** (Principio VIII de la constitución), no mejora.
+
+## Colores
+
+- **Primario `#306066`:** acción principal, enlaces, foco, elemento activo del menú. Contraste con blanco ≈ 7,0:1.
+- **Colores de marca (solo en el logo):** el logo de MuniCAS usa verde azulado claro `#66CCC6`, pizarra `#66848A`, rosa `#F04E84` y ámbar `#FCAE54`. No se usan como colores de interfaz: no cumplen contraste como texto y recargarían la pantalla. El primario `#306066` es el verde azulado oscuro del propio logo.
+- **Tinta `#111827`:** texto principal. Nunca negro puro. **Tinta suave `#3B4656`** para texto secundario y **apagado `#5B6574`** para ayudas y metadatos (≥ 4,5:1 sobre blanco).
+- **Lienzo `#F5F7FA`** como fondo de página; **superficie `#FFFFFF`** para tarjetas, tablas y formularios.
+- **Línea `#E2E6EC`** para bordes de tarjeta y divisores; **línea fuerte `#BAC3CF`** para bordes de campos.
+- **Semánticos:** éxito `#17714A`, advertencia `#7A5200`, peligro `#B42318`, cada uno con su fondo suave. Se usan solo para estado, nunca para decorar.
+- Prohibido: degradados, sombras de color, más de un acento por pantalla.
+
+## Tipografía
+
+- **Public Sans** (Google Fonts; pesos 400, 500, 600, 700) para toda la interfaz. Es la familia usada en sistemas de diseño de gobierno y tiene buena lectura en español.
+- **JetBrains Mono** solo para valores técnicos: DNI, RUC, identificador (`slug`), códigos.
+- Escala: título de página 26–28 px / 700; sección 16–17 px / 600; cuerpo 15 px / 400, interlineado 1,5; ayudas 12,5–13,5 px; etiquetas de campo 13 px / 600.
+- Máximo 72 caracteres por línea en texto corrido.
+
+## Espaciado y diseño
+
+- Unidad base de 8 px. Padding de tarjeta 28–32 px; separación entre tarjetas 20–24 px.
+- Panel de administración: barra lateral fija de 248 px + contenido fluido con relleno de 32 × 40 px.
+- Área del postulante: barra superior y columna centrada de hasta 820 px.
+- Formularios: una columna; dos columnas solo para pares cortos (DNI y fecha, celular y correo).
+- Sin rejillas de tres tarjetas idénticas como recurso decorativo. Las tarjetas de cifras se usan solo con datos reales.
+- Debe funcionar a 390 px de ancho: el menú lateral se apila, las tablas se desplazan dentro de su contenedor.
+
+## Componentes
+
+- **Botón primario:** alto 44 px (40 px en paneles densos), radio 8 px, fondo primario, texto blanco 600. Hover: `primary-hover`. Sin sombras.
+- **Botón secundario:** fondo blanco, borde `line-strong`, texto `ink`. **Peligro:** fondo blanco, borde y texto `danger`; solo para acciones destructivas.
+- **Campos:** etiqueta siempre visible encima, nunca etiqueta flotante. Alto 44 px, borde `line-strong`, radio 8 px. Los campos de solo lectura usan fondo `#F1F4F8` y se explica por qué (por ejemplo, DNI inmutable).
+- **Foco:** anillo de 2 px `primary` con desplazamiento de 2 px, visible siempre con teclado.
+- **Error:** texto en `danger` bajo el campo, con mensaje que dice qué hacer. Nunca solo borde rojo.
+- **Insignias de estado:** píldora de 24 px con texto: Activa / Suspendida / Pendiente / Vencida / Desactivado.
+- **Tablas:** encabezado en `#FAFBFC`, filas de 14 px de relleno, divisores `#EEF1F5`, contenedor con borde y radio 12 px, desplazamiento horizontal propio.
+- **Tarjetas:** fondo blanco, borde 1 px `line`, radio 12 px, sin sombra.
+- **Menú lateral:** elemento activo con fondo `primary-soft`, texto `primary`, `aria-current="page"`.
+- **Estados vacíos:** una frase que explica qué falta y un botón con la acción. Sin ilustraciones decorativas.
+- **Carga:** esqueleto con la forma del contenido, no ruedas giratorias.
+
+## Contenido y tono
+
+- Español de Perú, tuteo cordial en el área del postulante y trato neutro en el panel.
+- Botones con verbo: «Crear cuenta», «Invitar usuario», «Solicitar eliminación».
+- Mensajes de seguridad neutros: no revelar si un correo existe ni por qué falló una invitación.
+- Prohibido: emojis, frases de marketing («potencia», «sin fricciones», «de última generación»), texto de relleno, datos reales en demostraciones.
+- Las fechas se muestran en hora de Perú (UTC−5), formato «25 de octubre de 2026, 14:30».
+
+## Accesibilidad (WCAG 2.1 AA)
+
+- Contraste de texto ≥ 4,5:1 y de componentes ≥ 3:1.
+- Todo control es un elemento nativo (`button`, `a`, `input` con `label`). Sin `div` clicables.
+- Botones de solo icono con `aria-label`. Íconos decorativos con `aria-hidden`.
+- Objetivos táctiles ≥ 44 px en el área del postulante.
+- Orden de tabulación igual al orden visual. Un solo `h1` por pantalla.
+- Se verifica con la revisión manual T123/T126 de la especificación 001.
+
+## Implementación (shadcn/ui + Tailwind v4)
+
+- Los tokens de color y radio se definen una sola vez como variables CSS en `resources/css/app.css` (`--primary`, `--background`, `--foreground`, `--muted-foreground`, `--border`, `--input`, `--ring`, `--destructive`, `--radius: 0.5rem`) y los componentes de shadcn/ui los consumen. No se escriben colores literales en los componentes.
+- Fuentes: Public Sans y JetBrains Mono autoalojadas con Vite para no depender de CDN en producción.
+- Cualquier componente nuevo se crea con shadcn/ui y se ajusta a estos tokens. No se añaden librerías de interfaz.
+- Antes de dar por terminada una pantalla: comparar con el prototipo, correr `vp check` y revisar con el teclado.
+
+## Lo que NO se hace
+
+- No usar los valores por defecto de shadcn sin ajustar (el gris azulado y el negro puro).
+- No degradados, no glassmorfismo, no tarjetas con borde de color a la izquierda.
+- No más de un color de acento por pantalla.
+- No ilustraciones genéricas de IA ni imágenes de stock.
+- No textos «Lorem ipsum» ni cifras inventadas fuera de las demostraciones marcadas.
+
+## Pendiente
+
+- Logo definitivo: el archivo actual (`docs/design/logo-provisional.png`) es una vista previa con marca de agua de Design.com. Para producción hay que descargar la versión sin marca de agua (PNG transparente y SVG) y reemplazarla.
+- Versión del logo solo con el símbolo (para barra lateral y favicon), sin el texto «Since 2026».
+- Confirmar con la municipalidad aliada si tiene lineamientos de imagen institucional que prevalezcan.

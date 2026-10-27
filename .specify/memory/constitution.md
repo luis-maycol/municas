@@ -1,5 +1,10 @@
 <!--
 Sync Impact Report
+- Version change: 1.0.0 → 1.1.0 (2026-10-19)
+- Principios modificados: VIII (se añade el deber de seguir `docs/design.md`)
+- Motivo: evitar una interfaz genérica; el diseño queda como requisito verificable
+- Impacto: las tareas de interfaz deben usar los tokens de `docs/design.md`; revisar con /speckit-analyze
+--- Historial anterior ---
 - Version change: (plantilla sin ratificar) → 1.0.0
 - Principios modificados: ninguno renombrado; se definen I–IX por primera vez
 - Secciones añadidas: Principios Fundamentales (I–IX), Stack y Restricciones Técnicas,
@@ -54,6 +59,8 @@ puntajes.
 ### VIII. Accesibilidad y uso real
 La interfaz MUST ser mobile-first, cumplir WCAG 2.1 AA, usar español claro y sin jerga, y estar
 pensada para conexiones lentas. La hora mostrada al ciudadano MUST provenir del servidor.
+La interfaz MUST seguir el sistema de diseño de `docs/design.md` (tokens, tipografía y
+componentes); no se admiten colores ni estilos propios fuera de esos tokens.
 
 ### IX. Trazabilidad SDD
 Ningún código sin tarea en `tasks.md`. Cada tarea MUST referenciar su requisito (RF/RNF) y
@@ -81,4 +88,4 @@ principio de forma incompatible, MINOR por añadir o ampliar un principio o secc
 aclaraciones. Toda revisión de código y de plan MUST verificar el cumplimiento de estos
 principios; las desviaciones se justifican por escrito en `plan.md`.
 
-**Version**: 1.0.0 | **Ratified**: 2026-10-18 | **Last Amended**: 2026-10-18
+**Version**: 1.1.0 | **Ratified**: 2026-10-18 | **Last Amended**: 2026-10-19
