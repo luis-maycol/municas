@@ -66,7 +66,7 @@ class ProfileController extends Controller implements HasMiddleware
 
         $request->user()->save();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Perfil actualizado.']);
 
         return to_route('profile.edit');
     }

@@ -43,7 +43,8 @@ test('la interfaz del starter no conserva textos en inglés ni los enlaces a Lar
         'Log in', 'Log out', 'Sign up', 'Settings', 'Profile settings', 'Dashboard', 'Email address',
         'Forgot your password', 'Remember me', 'Confirm password', 'Delete account', 'Repository',
         'Documentation', 'Two-factor authentication', 'Recovery code', 'Passkey', 'Toggle sidebar',
-        'laravel.com', 'github.com/laravel',
+        'laravel.com', 'github.com/laravel', 'Something went wrong.', 'Failed to fetch QR code',
+        'Failed to fetch a setup key', 'Failed to fetch recovery codes',
     ];
 
     $archivos = collect(File::allFiles(resource_path('js')))
@@ -65,6 +66,39 @@ test('la interfaz del starter no conserva textos en inglés ni los enlaces a Lar
     }
 
     expect($encontradas)->toBe([]);
+});
+
+test('los toasts de la configuración de la cuenta están en español', function () {
+    $usuario = superAdminConDobleFactor();
+
+    $this->actingAs($usuario)
+        ->patch(route('profile.update'), ['name' => 'Ana Quispe', 'email' => $usuario->email])
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Perfil actualizado.']);
+
+    $this->actingAs($usuario)
+        ->from(route('security.edit'))
+        ->put(route('user-password.update'), [
+            'current_password' => 'password',
+            'password' => 'clave-nueva-segura-2026',
+            'password_confirmation' => 'clave-nueva-segura-2026',
+        ])
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Contraseña actualizada.']);
+});
+
+test('ningún texto traducible del backend queda sin traducción al español', function () {
+    $sinTraducir = [];
+
+    foreach (File::allFiles(app_path()) as $archivo) {
+        preg_match_all("/__\('([^']+)'\)/", File::get($archivo->getPathname()), $coincidencias);
+
+        foreach ($coincidencias[1] as $clave) {
+            if (__($clave) === $clave) {
+                $sinTraducir[] = $archivo->getFilename().': '.$clave;
+            }
+        }
+    }
+
+    expect($sinTraducir)->toBe([]);
 });
 
 test('el logo de MuniCAS está disponible para la interfaz', function () {
