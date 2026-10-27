@@ -24,7 +24,7 @@ export default function PublicoLayout({ children }: { children: ReactNode }) {
 
                 {!auth.user && (
                     <p className="text-sm text-muted-foreground">
-                        ¿Ya hay una cuenta?{' '}
+                        ¿Ya tienes cuenta?{' '}
                         <TextLink href={login()} className="font-semibold">
                             Iniciar sesión
                         </TextLink>
