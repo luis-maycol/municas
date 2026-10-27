@@ -115,7 +115,7 @@ No quedaron marcas `NEEDS CLARIFICATION`; este documento fija las decisiones té
 
 ## R-17 Mensajes que no revelan si un correo existe (FR-010e)
 
-- **Decisión**: el restablecimiento de contraseña responde siempre con el mismo mensaje neutro («Si el correo está registrado, recibirá instrucciones»), con igual código de estado y vista, exista o no el correo; el login fallido usa el mensaje genérico de Fortify. El registro pasa primero por el limitador de R-15 (clave `correo|IP`) y solo después informa que el DNI o el correo ya están en uso.
+- **Decisión**: el restablecimiento de contraseña responde siempre con el mismo mensaje neutro («Si el correo está registrado, llegarán a esa dirección las instrucciones»), con igual código de estado y vista, exista o no el correo; el login fallido usa el mensaje genérico de Fortify. El registro pasa primero por el limitador de R-15 (clave `correo|IP`) y solo después informa que el DNI o el correo ya están en uso.
 - **Pruebas**: respuesta idéntica para correo existente e inexistente; el registro duplicado dentro del límite informa el campo repetido, y el que excede el límite recibe 429 sin esa información.
 
 ## R-18 Derechos ARCO y eliminación de cuenta (FR-019)
