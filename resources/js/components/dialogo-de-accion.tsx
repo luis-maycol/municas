@@ -31,6 +31,11 @@ type Props = {
     tamanoDisparador?: ComponentProps<typeof Button>['size'];
     /** Campos cuyo error se muestra junto al campo; los demás van en el aviso general. */
     camposConError?: string[];
+    /**
+     * Id del elemento que explica por qué la acción no está disponible (p. ej., municipalidad
+     * suspendida). Si se indica, el disparador se muestra deshabilitado y no abre el diálogo.
+     */
+    motivoDeshabilitado?: string;
     children?: ReactNode | ((errores: ErroresDelFormulario) => ReactNode);
 };
 
@@ -50,9 +55,28 @@ export default function DialogoDeAccion({
     varianteDisparador = 'outline',
     tamanoDisparador = 'sm',
     camposConError = [],
+    motivoDeshabilitado,
     children,
 }: Props) {
     const [abierto, setAbierto] = useState(false);
+    const claseDelDisparador = cn(
+        peligro && 'border-destructive text-destructive',
+        claseDisparador,
+    );
+
+    if (motivoDeshabilitado) {
+        return (
+            <Button
+                variant={varianteDisparador}
+                size={tamanoDisparador}
+                className={claseDelDisparador}
+                disabled
+                aria-describedby={motivoDeshabilitado}
+            >
+                {disparador}
+            </Button>
+        );
+    }
 
     return (
         <Dialog open={abierto} onOpenChange={setAbierto}>
@@ -60,10 +84,7 @@ export default function DialogoDeAccion({
                 <Button
                     variant={varianteDisparador}
                     size={tamanoDisparador}
-                    className={cn(
-                        peligro && 'border-destructive text-destructive',
-                        claseDisparador,
-                    )}
+                    className={claseDelDisparador}
                 >
                     {disparador}
                 </Button>

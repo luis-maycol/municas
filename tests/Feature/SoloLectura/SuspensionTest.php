@@ -80,6 +80,35 @@ test('suspendida: el personal consulta con aviso y toda escritura responde 403 c
         ->and($municipalidad->fresh()->aceptaPostulaciones())->toBeFalse();
 });
 
+test('suspendida: una escritura de Inertia vuelve atrás con un toast de error y sin Inertia sigue el 403', function () {
+    [$municipalidad, $rrhh, $evaluador] = municipalidadConPersonal();
+    $municipalidad->forceFill(['estado' => EstadoMunicipalidad::Suspendida])->save();
+    $base = "/{$municipalidad->slug}/rrhh";
+
+    $this->actingAs($rrhh)
+        ->withHeaders(['X-Inertia' => 'true'])
+        ->from("{$base}/usuarios")
+        ->post("{$base}/usuarios/{$evaluador->id}/desactivar")
+        ->assertRedirect("{$base}/usuarios")
+        ->assertInertiaFlash('toast', ['type' => 'error', 'message' => MENSAJE_SUSPENDIDA]);
+
+    $this->actingAs($rrhh)
+        ->withHeaders(['X-Inertia' => 'true'])
+        ->from("{$base}/usuarios")
+        ->patch("{$base}/usuarios/{$evaluador->id}", ['rol' => 'rrhh'])
+        ->assertStatus(303)
+        ->assertRedirect("{$base}/usuarios");
+
+    $this->flushHeaders()
+        ->actingAs($rrhh)
+        ->post("{$base}/usuarios/{$evaluador->id}/desactivar")
+        ->assertForbidden()
+        ->assertSee(MENSAJE_SUSPENDIDA);
+
+    expect($evaluador->fresh()->desactivado_en)->toBeNull()
+        ->and($evaluador->fresh()->rol->value)->toBe('evaluador');
+});
+
 test('suspendida: login, logout, configuración y desafío del doble factor siguen permitidos', function () {
     $municipalidad = Municipalidad::factory()->suspendida()->create();
     $sinDobleFactor = crearUsuarioGlobal(User::factory()->rrhh($municipalidad)->state(['email' => 'rrhh@muni.pe']));

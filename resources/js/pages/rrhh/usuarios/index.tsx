@@ -51,6 +51,9 @@ type Props = {
     usuarioActualId: number;
 };
 
+/** Id del texto que explica por qué las acciones de escritura están deshabilitadas. */
+const MOTIVO_SOLO_LECTURA = 'motivo-solo-lectura';
+
 const ROLES = [
     { valor: 'evaluador', etiqueta: 'Evaluador' },
     { valor: 'rrhh', etiqueta: 'Recursos Humanos' },
@@ -83,11 +86,13 @@ function AccionesDeUsuario({
     usuario,
     esActual,
     anchoCompleto = false,
+    motivoDeshabilitado,
 }: {
     slug: string;
     usuario: Usuario;
     esActual: boolean;
     anchoCompleto?: boolean;
+    motivoDeshabilitado?: string;
 }) {
     const ancho = anchoCompleto ? 'w-full sm:w-auto' : undefined;
     const argumentos = { municipalidad: slug, usuario: usuario.id };
@@ -112,6 +117,7 @@ function AccionesDeUsuario({
                 accion={update.form(argumentos)}
                 etiquetaConfirmar="Guardar rol"
                 claseDisparador={ancho}
+                motivoDeshabilitado={motivoDeshabilitado}
             >
                 <div className="grid gap-2">
                     <Label htmlFor={`rol-${usuario.id}`}>Rol</Label>
@@ -139,6 +145,7 @@ function AccionesDeUsuario({
                           etiquetaConfirmar="Desactivar"
                           peligro
                           claseDisparador={ancho}
+                          motivoDeshabilitado={motivoDeshabilitado}
                       />
                   )
                 : !esActual && (
@@ -149,6 +156,7 @@ function AccionesDeUsuario({
                           accion={reactivar.form(argumentos)}
                           etiquetaConfirmar="Reactivar"
                           claseDisparador={ancho}
+                          motivoDeshabilitado={motivoDeshabilitado}
                       />
                   )}
             {!esActual && (
@@ -168,6 +176,7 @@ function AccionesDeUsuario({
                     etiquetaConfirmar="Restablecer doble factor"
                     peligro
                     claseDisparador={ancho}
+                    motivoDeshabilitado={motivoDeshabilitado}
                 />
             )}
         </div>
@@ -178,10 +187,12 @@ function ReemitirInvitacion({
     slug,
     invitacion,
     anchoCompleto = false,
+    motivoDeshabilitado,
 }: {
     slug: string;
     invitacion: Invitacion;
     anchoCompleto?: boolean;
+    motivoDeshabilitado?: string;
 }) {
     return (
         <DialogoDeAccion
@@ -202,6 +213,7 @@ function ReemitirInvitacion({
             })}
             etiquetaConfirmar="Enviar invitación"
             claseDisparador={anchoCompleto ? 'w-full sm:w-auto' : undefined}
+            motivoDeshabilitado={motivoDeshabilitado}
         />
     );
 }
@@ -212,7 +224,10 @@ export default function ListaDeUsuarios({
     limite,
     usuarioActualId,
 }: Props) {
-    const slug = usePage().props.municipalidadSlug ?? '';
+    const { municipalidadSlug, municipalidadEstado } = usePage().props;
+    const slug = municipalidadSlug ?? '';
+    const motivoDeshabilitado =
+        municipalidadEstado === 'suspendida' ? MOTIVO_SOLO_LECTURA : undefined;
 
     setLayoutProps({
         breadcrumbs: [{ title: 'Usuarios', href: index(slug) }],
@@ -232,8 +247,27 @@ export default function ListaDeUsuarios({
                             Personal que puede acceder al espacio de tu
                             municipalidad.
                         </p>
+                        {motivoDeshabilitado && (
+                            <p
+                                id={MOTIVO_SOLO_LECTURA}
+                                className="text-sm font-medium text-warning"
+                            >
+                                Las acciones están deshabilitadas: la
+                                municipalidad está suspendida y solo puede
+                                consultar.
+                            </p>
+                        )}
                     </div>
-                    {limite.puede_crear ? (
+                    {motivoDeshabilitado ? (
+                        <Button
+                            disabled
+                            className="w-full sm:w-auto"
+                            aria-describedby={motivoDeshabilitado}
+                        >
+                            <Plus aria-hidden="true" />
+                            Invitar usuario
+                        </Button>
+                    ) : limite.puede_crear ? (
                         <Button asChild className="w-full sm:w-auto">
                             <Link href={create(slug)}>
                                 <Plus aria-hidden="true" />
@@ -299,6 +333,9 @@ export default function ListaDeUsuarios({
                                                     usuarioActualId
                                                 }
                                                 anchoCompleto
+                                                motivoDeshabilitado={
+                                                    motivoDeshabilitado
+                                                }
                                             />
                                         </div>
                                     </li>
@@ -372,6 +409,9 @@ export default function ListaDeUsuarios({
                                                         esActual={
                                                             usuario.id ===
                                                             usuarioActualId
+                                                        }
+                                                        motivoDeshabilitado={
+                                                            motivoDeshabilitado
                                                         }
                                                     />
                                                 </td>
@@ -459,6 +499,9 @@ export default function ListaDeUsuarios({
                                                 slug={slug}
                                                 invitacion={invitacion}
                                                 anchoCompleto
+                                                motivoDeshabilitado={
+                                                    motivoDeshabilitado
+                                                }
                                             />
                                         </div>
                                     </li>
@@ -541,6 +584,9 @@ export default function ListaDeUsuarios({
                                                     <ReemitirInvitacion
                                                         slug={slug}
                                                         invitacion={invitacion}
+                                                        motivoDeshabilitado={
+                                                            motivoDeshabilitado
+                                                        }
                                                     />
                                                 </td>
                                             </tr>

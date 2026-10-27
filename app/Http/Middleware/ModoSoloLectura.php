@@ -9,6 +9,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -20,7 +21,9 @@ use Symfony\Component\HttpFoundation\Response;
  *   `config('municas.rutas_exentas')` (login, logout, doble factor y su confirmación de
  *   contraseña, verificación de correo) y las de `config('municas.rutas_seguridad_de_cuenta')`
  *   (cambiar la contraseña y gestionar las passkeys propias): la suspensión protege los
- *   datos de la municipalidad, no la seguridad de la cuenta.
+ *   datos de la municipalidad, no la seguridad de la cuenta. En una petición de Inertia no
+ *   se responde con la página cruda del 403: se vuelve atrás con un toast de error y el
+ *   mismo mensaje.
  * - De baja: se rechaza todo acceso del personal y se cierra su sesión.
  *
  * Sin usuario, con postulante o con Súper Admin (sin `tenant_id`) no hace nada.
@@ -56,7 +59,13 @@ class ModoSoloLectura
         }
 
         if ($estado === EstadoMunicipalidad::Suspendida && ! $request->isMethodSafe() && ! $this->esRutaExenta($request)) {
-            abort(403, self::MENSAJE_SUSPENDIDA);
+            if ($request->header('X-Inertia') === null) {
+                abort(403, self::MENSAJE_SUSPENDIDA);
+            }
+
+            Inertia::flash('toast', ['type' => 'error', 'message' => self::MENSAJE_SUSPENDIDA]);
+
+            return back();
         }
 
         return $next($request);
