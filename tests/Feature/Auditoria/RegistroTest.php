@@ -15,6 +15,7 @@ use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 // Rojo esperado hasta T116–T121: suspensión auditada (T116–T117) y /admin/auditoria (T121).
+// T146: los planes llevan los campos de la 002 (rojo esperado hasta T157).
 
 beforeEach(function () {
     Notification::fake();
@@ -94,6 +95,7 @@ test('las acciones de plataforma puras se registran sin municipalidad', function
         'max_convocatorias_activas' => 2,
         'max_usuarios' => 5,
         'max_almacenamiento_mb' => 512,
+        ...camposNuevosDePlan(),
     ])->assertSessionHasNoErrors();
 
     $plan = Plan::query()->where('nombre', 'Plan Distrital')->sole();
@@ -103,6 +105,7 @@ test('las acciones de plataforma puras se registran sin municipalidad', function
         'max_convocatorias_activas' => 3,
         'max_usuarios' => 5,
         'max_almacenamiento_mb' => 512,
+        ...camposNuevosDePlan($plan),
     ])->assertSessionHasNoErrors();
 
     aprobarCorreccionDeDni($superAdmin, '45678912', '45678921');
@@ -188,6 +191,7 @@ test('el Súper Admin ve las de plataforma y las de un Súper Admin sobre cualqu
         'max_convocatorias_activas' => 5,
         'max_usuarios' => 20,
         'max_almacenamiento_mb' => 2048,
+        ...camposNuevosDePlan(),
     ])->assertSessionHasNoErrors();
     $this->actingAs($superAdmin)->post("/admin/municipalidades/{$municipalidad->slug}/reactivar")->assertSessionHasNoErrors();
     $this->app['auth']->forgetGuards();

@@ -95,6 +95,42 @@ function datosDeAltaDeMunicipalidad(array $cambios = []): array
     ];
 }
 
+/**
+ * Soles con dos decimales, como los escribe el Súper Admin («1680.50»), a partir de céntimos.
+ */
+function solesDe(int $centimos): string
+{
+    return intdiv($centimos, 100).'.'.str_pad((string) ($centimos % 100), 2, '0', STR_PAD_LEFT);
+}
+
+/**
+ * Campos de la 002 del formulario de planes: sin plan, los del Provincial de la carga inicial;
+ * con plan, sus valores actuales y su `version`, para que el diff auditado no crezca.
+ *
+ * @return array{descripcion: string, precio_mensual: string, precio_trimestral: string, precio_anual: string, version?: int}
+ */
+function camposNuevosDePlan(?Plan $plan = null): array
+{
+    if ($plan === null) {
+        return [
+            'descripcion' => 'Provinciales y distritales grandes.',
+            'precio_mensual' => '1190',
+            'precio_trimestral' => '3390',
+            'precio_anual' => '11900',
+        ];
+    }
+
+    $plan->refresh();
+
+    return [
+        'descripcion' => $plan->descripcion,
+        'precio_mensual' => solesDe($plan->precio_mensual_centimos),
+        'precio_trimestral' => solesDe($plan->precio_trimestral_centimos),
+        'precio_anual' => solesDe($plan->precio_anual_centimos),
+        'version' => $plan->version,
+    ];
+}
+
 function superAdminConDobleFactor(): User
 {
     return crearUsuarioGlobal(User::factory()->superAdmin()->conDobleFactor());
