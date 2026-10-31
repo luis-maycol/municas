@@ -34,7 +34,7 @@ class MunicipalidadFactory extends Factory
             'estado' => EstadoMunicipalidad::Activa,
             'plan_id' => Plan::factory(),
             'periodo' => PeriodoContratado::Anual,
-            'precio_pactado_centimos' => fn (array $atributos): int => (int) Plan::query()->findOrFail($atributos['plan_id'])->precio_anual_centimos,
+            'precio_pactado_centimos' => fn (array $atributos): int => Plan::query()->findOrFail($atributos['plan_id'])->precio(PeriodoContratado::Anual),
         ];
     }
 

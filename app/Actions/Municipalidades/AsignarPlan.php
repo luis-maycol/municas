@@ -28,7 +28,7 @@ class AsignarPlan
         $municipalidad->forceFill([
             'plan_id' => $plan->id,
             'periodo' => $periodo,
-            'precio_pactado_centimos' => (int) $plan->getAttribute($periodo->columnaDePrecio()),
+            'precio_pactado_centimos' => $plan->precio($periodo),
         ])->save();
 
         $this->auditor->registrar('municipalidad.plan_cambiado', $municipalidad, [
@@ -43,12 +43,10 @@ class AsignarPlan
      */
     private function valoresDelPlan(Municipalidad $municipalidad): array
     {
-        $periodo = $municipalidad->getAttribute('periodo');
-
         return [
             'plan_id' => $municipalidad->plan_id,
-            'periodo' => $periodo instanceof PeriodoContratado ? $periodo->value : (string) $periodo,
-            'precio_pactado_centimos' => (int) $municipalidad->getAttribute('precio_pactado_centimos'),
+            'periodo' => $municipalidad->periodo->value,
+            'precio_pactado_centimos' => $municipalidad->precio_pactado_centimos,
         ];
     }
 }

@@ -32,4 +32,29 @@ class PlanFactory extends Factory
             'orden' => fake()->numberBetween(1, 50),
         ];
     }
+
+    /**
+     * Plan oculto al público: nunca es el recomendado (CHECK de la migración).
+     */
+    public function oculto(): static
+    {
+        return $this->state(fn (): array => ['visible' => false, 'recomendado' => false]);
+    }
+
+    public function recomendado(): static
+    {
+        return $this->state(fn (): array => ['visible' => true, 'recomendado' => true]);
+    }
+
+    /**
+     * Precios en céntimos con IGV incluido.
+     */
+    public function conPrecios(int $mensual, int $trimestral, int $anual): static
+    {
+        return $this->state(fn (): array => [
+            'precio_mensual_centimos' => $mensual,
+            'precio_trimestral_centimos' => $trimestral,
+            'precio_anual_centimos' => $anual,
+        ]);
+    }
 }

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\EstadoMunicipalidad;
+use App\Enums\PeriodoContratado;
 use App\Enums\TipoMunicipalidad;
 use Database\Factories\MunicipalidadFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -25,6 +26,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $logo_ruta
  * @property EstadoMunicipalidad $estado
  * @property int $plan_id
+ * @property PeriodoContratado $periodo
+ * @property int $precio_pactado_centimos
  * @property int $almacenamiento_usado_bytes
  * @property Carbon|null $suspendida_en
  * @property Carbon|null $dada_de_baja_en
@@ -49,6 +52,8 @@ class Municipalidad extends Model
         return [
             'tipo' => TipoMunicipalidad::class,
             'estado' => EstadoMunicipalidad::class,
+            'periodo' => PeriodoContratado::class,
+            'precio_pactado_centimos' => 'integer',
             'suspendida_en' => 'datetime',
             'dada_de_baja_en' => 'datetime',
         ];
