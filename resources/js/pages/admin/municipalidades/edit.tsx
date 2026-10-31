@@ -9,6 +9,7 @@ import { index, update } from '@/routes/admin/municipalidades';
 export default function EditarMunicipalidad({
     municipalidad,
     planes,
+    periodos,
     tipos,
 }: OpcionesDeMunicipalidad & { municipalidad: DatosDeMunicipalidad }) {
     return (
@@ -29,6 +30,7 @@ export default function EditarMunicipalidad({
                     accion={update.form(municipalidad.slug)}
                     municipalidad={municipalidad}
                     planes={planes}
+                    periodos={periodos}
                     tipos={tipos}
                     etiquetaDelBoton="Guardar cambios"
                 />

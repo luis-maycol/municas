@@ -1,11 +1,13 @@
 import { Form, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 import InputError from '@/components/input-error';
 import LogoMunicipalidad from '@/components/logo-municipalidad';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { formatearSoles } from '@/lib/moneda';
 import { index } from '@/routes/admin/municipalidades';
 import type { RouteFormDefinition } from '@/wayfinder';
 
@@ -22,10 +24,24 @@ export type DatosDeMunicipalidad = {
     logo_url: string | null;
     plan_id: number;
     plan: string | null;
+    plan_visible: boolean | null;
+    periodo: Periodo;
+    periodo_etiqueta: string;
+    precio_pactado_centimos: number;
+};
+
+export type Periodo = 'mensual' | 'trimestral' | 'anual';
+
+export type PlanParaAsignar = {
+    id: number;
+    nombre: string;
+    visible: boolean;
+    precios: Record<Periodo, number>;
 };
 
 export type OpcionesDeMunicipalidad = {
-    planes: { id: number; nombre: string }[];
+    planes: PlanParaAsignar[];
+    periodos: { valor: Periodo; etiqueta: string }[];
     tipos: { valor: string; etiqueta: string }[];
 };
 
@@ -82,9 +98,28 @@ export default function MunicipalidadFormulario({
     etiquetaDelBoton,
     municipalidad,
     planes,
+    periodos,
     tipos,
     esAlta = false,
 }: Props) {
+    const [planId, setPlanId] = useState(
+        municipalidad ? String(municipalidad.plan_id) : '',
+    );
+    const [periodo, setPeriodo] = useState<string>(
+        municipalidad?.periodo ?? '',
+    );
+    const planElegido = planes.find((plan) => String(plan.id) === planId);
+    const precioPactadoActual =
+        municipalidad !== undefined &&
+        String(municipalidad.plan_id) === planId &&
+        municipalidad.periodo === periodo
+            ? municipalidad.precio_pactado_centimos
+            : null;
+    const precioAPactar =
+        planElegido && periodo in planElegido.precios
+            ? planElegido.precios[periodo as Periodo]
+            : null;
+
     return (
         <Form
             {...accion}
@@ -199,37 +234,6 @@ export default function MunicipalidadFormulario({
                                         </select>
                                     )}
                                 </Campo>
-                                <Campo
-                                    id="plan_id"
-                                    etiqueta="Plan"
-                                    error={errors.plan_id}
-                                >
-                                    {(describedBy) => (
-                                        <select
-                                            id="plan_id"
-                                            name="plan_id"
-                                            defaultValue={
-                                                municipalidad?.plan_id ?? ''
-                                            }
-                                            required
-                                            className={CLASE_SELECT}
-                                            aria-invalid={invalido('plan_id')}
-                                            aria-describedby={describedBy}
-                                        >
-                                            <option value="" disabled>
-                                                Seleccionar un plan
-                                            </option>
-                                            {planes.map((plan) => (
-                                                <option
-                                                    key={plan.id}
-                                                    value={plan.id}
-                                                >
-                                                    {plan.nombre}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    )}
-                                </Campo>
                             </div>
 
                             {esAlta ? (
@@ -306,6 +310,111 @@ export default function MunicipalidadFormulario({
                                     </span>
                                 </div>
                             )}
+                        </fieldset>
+
+                        <fieldset className="grid gap-6 border-t border-border pt-6">
+                            <legend className="mb-2 text-base font-semibold">
+                                Plan contratado
+                            </legend>
+
+                            <div className="grid gap-6 sm:grid-cols-2">
+                                <Campo
+                                    id="plan_id"
+                                    etiqueta="Plan"
+                                    ayuda="Los planes ocultos al público también pueden asignarse."
+                                    error={errors.plan_id}
+                                >
+                                    {(describedBy) => (
+                                        <select
+                                            id="plan_id"
+                                            name="plan_id"
+                                            value={planId}
+                                            onChange={(evento) =>
+                                                setPlanId(evento.target.value)
+                                            }
+                                            required
+                                            className={CLASE_SELECT}
+                                            aria-invalid={invalido('plan_id')}
+                                            aria-describedby={describedBy}
+                                        >
+                                            <option value="" disabled>
+                                                Seleccionar un plan
+                                            </option>
+                                            {planes.map((plan) => (
+                                                <option
+                                                    key={plan.id}
+                                                    value={plan.id}
+                                                >
+                                                    {plan.visible
+                                                        ? plan.nombre
+                                                        : `${plan.nombre} (oculto)`}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    )}
+                                </Campo>
+                                <Campo
+                                    id="periodo"
+                                    etiqueta="Periodo de pago"
+                                    error={errors.periodo}
+                                >
+                                    {(describedBy) => (
+                                        <select
+                                            id="periodo"
+                                            name="periodo"
+                                            value={periodo}
+                                            onChange={(evento) =>
+                                                setPeriodo(evento.target.value)
+                                            }
+                                            required
+                                            className={CLASE_SELECT}
+                                            aria-invalid={invalido('periodo')}
+                                            aria-describedby={describedBy}
+                                        >
+                                            <option value="" disabled>
+                                                Seleccionar un periodo
+                                            </option>
+                                            {periodos.map((opcion) => (
+                                                <option
+                                                    key={opcion.valor}
+                                                    value={opcion.valor}
+                                                >
+                                                    {opcion.etiqueta}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    )}
+                                </Campo>
+                            </div>
+
+                            <p
+                                role="status"
+                                className="rounded-lg bg-muted px-4 py-3 text-sm"
+                            >
+                                {precioPactadoActual !== null ? (
+                                    <>
+                                        Precio pactado actual:{' '}
+                                        <strong className="font-semibold">
+                                            {formatearSoles(
+                                                precioPactadoActual,
+                                            )}
+                                        </strong>{' '}
+                                        · incluye IGV. Se conserva mientras no
+                                        cambien el plan ni el periodo.
+                                    </>
+                                ) : precioAPactar !== null ? (
+                                    <>
+                                        Precio que se pactará:{' '}
+                                        <strong className="font-semibold">
+                                            {formatearSoles(precioAPactar)}
+                                        </strong>{' '}
+                                        · incluye IGV. Es el precio vigente del
+                                        plan para ese periodo.
+                                    </>
+                                ) : (
+                                    'Elegir el plan y el periodo para ver el precio que se pactará.'
+                                )}
+                            </p>
                         </fieldset>
 
                         {esAlta && (

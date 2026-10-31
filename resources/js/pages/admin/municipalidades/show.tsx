@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { formatearFechaHora } from '@/lib/fecha';
+import { formatearSoles } from '@/lib/moneda';
 import { edit, index } from '@/routes/admin/municipalidades';
 import { update as corregirIdentificador } from '@/routes/admin/municipalidades/identificador';
 import { store as reemitirInvitacion } from '@/routes/admin/municipalidades/invitaciones';
@@ -111,7 +112,17 @@ export default function DetalleDeMunicipalidad({
                         <Dato etiqueta="Tipo">
                             {municipalidad.tipo_etiqueta}
                         </Dato>
-                        <Dato etiqueta="Plan">{municipalidad.plan ?? '—'}</Dato>
+                        <Dato etiqueta="Plan">
+                            {municipalidad.plan_visible === false
+                                ? `${municipalidad.plan ?? '—'} (oculto al público)`
+                                : (municipalidad.plan ?? '—')}
+                        </Dato>
+                        <Dato etiqueta="Periodo de pago">
+                            {municipalidad.periodo_etiqueta}
+                        </Dato>
+                        <Dato etiqueta="Precio pactado">
+                            {`${formatearSoles(municipalidad.precio_pactado_centimos)} · incluye IGV`}
+                        </Dato>
                         <Dato etiqueta="Identificador corto">
                             {municipalidad.slug}
                         </Dato>

@@ -5,6 +5,7 @@ import { create, index, store } from '@/routes/admin/municipalidades';
 
 export default function RegistrarMunicipalidad({
     planes,
+    periodos,
     tipos,
 }: OpcionesDeMunicipalidad) {
     return (
@@ -17,8 +18,9 @@ export default function RegistrarMunicipalidad({
                         Registrar municipalidad
                     </h1>
                     <p className="text-sm text-muted-foreground">
-                        Alta de la entidad, con su plan y la invitación a su
-                        primer administrador de Recursos Humanos.
+                        Alta de la entidad, con su plan, el periodo de pago y la
+                        invitación a su primer administrador de Recursos
+                        Humanos.
                     </p>
                 </header>
 
@@ -35,6 +37,7 @@ export default function RegistrarMunicipalidad({
                 <MunicipalidadFormulario
                     accion={store.form()}
                     planes={planes}
+                    periodos={periodos}
                     tipos={tipos}
                     esAlta
                     etiquetaDelBoton="Registrar municipalidad"
