@@ -1,6 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
-import DialogoDeAccion from '@/components/dialogo-de-accion';
+import EliminarPlan from '@/components/eliminar-plan';
 import type { DatosDePlan } from '@/components/plan-formulario';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -35,36 +35,6 @@ function Insignias({ plan }: { plan: PlanConUso }) {
                 </Badge>
             )}
         </span>
-    );
-}
-
-function EliminarPlan({ plan }: { plan: PlanConUso }) {
-    const enUso = plan.municipalidades > 0;
-
-    return (
-        <>
-            {enUso && (
-                <span id={`plan-${plan.id}-en-uso`} className="sr-only">
-                    El plan {plan.nombre} está en uso; solo puede ocultarse.
-                </span>
-            )}
-            <DialogoDeAccion
-                disparador={
-                    <>
-                        Eliminar
-                        <span className="sr-only"> el plan {plan.nombre}</span>
-                    </>
-                }
-                titulo={`Eliminar el plan «${plan.nombre}»`}
-                descripcion="El plan se elimina de forma definitiva. Esta acción no se puede deshacer."
-                accion={destroy.form(plan.id)}
-                etiquetaConfirmar="Eliminar plan"
-                peligro
-                motivoDeshabilitado={
-                    enUso ? `plan-${plan.id}-en-uso` : undefined
-                }
-            />
-        </>
     );
 }
 
@@ -173,7 +143,7 @@ export default function ListaDePlanes({ planes }: { planes: PlanConUso[] }) {
                                             )}
                                         </dd>
                                     </dl>
-                                    <div className="mt-4 grid grid-cols-2 gap-2">
+                                    <div className="mt-4 grid grid-cols-2 items-start gap-2">
                                         <Button variant="outline" asChild>
                                             <Link href={edit(plan.id)}>
                                                 Editar
@@ -183,7 +153,10 @@ export default function ListaDePlanes({ planes }: { planes: PlanConUso[] }) {
                                                 </span>
                                             </Link>
                                         </Button>
-                                        <EliminarPlan plan={plan} />
+                                        <EliminarPlan
+                                            plan={plan}
+                                            accion={destroy.form(plan.id)}
+                                        />
                                     </div>
                                 </li>
                             ))}
@@ -294,7 +267,7 @@ export default function ListaDePlanes({ planes }: { planes: PlanConUso[] }) {
                                                 )}
                                             </td>
                                             <td className="px-4 py-3.5 text-right align-top">
-                                                <div className="flex justify-end gap-2">
+                                                <div className="flex items-start justify-end gap-2">
                                                     <Button
                                                         variant="outline"
                                                         size="sm"
@@ -311,7 +284,12 @@ export default function ListaDePlanes({ planes }: { planes: PlanConUso[] }) {
                                                             </span>
                                                         </Link>
                                                     </Button>
-                                                    <EliminarPlan plan={plan} />
+                                                    <EliminarPlan
+                                                        plan={plan}
+                                                        accion={destroy.form(
+                                                            plan.id,
+                                                        )}
+                                                    />
                                                 </div>
                                             </td>
                                         </tr>
