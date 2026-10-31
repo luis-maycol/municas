@@ -178,3 +178,29 @@ test('ocultar un plan asignado no cambia el plan de ninguna municipalidad', func
         expect($municipalidad->refresh()->plan_id)->toBe($plan->id);
     }
 });
+
+test('sin orden, el plan nuevo va al final y al editar conserva el suyo', function () {
+    Plan::factory()->create(['orden' => 7]);
+    $superAdmin = superAdminConDobleFactor();
+
+    $this->actingAs($superAdmin)
+        ->post(route('admin.planes.store'), formularioDePlanNuevo(['orden' => '']))
+        ->assertSessionHasNoErrors();
+
+    $plan = Plan::query()->where('nombre', 'Plan Regional')->sole();
+
+    expect($plan->orden)->toBe(8);
+
+    $this->actingAs($superAdmin)
+        ->patch(route('admin.planes.update', $plan), [
+            'nombre' => $plan->nombre,
+            'max_convocatorias_activas' => $plan->max_convocatorias_activas,
+            'max_usuarios' => $plan->max_usuarios,
+            'max_almacenamiento_mb' => $plan->max_almacenamiento_mb,
+            ...camposNuevosDePlan($plan),
+            'orden' => '',
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($plan->refresh()->orden)->toBe(8);
+});

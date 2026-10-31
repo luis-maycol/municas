@@ -14,12 +14,14 @@ export default function EditarPlan({ plan }: { plan: DatosDePlan }) {
                         Editar plan
                     </h1>
                     <p className="text-sm text-muted-foreground">
-                        Los cambios aplican a todas las municipalidades que usan
-                        el plan «{plan.nombre}».
+                        Los límites aplican a todas las municipalidades que usan
+                        el plan «{plan.nombre}». Cambiar un precio no modifica
+                        el precio pactado de las municipalidades existentes.
                     </p>
                 </header>
 
                 <PlanFormulario
+                    key={plan.version}
                     accion={update.form(plan.id)}
                     plan={plan}
                     etiquetaDelBoton="Guardar cambios"

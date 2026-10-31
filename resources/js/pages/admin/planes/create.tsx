@@ -13,7 +13,8 @@ export default function CrearPlan() {
                         Crear plan
                     </h1>
                     <p className="text-sm text-muted-foreground">
-                        Límites que tendrá cada municipalidad con este plan.
+                        Precios, límites y cómo se muestra el plan en la
+                        landing.
                     </p>
                 </header>
 

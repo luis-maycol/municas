@@ -14,7 +14,7 @@ use Illuminate\Validation\Validator;
  * Alta y edición de planes (FR-001, FR-003, FR-005, FR-008). Los límites son enteros ≥ 1 y
  * caben en un `unsigned int`. Los precios llegan en soles, con coma o punto decimal, y se
  * convierten a céntimos sin `float` (R-21). `visible`, `recomendado` y `orden` son opcionales:
- * si faltan en la edición, el plan conserva su valor.
+ * si faltan (u `orden` llega vacío) en la edición, el plan conserva su valor.
  */
 class GuardarPlanRequest extends FormRequest
 {
@@ -70,7 +70,7 @@ class GuardarPlanRequest extends FormRequest
             'precio_anual' => $precio,
             'visible' => ['sometimes', 'boolean'],
             'recomendado' => ['sometimes', 'boolean'],
-            'orden' => ['sometimes', 'integer', 'min:0', 'max:65535'],
+            'orden' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:65535'],
             'version' => $this->plan() instanceof Plan ? ['required', 'integer', 'min:1'] : ['exclude'],
         ];
     }
@@ -122,7 +122,7 @@ class GuardarPlanRequest extends FormRequest
             }
         }
 
-        if ($this->has('orden')) {
+        if ($this->filled('orden')) {
             $datos['orden'] = $this->integer('orden');
         }
 
