@@ -4,8 +4,10 @@ namespace App\Actions\Municipalidades;
 
 use App\Actions\Invitaciones\EmitirInvitacion;
 use App\Enums\EstadoMunicipalidad;
+use App\Enums\PeriodoContratado;
 use App\Enums\Rol;
 use App\Models\Municipalidad;
+use App\Models\Plan;
 use App\Services\Auditor;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -22,11 +24,12 @@ class RegistrarMunicipalidad
 {
     public function __construct(
         private readonly EmitirInvitacion $emitirInvitacion,
+        private readonly AsignarPlan $asignarPlan,
         private readonly Auditor $auditor,
     ) {}
 
     /**
-     * @param  array{razon_social: string, ruc: string, ubigeo: string, tipo: string, slug: string, plan_id: int, admin_nombre: string, admin_email: string}  $datos
+     * @param  array{razon_social: string, ruc: string, ubigeo: string, tipo: string, slug: string, plan_id: int, periodo: PeriodoContratado, admin_nombre: string, admin_email: string}  $datos
      */
     public function ejecutar(array $datos, ?UploadedFile $logo = null): Municipalidad
     {
@@ -40,12 +43,12 @@ class RegistrarMunicipalidad
                     'ruc' => $datos['ruc'],
                     'ubigeo' => $datos['ubigeo'],
                     'tipo' => $datos['tipo'],
-                    'plan_id' => $datos['plan_id'],
                 ]);
                 $municipalidad->forceFill([
                     'slug' => $datos['slug'],
                     'estado' => EstadoMunicipalidad::Activa,
-                ])->save();
+                ]);
+                $this->asignarPlan->ejecutar($municipalidad, Plan::query()->findOrFail($datos['plan_id']), $datos['periodo'], 'alta');
 
                 if ($logo !== null) {
                     $rutaDelLogo = $disco->putFileAs(

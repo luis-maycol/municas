@@ -64,7 +64,7 @@ test('un alta válida deja la municipalidad activa con su plan, invita al primer
         ->and($acciones->pluck('tenant_id')->unique()->all())->toBe([$municipalidad->id]);
 
     app(MunicipalidadActual::class)->establecer($municipalidad);
-    expect(Auditoria::query()->pluck('accion')->sort()->values()->all())->toBe(['invitacion.emitida', 'municipalidad.registrada']);
+    expect(Auditoria::query()->pluck('accion')->sort()->values()->all())->toBe(['invitacion.emitida', 'municipalidad.plan_cambiado', 'municipalidad.registrada']);
 });
 
 test('un RUC o un identificador corto repetidos dan 422 en su campo y no crean filas', function (string $campo) {

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Actions\Municipalidades\RegistrarMunicipalidad;
 use App\Enums\EstadoInvitacion;
+use App\Enums\PeriodoContratado;
 use App\Enums\Rol;
 use App\Enums\TipoMunicipalidad;
 use App\Http\Controllers\Controller;
@@ -55,6 +56,8 @@ class MunicipalidadController extends Controller
             'tipo' => $request->string('tipo')->toString(),
             'slug' => $request->string('slug')->toString(),
             'plan_id' => $request->integer('plan_id'),
+            // Hasta T160 el periodo no es obligatorio: si falta o no es válido, el alta queda anual.
+            'periodo' => PeriodoContratado::tryFrom($request->string('periodo')->toString()) ?? PeriodoContratado::Anual,
             'admin_nombre' => $request->string('admin_nombre')->toString(),
             'admin_email' => $request->string('admin_email')->toString(),
         ], $request->file('logo'));

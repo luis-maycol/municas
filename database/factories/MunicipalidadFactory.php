@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\EstadoMunicipalidad;
+use App\Enums\PeriodoContratado;
 use App\Enums\TipoMunicipalidad;
 use App\Models\Municipalidad;
 use App\Models\Plan;
@@ -32,6 +33,8 @@ class MunicipalidadFactory extends Factory
             'logo_ruta' => null,
             'estado' => EstadoMunicipalidad::Activa,
             'plan_id' => Plan::factory(),
+            'periodo' => PeriodoContratado::Anual,
+            'precio_pactado_centimos' => fn (array $atributos): int => (int) Plan::query()->findOrFail($atributos['plan_id'])->precio_anual_centimos,
         ];
     }
 
