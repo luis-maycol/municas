@@ -15,7 +15,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * El tenant. No usa BelongsToTenant: es la entidad que define el aislamiento.
+ * El tenant. No usa BelongsToTenant: es la entidad que define el aislamiento. `plan_id`,
+ * `periodo` y `precio_pactado_centimos` no son asignables en masa: solo los escribe
+ * `AsignarPlan` (R-23).
  *
  * @property int $id
  * @property string $razon_social
@@ -36,7 +38,7 @@ use Illuminate\Support\Carbon;
  * @property-read Plan $plan
  */
 #[Table('municipalidades')]
-#[Fillable(['razon_social', 'ruc', 'ubigeo', 'tipo', 'logo_ruta', 'plan_id'])]
+#[Fillable(['razon_social', 'ruc', 'ubigeo', 'tipo', 'logo_ruta'])]
 class Municipalidad extends Model
 {
     /** @use HasFactory<MunicipalidadFactory> */

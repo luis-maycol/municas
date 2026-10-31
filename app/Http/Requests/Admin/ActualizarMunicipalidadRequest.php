@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Enums\PeriodoContratado;
 use App\Enums\TipoMunicipalidad;
 use App\Models\Municipalidad;
 use App\Rules\Ruc;
@@ -35,6 +36,7 @@ class ActualizarMunicipalidadRequest extends FormRequest
             'ubigeo' => ['required', 'string', new Ubigeo],
             'tipo' => ['required', Rule::enum(TipoMunicipalidad::class)],
             'plan_id' => ['required', 'integer', 'exists:planes,id'],
+            'periodo' => ['required', Rule::enum(PeriodoContratado::class)],
         ];
     }
 
@@ -49,6 +51,7 @@ class ActualizarMunicipalidadRequest extends FormRequest
             'ubigeo' => 'ubigeo',
             'tipo' => 'tipo de municipalidad',
             'plan_id' => 'plan',
+            'periodo' => 'periodo contratado',
         ];
     }
 
@@ -60,6 +63,7 @@ class ActualizarMunicipalidadRequest extends FormRequest
         return [
             'ruc.unique' => 'Ya existe una municipalidad con ese RUC.',
             'plan_id.exists' => 'El plan elegido no existe.',
+            'periodo.enum' => 'El periodo debe ser mensual, trimestral o anual.',
         ];
     }
 }

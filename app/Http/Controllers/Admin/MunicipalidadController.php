@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Municipalidades\AsignarPlan;
 use App\Actions\Municipalidades\RegistrarMunicipalidad;
 use App\Enums\EstadoInvitacion;
 use App\Enums\PeriodoContratado;
@@ -16,6 +17,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Services\MetricasDeUso;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -33,7 +35,7 @@ class MunicipalidadController extends Controller
 
         return Inertia::render('admin/municipalidades/index', [
             'municipalidades' => Municipalidad::query()
-                ->with('plan:id,nombre')
+                ->with('plan:id,nombre,visible')
                 ->orderBy('razon_social')
                 ->paginate(20)
                 ->through(fn (Municipalidad $municipalidad): array => $this->resumen($municipalidad)),
@@ -56,8 +58,7 @@ class MunicipalidadController extends Controller
             'tipo' => $request->string('tipo')->toString(),
             'slug' => $request->string('slug')->toString(),
             'plan_id' => $request->integer('plan_id'),
-            // Hasta T160 el periodo no es obligatorio: si falta o no es válido, el alta queda anual.
-            'periodo' => PeriodoContratado::tryFrom($request->string('periodo')->toString()) ?? PeriodoContratado::Anual,
+            'periodo' => PeriodoContratado::from($request->string('periodo')->toString()),
             'admin_nombre' => $request->string('admin_nombre')->toString(),
             'admin_email' => $request->string('admin_email')->toString(),
         ], $request->file('logo'));
@@ -78,7 +79,7 @@ class MunicipalidadController extends Controller
             ->first();
 
         return Inertia::render('admin/municipalidades/show', [
-            'municipalidad' => $this->resumen($municipalidad->load('plan:id,nombre')),
+            'municipalidad' => $this->resumen($municipalidad->load('plan:id,nombre,visible')),
             'administrador' => $invitacion === null ? null : [
                 'nombre' => $invitacion->nombre,
                 'email' => $invitacion->email,
@@ -109,14 +110,27 @@ class MunicipalidadController extends Controller
         Gate::authorize('update', $municipalidad);
 
         return Inertia::render('admin/municipalidades/edit', [
-            'municipalidad' => $this->resumen($municipalidad),
+            'municipalidad' => $this->resumen($municipalidad->load('plan:id,nombre,visible')),
             ...$this->opciones(),
         ]);
     }
 
-    public function update(ActualizarMunicipalidadRequest $request, Municipalidad $municipalidad): RedirectResponse
+    /**
+     * Si cambian el plan o el periodo, `AsignarPlan` fija el precio vigente y audita
+     * `municipalidad.plan_cambiado` con origen `edicion` (FR-009, R-23).
+     */
+    public function update(ActualizarMunicipalidadRequest $request, Municipalidad $municipalidad, AsignarPlan $asignarPlan): RedirectResponse
     {
-        $municipalidad->update($request->validated());
+        $plan = Plan::query()->findOrFail($request->integer('plan_id'));
+        $periodo = PeriodoContratado::from($request->string('periodo')->toString());
+
+        DB::transaction(function () use ($request, $municipalidad, $plan, $periodo, $asignarPlan): void {
+            $municipalidad->update($request->safe()->only(['razon_social', 'ruc', 'ubigeo', 'tipo']));
+
+            if ($municipalidad->plan_id !== $plan->id || $municipalidad->periodo !== $periodo) {
+                $asignarPlan->ejecutar($municipalidad, $plan, $periodo, 'edicion');
+            }
+        });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Datos de la municipalidad actualizados.']);
 
@@ -129,9 +143,23 @@ class MunicipalidadController extends Controller
     private function opciones(): array
     {
         return [
-            'planes' => Plan::query()->orderBy('nombre')->get(['id', 'nombre'])
-                ->map(fn (Plan $plan): array => ['id' => $plan->id, 'nombre' => $plan->nombre])
+            // Incluye los ocultos: el Súper Admin puede asignarlos (R-23); la página los marca.
+            'planes' => Plan::query()->orderBy('orden')->orderBy('id')->get()
+                ->map(fn (Plan $plan): array => [
+                    'id' => $plan->id,
+                    'nombre' => $plan->nombre,
+                    'visible' => $plan->visible,
+                    'precios' => [
+                        'mensual' => $plan->precio_mensual_centimos,
+                        'trimestral' => $plan->precio_trimestral_centimos,
+                        'anual' => $plan->precio_anual_centimos,
+                    ],
+                ])
                 ->values(),
+            'periodos' => array_map(
+                fn (PeriodoContratado $periodo): array => ['valor' => $periodo->value, 'etiqueta' => $periodo->etiqueta()],
+                PeriodoContratado::cases(),
+            ),
             'tipos' => array_map(
                 fn (TipoMunicipalidad $tipo): array => ['valor' => $tipo->value, 'etiqueta' => $tipo->etiqueta()],
                 TipoMunicipalidad::cases(),
@@ -159,6 +187,10 @@ class MunicipalidadController extends Controller
                 : Storage::disk(config()->string('filesystems.default'))->url($municipalidad->logo_ruta),
             'plan_id' => $municipalidad->plan_id,
             'plan' => $municipalidad->relationLoaded('plan') ? $municipalidad->plan->nombre : null,
+            'plan_visible' => $municipalidad->relationLoaded('plan') ? $municipalidad->plan->visible : null,
+            'periodo' => $municipalidad->periodo->value,
+            'periodo_etiqueta' => $municipalidad->periodo->etiqueta(),
+            'precio_pactado_centimos' => $municipalidad->precio_pactado_centimos,
         ];
     }
 }

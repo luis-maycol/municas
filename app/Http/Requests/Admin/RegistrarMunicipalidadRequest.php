@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Enums\PeriodoContratado;
 use App\Enums\TipoMunicipalidad;
 use App\Models\Municipalidad;
 use App\Rules\Ruc;
@@ -49,6 +50,7 @@ class RegistrarMunicipalidadRequest extends FormRequest
             // Máximo 1 MB y 2000 × 2000 px: el logo se sirve tal cual, sin imágenes pesadas.
             'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:1024', 'dimensions:max_width=2000,max_height=2000'],
             'plan_id' => ['required', 'integer', 'exists:planes,id'],
+            'periodo' => ['required', Rule::enum(PeriodoContratado::class)],
             'admin_nombre' => ['required', 'string', 'max:150'],
             'admin_email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
         ];
@@ -100,6 +102,7 @@ class RegistrarMunicipalidadRequest extends FormRequest
             'slug' => 'identificador corto',
             'logo' => 'logo',
             'plan_id' => 'plan',
+            'periodo' => 'periodo contratado',
             'admin_nombre' => 'nombre del administrador',
             'admin_email' => 'correo del administrador',
         ];
@@ -119,6 +122,7 @@ class RegistrarMunicipalidadRequest extends FormRequest
             'logo.max' => 'El logo no puede pesar más de 1 MB.',
             'logo.dimensions' => 'El logo no puede superar 2000 × 2000 píxeles.',
             'plan_id.exists' => 'El plan elegido no existe.',
+            'periodo.enum' => 'El periodo debe ser mensual, trimestral o anual.',
         ];
     }
 }
