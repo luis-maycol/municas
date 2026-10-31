@@ -12,6 +12,7 @@ use App\Models\Postulante;
 use App\Models\SolicitudCorreccionIdentidad;
 use App\Models\SolicitudEliminacionCuenta;
 use App\Models\User;
+use App\Services\FormatoDeSoles;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -28,7 +29,7 @@ use Inertia\Response;
  *
  * `detalle` se muestra tal como está guardado: `Auditor` ya enmascaró el DNI (`****5678`). Si
  * guarda `antes` y `despues` como objetos (`plan.actualizado`), `cambios` lleva los pares
- * legibles de lo que cambió. Un postulante nunca aparece con su nombre, ni como quien actúa
+ * legibles de lo que cambió, con los precios en soles («S/ 1,680.00»), no en céntimos. Un postulante nunca aparece con su nombre, ni como quien actúa
  * ni como sujeto.
  */
 class AuditoriaController extends Controller
@@ -64,10 +65,18 @@ class AuditoriaController extends Controller
                 'sujeto' => $this->sujeto($registro, $usuarios, $municipalidades, $planes),
                 'municipalidad' => $registro->tenant_id === null ? null : $municipalidades->get($registro->tenant_id),
                 'detalle' => $registro->detalle,
-                'cambios' => Auditoria::cambiosLegibles($registro->detalle),
+                'cambios' => Auditoria::cambiosLegibles($registro->detalle, $this->formatearValor(...)),
                 'fecha' => $registro->creado_en->toIso8601String(),
             ]),
         ]);
+    }
+
+    /**
+     * Los precios se guardan en céntimos (R-21); en la auditoría se leen en soles.
+     */
+    private function formatearValor(string $campo, mixed $valor): mixed
+    {
+        return str_ends_with($campo, '_centimos') && is_int($valor) ? FormatoDeSoles::formatear($valor) : $valor;
     }
 
     /**
