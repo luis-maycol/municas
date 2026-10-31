@@ -32,6 +32,15 @@ type Props = {
     etiquetaDelBoton: string;
 };
 
+type PropsDelFormulario = Props & {
+    /** Plan que llega ahora en las props; puede ser más nuevo que el leído (`plan`). */
+    planActual?: DatosDePlan;
+    alRecargar: () => void;
+};
+
+const AVISO_DE_EDICION_CONCURRENTE =
+    'Otra persona cambió este plan mientras lo editabas. Recarga la página para ver los valores actuales.';
+
 const MAXIMO_DESCRIPCION = 120;
 
 const LIMITES = [
@@ -77,11 +86,48 @@ function solesEditables(centimos: number): string {
     return `${Math.trunc(centimos / 100)}.${String(centimos % 100).padStart(2, '0')}`;
 }
 
+/**
+ * Bloqueo optimista en la interfaz (FR-008): el formulario envía la `version` que leyó al
+ * abrirse, no la que traigan las props después. Cuando un guardado se rechaza, Inertia vuelve a
+ * la página con el plan ya actualizado por la otra persona; si el formulario lo adoptara (o se
+ * volviera a montar), perdería el aviso y el siguiente «Guardar» sobrescribiría sin avisar.
+ * Solo «Recargar» adopta los valores actuales.
+ */
 export default function PlanFormulario({
     accion,
     plan,
     etiquetaDelBoton,
 }: Props) {
+    const [planLeido, setPlanLeido] = useState(plan);
+
+    return (
+        <FormularioDePlan
+            key={planLeido?.version ?? 'nuevo'}
+            accion={accion}
+            plan={planLeido}
+            planActual={plan}
+            etiquetaDelBoton={etiquetaDelBoton}
+            alRecargar={() =>
+                router.reload({
+                    onSuccess: (pagina) =>
+                        setPlanLeido(pagina.props.plan as DatosDePlan),
+                })
+            }
+        />
+    );
+}
+
+export function FormularioDePlan({
+    accion,
+    plan,
+    planActual,
+    etiquetaDelBoton,
+    alRecargar,
+}: PropsDelFormulario) {
+    const cambiadoPorOtraPersona =
+        plan !== undefined &&
+        planActual !== undefined &&
+        planActual.version !== plan.version;
     const [descripcion, setDescripcion] = useState(plan?.descripcion ?? '');
     const [visible, setVisible] = useState(plan?.visible ?? true);
     const [recomendado, setRecomendado] = useState(plan?.recomendado ?? false);
@@ -95,18 +141,23 @@ export default function PlanFormulario({
             {({ processing, errors: erroresDelServidor }) => {
                 const errors: Record<string, string | undefined> =
                     erroresDelServidor;
+                const avisoDeVersion =
+                    errors.version ??
+                    (cambiadoPorOtraPersona
+                        ? AVISO_DE_EDICION_CONCURRENTE
+                        : undefined);
 
                 return (
                     <>
-                        {errors.version && (
+                        {avisoDeVersion && (
                             <Alert variant="destructive" role="alert">
                                 <AlertDescription className="grid gap-3">
-                                    <p>{errors.version}</p>
+                                    <p>{avisoDeVersion}</p>
                                     <Button
                                         type="button"
                                         variant="outline"
                                         className="w-fit"
-                                        onClick={() => router.reload()}
+                                        onClick={alRecargar}
                                     >
                                         Recargar
                                     </Button>

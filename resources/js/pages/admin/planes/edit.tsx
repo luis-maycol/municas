@@ -21,7 +21,6 @@ export default function EditarPlan({ plan }: { plan: DatosDePlan }) {
                 </header>
 
                 <PlanFormulario
-                    key={plan.version}
                     accion={update.form(plan.id)}
                     plan={plan}
                     etiquetaDelBoton="Guardar cambios"
