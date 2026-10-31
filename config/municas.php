@@ -34,6 +34,7 @@ return [
         'build',
         'politica-privacidad',
         'passkeys',
+        'demo',
     ],
 
     'invitacion_dias' => 7,
@@ -43,6 +44,26 @@ return [
     'sesion_minutos_personal' => 60,
 
     'sesion_minutos_postulante' => 120,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Landing comercial y solicitudes de demo
+    |--------------------------------------------------------------------------
+    |
+    | Marca de precios referenciales en la landing (FR-007), segundos mínimos
+    | entre la carga del formulario de demo y su envío (anti-spam, FR-019),
+    | meses de conservación de las solicitudes de demo (FR-022) y correo de
+    | contacto que muestran la landing y la política de privacidad (FR-022b).
+    |
+    */
+
+    'precios_referenciales' => env('MUNICAS_PRECIOS_REFERENCIALES', true),
+
+    'demo_segundos_minimos' => 3,
+
+    'demo_conservacion_meses' => 12,
+
+    'correo_contacto' => env('MUNICAS_CORREO_CONTACTO'),
 
     /*
     |--------------------------------------------------------------------------
