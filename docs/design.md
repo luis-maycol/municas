@@ -1,5 +1,5 @@
 ---
-version: '1.0.0'
+version: '1.1.0'
 name: 'MuniCAS'
 description: 'Sistema de diseño de MuniCAS: interfaz institucional, sobria y accesible para la contratación CAS municipal.'
 colors:
@@ -56,7 +56,7 @@ MuniCAS lo usan dos públicos: personal municipal que trabaja con listas y formu
 
 - Densidad: media. Tablas legibles, sin amontonar.
 - Variación: baja. Una sola jerarquía visual, un solo acento.
-- Movimiento: mínimo. Solo transiciones de 150 ms en estados de foco y hover.
+- Movimiento: mínimo. Transiciones de 150 ms en foco y hover; la única pieza en movimiento es el video de la portada pública (ver «Portada pública»).
 - Tema: claro. El tema oscuro queda fuera del alcance hasta nueva decisión.
 
 ## Principios
@@ -75,7 +75,8 @@ MuniCAS lo usan dos públicos: personal municipal que trabaja con listas y formu
 - **Lienzo `#F5F7FA`** como fondo de página; **superficie `#FFFFFF`** para tarjetas, tablas y formularios.
 - **Línea `#E2E6EC`** para bordes de tarjeta y divisores; **línea fuerte `#BAC3CF`** para bordes de campos.
 - **Semánticos:** éxito `#17714A`, advertencia `#7A5200`, peligro `#B42318`, cada uno con su fondo suave. Se usan solo para estado, nunca para decorar.
-- Prohibido: degradados, sombras de color, más de un acento por pantalla.
+- Prohibido: degradados decorativos, sombras de color, más de un acento por pantalla.
+- **Tintes de tarjeta del panel:** las tarjetas de indicadores pueden usar un fondo suave (`primary-soft` `#E7F1F1`, gris azulado `#EEF2F7` o ámbar suave `#FFF8E8`) con el texto en `ink`; el tinte agrupa, no comunica estado por sí solo.
 
 ## Tipografía
 
@@ -102,7 +103,8 @@ MuniCAS lo usan dos públicos: personal municipal que trabaja con listas y formu
 - **Error:** texto en `danger` bajo el campo, con mensaje que dice qué hacer. Nunca solo borde rojo.
 - **Insignias de estado:** píldora de 24 px con texto: Activa / Suspendida / Pendiente / Vencida / Desactivado.
 - **Tablas:** encabezado en `#FAFBFC`, filas de 14 px de relleno, divisores `#EEF1F5`, contenedor con borde y radio 12 px, desplazamiento horizontal propio.
-- **Tarjetas:** fondo blanco, borde 1 px `line`, radio 12 px, sin sombra.
+- **Tarjetas:** fondo blanco, borde 1 px `line`, radio 12 px (16 px en el panel del Súper Admin), sin sombra.
+- **Gráficos:** línea principal en `primary`, serie secundaria en `#8FA3B8` y con trazo discontinuo, para no depender solo del color; cada gráfico lleva `role="img"` con una descripción y un texto con la cifra clave.
 - **Menú lateral:** elemento activo con fondo `primary-soft`, texto `primary`, `aria-current="page"`.
 - **Estados vacíos:** una frase que explica qué falta y un botón con la acción. Sin ilustraciones decorativas.
 - **Carga:** esqueleto con la forma del contenido, no ruedas giratorias.
@@ -134,9 +136,17 @@ MuniCAS lo usan dos públicos: personal municipal que trabaja con listas y formu
 ## Lo que NO se hace
 
 - No usar los valores por defecto de shadcn sin ajustar (el gris azulado y el negro puro).
-- No degradados, no glassmorfismo, no tarjetas con borde de color a la izquierda.
+- No degradados decorativos ni tarjetas con borde de color a la izquierda.
+- El efecto vidrio (fondo translúcido con desenfoque) solo se usa sobre el video de la portada pública, con un fondo oscuro de al menos 60 % de opacidad para asegurar el contraste 4,5:1.
 - No más de un color de acento por pantalla.
-- No ilustraciones genéricas de IA ni imágenes de stock.
+- No ilustraciones genéricas de IA en la interfaz. La única imagen de fondo permitida es el video de la portada, preferentemente grabado en una municipalidad real; si se usa material de stock o generado, debe mostrar el contexto peruano y no oficinas genéricas.
+
+## Portada pública
+
+- Bloque inicial a ancho completo con video en bucle de 12–15 s, sin sonido, menor de 3 MB (MP4 y WebM) y con imagen fija (`poster`).
+- Botón visible para pausar y reanudar (WCAG 2.2.2). Con `prefers-reduced-motion: reduce` se muestra solo la imagen fija.
+- Capa oscura sobre el video (`rgba(17,24,39,0.38)` o más) y texto blanco; el buscador de convocatorias va en un panel translúcido oscuro.
+- Menú en píldoras translúcidas; titular grande (52–60 px, peso 800) debajo del bloque de video, no encima.
 - No textos «Lorem ipsum» ni cifras inventadas fuera de las demostraciones marcadas.
 
 ## Pendiente
