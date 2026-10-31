@@ -1,5 +1,5 @@
 ---
-version: '1.1.0'
+version: '1.2.0'
 name: 'MuniCAS'
 description: 'Sistema de diseño de MuniCAS: interfaz institucional, sobria y accesible para la contratación CAS municipal.'
 colors:
@@ -56,7 +56,7 @@ MuniCAS lo usan dos públicos: personal municipal que trabaja con listas y formu
 
 - Densidad: media. Tablas legibles, sin amontonar.
 - Variación: baja. Una sola jerarquía visual, un solo acento.
-- Movimiento: mínimo. Transiciones de 150 ms en foco y hover; la única pieza en movimiento es el video de la portada pública (ver «Portada pública»).
+- Movimiento: mínimo. Solo transiciones de 150 ms en estados de foco y hover.
 - Tema: claro. El tema oscuro queda fuera del alcance hasta nueva decisión.
 
 ## Principios
@@ -82,6 +82,7 @@ MuniCAS lo usan dos públicos: personal municipal que trabaja con listas y formu
 
 - **Public Sans** (Google Fonts; pesos 400, 500, 600, 700) para toda la interfaz. Es la familia usada en sistemas de diseño de gobierno y tiene buena lectura en español.
 - **JetBrains Mono** solo para valores técnicos: DNI, RUC, identificador (`slug`), códigos.
+- **Instrument Serif cursiva** (Google Fonts, peso 400) solo como acento en títulos de páginas públicas (landing, planes): una o dos palabras por título, nunca en párrafos, botones, formularios ni en el panel.
 - Escala: título de página 26–28 px / 700; sección 16–17 px / 600; cuerpo 15 px / 400, interlineado 1,5; ayudas 12,5–13,5 px; etiquetas de campo 13 px / 600.
 - Máximo 72 caracteres por línea en texto corrido.
 
@@ -137,17 +138,18 @@ MuniCAS lo usan dos públicos: personal municipal que trabaja con listas y formu
 
 - No usar los valores por defecto de shadcn sin ajustar (el gris azulado y el negro puro).
 - No degradados decorativos ni tarjetas con borde de color a la izquierda.
-- El efecto vidrio (fondo translúcido con desenfoque) solo se usa sobre el video de la portada pública, con un fondo oscuro de al menos 60 % de opacidad para asegurar el contraste 4,5:1.
+- Sin efecto vidrio (fondos translúcidos con desenfoque).
 - No más de un color de acento por pantalla.
-- No ilustraciones genéricas de IA en la interfaz. La única imagen de fondo permitida es el video de la portada, preferentemente grabado en una municipalidad real; si se usa material de stock o generado, debe mostrar el contexto peruano y no oficinas genéricas.
+- No ilustraciones genéricas de IA ni imágenes de stock. Las vistas del producto en la landing se dibujan con componentes reales de la interfaz y datos de ejemplo marcados.
+## Landing comercial
 
-## Portada pública
-
-- Bloque inicial a ancho completo con video en bucle de 12–15 s, sin sonido, menor de 3 MB (MP4 y WebM) y con imagen fija (`poster`).
-- Botón visible para pausar y reanudar (WCAG 2.2.2). Con `prefers-reduced-motion: reduce` se muestra solo la imagen fija.
-- Capa oscura sobre el video (`rgba(17,24,39,0.38)` o más) y texto blanco; el buscador de convocatorias va en un panel translúcido oscuro.
-- Menú en píldoras translúcidas; titular grande (52–60 px, peso 800) debajo del bloque de video, no encima.
-- No textos «Lorem ipsum» ni cifras inventadas fuera de las demostraciones marcadas.
+- La portada (`/`) presenta MuniCAS a las municipalidades; el portal de convocatorias para ciudadanos vive en `/convocatorias`.
+- Página enmarcada: lienzo `#CFE5E6`, contenedor `#F4F5F4` con radio 28 px; barra de navegación flotante en píldora blanca con la acción principal «Solicitar demo».
+- Titular de 56–68 px, peso 800, interletrado −0,03 em, con una o dos palabras de acento en Instrument Serif cursiva.
+- Una sección de contraste en verde petróleo `#1F4A4F` con texto blanco (contraste ≥ 7:1); tarjetas blancas de radio 22 px con una vista del producto.
+- Botones de la landing en píldora (radio 999 px), alto ≥ 44 px.
+- Sin logos de clientes ni testimonios hasta tenerlos reales y autorizados; en su lugar, la franja de normas y garantías.
+- Cifras solo reales y verificables (por ejemplo, número de pruebas automatizadas); los precios se marcan como referenciales mientras no se validen.
 
 ## Pendiente
 
