@@ -141,6 +141,7 @@ MuniCAS lo usan dos públicos: personal municipal que trabaja con listas y formu
 - Sin efecto vidrio (fondos translúcidos con desenfoque).
 - No más de un color de acento por pantalla.
 - No ilustraciones genéricas de IA ni imágenes de stock. Las vistas del producto en la landing se dibujan con componentes reales de la interfaz y datos de ejemplo marcados.
+
 ## Landing comercial
 
 - La portada (`/`) presenta MuniCAS a las municipalidades; el portal de convocatorias para ciudadanos vive en `/convocatorias`.
