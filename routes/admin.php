@@ -43,7 +43,7 @@ Route::post('municipalidades/{municipalidad}/invitaciones', [InvitacionControlle
 
 Route::resource('planes', PlanController::class)
     ->parameters(['planes' => 'plan'])
-    ->except(['show', 'destroy']);
+    ->except(['show']);
 
 Route::get('correcciones', [CorreccionIdentidadController::class, 'index'])->name('correcciones.index');
 Route::patch('correcciones/{solicitud}', [CorreccionIdentidadController::class, 'update'])->name('correcciones.update');

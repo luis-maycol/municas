@@ -88,9 +88,9 @@ class GuardarPlanRequest extends FormRequest
                     return;
                 }
 
-                $datos = $this->datos();
+                $visible = $this->has('visible') ? $this->boolean('visible') : ($this->plan()->visible ?? true);
 
-                if (($datos['recomendado'] ?? false) && ! ($datos['visible'] ?? $this->plan()->visible ?? true)) {
+                if ($this->boolean('recomendado') && ! $visible) {
                     $validador->errors()->add('recomendado', 'Solo un plan visible puede ser el recomendado.');
                 }
             },
