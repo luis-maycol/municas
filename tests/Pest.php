@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\MunicipalidadActual;
 use App\Services\RelojDeBaseDeDatos;
 use Database\Factories\UserFactory;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -26,6 +27,14 @@ pest()->extend(TestCase::class)
     ->in('Feature');
 
 pest()->extend(TestCase::class)->in('Arch', 'Unit');
+
+/*
+| Las pruebas de migraciones hacen rollback y vuelven a migrar: en MySQL cada cambio de
+| esquema confirma la transacción, así que RefreshDatabase no podría deshacerlo.
+*/
+pest()->extend(TestCase::class)
+    ->use(DatabaseMigrations::class)
+    ->in('Migraciones');
 
 /*
 |--------------------------------------------------------------------------
