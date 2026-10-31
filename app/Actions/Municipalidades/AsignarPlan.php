@@ -6,13 +6,15 @@ use App\Enums\PeriodoContratado;
 use App\Models\Municipalidad;
 use App\Models\Plan;
 use App\Services\Auditor;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Único escritor de `plan_id`, `periodo` y `precio_pactado_centimos` (FR-009, R-23): copia el
  * precio vigente del plan para el periodo y audita `municipalidad.plan_cambiado` con el origen
  * y los valores antes y después. En el alta recibe la municipalidad aún sin guardar: los tres
  * campos son NOT NULL sin valor por defecto, así que se fijan antes del primer `save()` y la
- * auditoría va después, cuando ya tiene `id`.
+ * auditoría va después, cuando ya tiene `id`. Guardar y auditar van en una transacción (anidada
+ * en la del alta).
  */
 class AsignarPlan
 {
@@ -25,17 +27,19 @@ class AsignarPlan
     {
         $antes = $municipalidad->exists ? $this->valoresDelPlan($municipalidad) : null;
 
-        $municipalidad->forceFill([
-            'plan_id' => $plan->id,
-            'periodo' => $periodo,
-            'precio_pactado_centimos' => $plan->precio($periodo),
-        ])->save();
+        DB::transaction(function () use ($municipalidad, $plan, $periodo, $origen, $antes): void {
+            $municipalidad->forceFill([
+                'plan_id' => $plan->id,
+                'periodo' => $periodo,
+                'precio_pactado_centimos' => $plan->precio($periodo),
+            ])->save();
 
-        $this->auditor->registrar('municipalidad.plan_cambiado', $municipalidad, [
-            'origen' => $origen,
-            'antes' => $antes,
-            'despues' => $this->valoresDelPlan($municipalidad),
-        ]);
+            $this->auditor->registrar('municipalidad.plan_cambiado', $municipalidad, [
+                'origen' => $origen,
+                'antes' => $antes,
+                'despues' => $this->valoresDelPlan($municipalidad),
+            ]);
+        });
     }
 
     /**
