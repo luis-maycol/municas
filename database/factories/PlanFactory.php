@@ -17,11 +17,19 @@ class PlanFactory extends Factory
      */
     public function definition(): array
     {
+        $mensual = fake()->numberBetween(100, 1500) * 100;
+
         return [
             'nombre' => 'Plan '.fake()->unique()->word(),
+            'descripcion' => 'Municipalidades con '.fake()->numberBetween(1, 20).' convocatorias al año.',
             'max_convocatorias_activas' => fake()->numberBetween(1, 20),
             'max_usuarios' => fake()->numberBetween(1, 50),
             'max_almacenamiento_mb' => fake()->numberBetween(1, 10240),
+            'precio_mensual_centimos' => $mensual,
+            'precio_trimestral_centimos' => $mensual * 3 - 1000,
+            'precio_anual_centimos' => $mensual * 10,
+            'visible' => true,
+            'orden' => fake()->numberBetween(1, 50),
         ];
     }
 }
