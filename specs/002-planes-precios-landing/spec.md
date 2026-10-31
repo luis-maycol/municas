@@ -27,7 +27,7 @@ El Súper Admin crea y edita los planes de la plataforma: nombre, descripción c
 
 **Why this priority**: sin precios no hay landing comercial ni cambio de plan con sentido; es la base de las demás historias.
 
-**Independent Test**: el Súper Admin edita el precio anual del plan Estándar; la lista de planes muestra el nuevo monto, la auditoría registra el valor anterior y el nuevo, y un RRHH que intenta la misma edición recibe «no encontrado».
+**Independent Test**: el Súper Admin edita el precio anual del plan Estándar; la lista de planes muestra el nuevo monto, la auditoría registra el valor anterior y el nuevo, y un RRHH que intenta la misma edición recibe «acceso denegado» (403).
 
 **Acceptance Scenarios**:
 
@@ -35,7 +35,7 @@ El Súper Admin crea y edita los planes de la plataforma: nombre, descripción c
 2. **Given** el Súper Admin en la gestión de planes, **When** cambia el precio trimestral de un plan y guarda, **Then** el nuevo precio se muestra con formato de soles (S/ 1 680,00) y la indicación «incluye IGV» y la auditoría guarda quién, cuándo, el plan, y los valores antes y después de cada campo modificado.
 3. **Given** el Súper Admin, **When** ingresa un precio negativo, con más de dos decimales, o deja un periodo sin precio, **Then** el sistema rechaza el cambio indicando el campo y el motivo.
 4. **Given** un plan asignado a alguna municipalidad, **When** el Súper Admin lo marca como no visible, **Then** desaparece de la landing y de las opciones de cambio de plan, pero las municipalidades que lo tienen lo conservan sin cambios.
-5. **Given** un usuario de una municipalidad (RRHH o evaluador) o un postulante, **When** intenta entrar a la gestión de planes o enviar un cambio de precios, **Then** recibe la misma respuesta que un recurso inexistente.
+5. **Given** un usuario de una municipalidad (RRHH o evaluador) o un postulante, **When** intenta entrar a la gestión de planes o enviar un cambio de precios, **Then** recibe «acceso denegado» (403, rol insuficiente, como en la 001) y nada cambia.
 
 ---
 
@@ -61,7 +61,7 @@ Un jefe de RRHH o un funcionario de logística de una municipalidad entra a la p
 
 ### User Story 3 - Solicitud de demostración desde la landing (Priority: P2)
 
-Un funcionario municipal completa un formulario corto en la landing (nombre, cargo, municipalidad, correo, celular opcional y mensaje), acepta la política de privacidad y envía. El Súper Admin ve las solicitudes en su panel y las marca como atendidas.
+Un funcionario municipal completa un formulario corto en la landing (nombre, cargo, municipalidad, correo, celular opcional y mensaje), acepta la política de privacidad y envía. El Súper Admin ve las solicitudes en su panel y las marca como atendidas o las descarta como spam.
 
 **Why this priority**: convierte la visita en un contacto comercial, pero la landing ya aporta valor sin él.
 
@@ -73,8 +73,8 @@ Un funcionario municipal completa un formulario corto en la landing (nombre, car
 2. **Given** el formulario, **When** falta un campo obligatorio, el correo es inválido, el celular no tiene 9 dígitos empezando con 9, o no se aceptó la política, **Then** el error se muestra junto al campo, en español claro, y se anuncia a lectores de pantalla.
 3. **Given** un mismo origen que envía muchas solicitudes, **When** supera el límite de intentos, **Then** el sistema rechaza los envíos siguientes e informa cuánto debe esperar.
 4. **Given** un envío automatizado que llena el campo trampa invisible que se envía antes de 3 segundos tras cargar el formulario, o cuya marca de hora de carga falta o fue alterada, **When** llega al servidor, **Then** no se guarda, y el remitente ve la misma confirmación que un envío válido.
-5. **Given** el Súper Admin, **When** abre «Solicitudes de demo», **Then** ve las solicitudes con fecha en hora de Lima, filtrables por estado (pendiente, atendida), y puede marcar una como atendida con una nota opcional; la acción queda auditada con el identificador de la solicitud y sin datos personales en el detalle.
-6. **Given** un usuario que no es Súper Admin, **When** intenta ver, atender o anonimizar solicitudes de demo, **Then** recibe la respuesta de recurso inexistente.
+5. **Given** el Súper Admin, **When** abre «Solicitudes de demo», **Then** ve las solicitudes con fecha en hora de Lima, filtrables por estado (pendiente, atendida, descartada), y puede marcar una pendiente como atendida con una nota opcional o descartarla como spam (se anonimiza en la misma operación); la acción queda auditada con el identificador de la solicitud y sin datos personales en el detalle.
+6. **Given** un usuario que no es Súper Admin, **When** intenta ver, atender, descartar o anonimizar solicitudes de demo, **Then** recibe «acceso denegado» (403, rol insuficiente) y nada cambia.
 7. **Given** una solicitud recibida hace más de 12 meses (plazo configurado), **When** corre la tarea diaria de conservación, **Then** se vacían nombre, cargo, correo, celular y mensaje, y se conservan la municipalidad declarada, las fechas, el estado y la nota de atención; la lista del Súper Admin la muestra como anonimizada.
 8. **Given** un interesado que pide por correo eliminar sus datos antes del plazo, **When** el Súper Admin anonimiza su solicitud desde el panel y confirma, **Then** se vacían los mismos datos de inmediato, la acción no se puede deshacer y queda auditada sin datos personales en el detalle.
 
@@ -98,7 +98,7 @@ El administrador RRHH de una municipalidad activa ve su plan actual, el periodo 
 6. **Given** una solicitud pendiente, **When** el Súper Admin la rechaza, **Then** debe escribir una observación, la municipalidad conserva su plan, los RRHH activos reciben un correo con la observación y la acción queda auditada.
 7. **Given** una solicitud que baja a un plan con límites menores que el uso actual, **When** se aprueba, **Then** no se cierra ni elimina nada y solo se impiden nuevas altas hasta quedar bajo el límite (FR-005 de la 001); antes de aprobar, el Súper Admin ve un aviso de qué límites quedarían superados.
 8. **Given** una municipalidad suspendida o de baja, **When** su RRHH intenta solicitar un cambio, **Then** el sistema lo rechaza; una solicitud pendiente de una municipalidad que se suspende o da de baja MUST NOT poder aprobarse.
-9. **Given** un evaluador, o un RRHH de otra municipalidad, **When** intenta ver o retirar la solicitud de una municipalidad ajena, **Then** recibe la respuesta de recurso inexistente.
+9. **Given** un RRHH de otra municipalidad, **When** intenta ver o retirar la solicitud de una municipalidad ajena, **Then** recibe la respuesta de recurso inexistente (404); **and given** un evaluador, **when** intenta abrir «Mi plan» o enviar o retirar una solicitud, **then** recibe «acceso denegado» (403, rol insuficiente).
 
 ---
 
@@ -130,7 +130,7 @@ La pantalla de inicio de sesión adopta el diseño en dos columnas del prototipo
 
 **Acceptance Scenarios**:
 
-1. **Given** un visitante, **When** abre el inicio de sesión en escritorio, **Then** ve el panel de marca a un lado y el formulario (correo, contraseña, «¿Olvidaste tu contraseña?», mantener la sesión, iniciar sesión, llave de acceso, enlace para crear cuenta de postulante y aviso de que el personal entra por invitación).
+1. **Given** un visitante, **When** abre el inicio de sesión en escritorio, **Then** ve el panel de marca a un lado y el formulario con los textos actuales de la 001 en trato neutro (correo, contraseña, «Olvidé mi contraseña», «Recordarme», iniciar sesión, llave de acceso, enlace para crear cuenta de postulante y aviso de que el personal entra por invitación).
 2. **Given** un celular de 390 px, **When** abre la pantalla, **Then** el formulario aparece primero y el panel de marca se reduce o se oculta sin perder la información esencial.
 3. **Given** credenciales incorrectas o demasiados intentos, **When** se envía el formulario, **Then** los mensajes son exactamente los mismos de la feature 001.
 
@@ -164,7 +164,7 @@ La pantalla de inicio de sesión adopta el diseño en dos columnas del prototipo
 - **FR-001**: Cada plan MUST tener nombre único, una descripción corta obligatoria («para quién es», máximo 120 caracteres), una marca de recomendado, los límites de la feature 001 (usuarios, convocatorias activas, almacenamiento), precio mensual, trimestral y anual en soles, una marca de visible al público y un orden de aparición. Los precios MUST guardarse como enteros en céntimos y mostrarse en soles con dos decimales y separador de miles (S/ 2 900,00).
 - **FR-001a**: A lo sumo un plan MUST estar marcado como recomendado, y solo si es visible. Marcar otro plan MUST quitar la marca al anterior en la misma operación; ocultar el plan recomendado MUST quitarle la marca.
 - **FR-001b**: Los precios guardados (de lista y pactados) MUST ser montos finales que incluyen IGV. Todo lugar donde se muestre un precio (landing, «Mi plan», gestión de planes, aprobación de cambio de plan, resumen) MUST indicar «incluye IGV». El impuesto MUST NOT calcularse ni guardarse por separado.
-- **FR-002**: Solo el Súper Admin MUST poder crear y editar planes, sus límites, precios, visibilidad y orden; cualquier otro usuario MUST recibir la respuesta de recurso inexistente.
+- **FR-002**: Solo el Súper Admin MUST poder crear y editar planes, sus límites, precios, visibilidad y orden; cualquier otro usuario MUST recibir «acceso denegado» (403, rol insuficiente, como en el contrato de la 001), sin cambios en los datos. El 404 queda reservado para el acceso cruzado entre municipalidades y los recursos ajenos.
 - **FR-003**: Los tres precios de un plan MUST ser obligatorios, mayores que cero y con a lo sumo dos decimales al ingresarse; el sistema MUST rechazar valores inválidos indicando el campo y el motivo.
 - **FR-004**: Un plan asignado a una municipalidad o referido por una solicitud MUST NOT poder eliminarse; solo puede ocultarse. Ocultar un plan MUST NOT cambiar el plan de ninguna municipalidad.
 - **FR-005**: Cada creación o edición de plan MUST auditarse con quién, cuándo, el plan y los valores antes y después de cada campo modificado; la auditoría es de plataforma (municipalidad vacía), de solo inserción, como en FR-018 de la 001.
@@ -193,15 +193,16 @@ La pantalla de inicio de sesión adopta el diseño en dos columnas del prototipo
 - **FR-017a**: El envío de una solicitud de demo MUST NOT generar correos al solicitante; la única confirmación es el mensaje en pantalla.
 - **FR-018**: El envío MUST limitarse a 3 solicitudes por hora por IP y por correo, informando cuánto esperar al superar el límite.
 - **FR-019**: El formulario MUST incluir protección anti-spam sin servicios de terceros: un campo trampa invisible para personas (y oculto a lectores de pantalla) y un tiempo mínimo de 3 segundos (configurable en la instalación) entre la carga y el envío. La hora de carga MUST fijarla el servidor en un valor firmado incluido en el formulario; un valor ausente, alterado o con menos del tiempo mínimo cuenta como envío automatizado. Un envío detectado como automatizado MUST descartarse sin guardarse y responder igual que uno válido.
-- **FR-020**: El Súper Admin MUST poder listar las solicitudes de demo (filtro por estado, fecha en hora de Lima) y marcarlas como atendidas con una nota opcional; solo el Súper Admin MUST tener acceso.
-- **FR-021**: La recepción y la atención de una solicitud de demo MUST auditarse con el identificador de la solicitud y sin nombre, correo, celular ni mensaje en el detalle.
+- **FR-020**: El Súper Admin MUST poder listar las solicitudes de demo (filtro por estado, fecha en hora de Lima) y marcarlas como atendidas con una nota opcional; solo el Súper Admin MUST tener acceso (los demás roles reciben 403).
+- **FR-020a**: El Súper Admin MUST poder descartar como spam una solicitud de demo pendiente: pasa al estado «descartada» y sus datos de contacto se anonimizan en la misma operación (como en FR-022a). Solo una solicitud pendiente puede atenderse o descartarse, también ante acciones simultáneas.
+- **FR-021**: La recepción, la atención y el descarte de una solicitud de demo MUST auditarse con el identificador de la solicitud y sin nombre, correo, celular ni mensaje en el detalle.
 - **FR-022**: Los datos de contacto de una solicitud de demo (nombre, cargo, correo, celular y mensaje) MUST conservarse 12 meses desde su recepción; el plazo MUST quedar en la configuración de la instalación. Vencido el plazo, una tarea programada diaria MUST anonimizarlos automáticamente vaciando esos campos y conservando la municipalidad declarada, las fechas, el estado y la nota de atención. El vencimiento MUST calcularse con la hora de negocio de la base de datos, y la tarea MUST ser repetible sin efectos adicionales y recuperar los días en que no corrió.
 - **FR-022a**: El Súper Admin MUST poder anonimizar manualmente una solicitud de demo antes del plazo (por ejemplo, cuando el interesado pide la eliminación escribiendo al correo de contacto), con confirmación previa; la anonimización MUST ser irreversible.
 - **FR-022b**: La anonimización manual y cada ejecución de la tarea programada MUST auditarse con los identificadores de las solicitudes afectadas (o su cantidad, en la tarea) y sin datos personales en el detalle. La landing y la política de privacidad MUST informar el plazo de conservación y el correo de contacto para pedir la eliminación.
 
 **Cambio de plan**
 
-- **FR-023**: Un RRHH de una municipalidad MUST poder ver en «Mi plan» el plan, el periodo contratado, el precio pactado y el uso actual frente a cada límite. Los evaluadores MUST NOT acceder a esta pantalla.
+- **FR-023**: Un RRHH de una municipalidad MUST poder ver en «Mi plan» el plan, el periodo contratado, el precio pactado y el uso actual frente a cada límite. Los evaluadores MUST NOT acceder a esta pantalla (403, rol insuficiente).
 - **FR-024**: Un RRHH de una municipalidad activa MUST poder solicitar un plan visible y un periodo, distintos de la combinación actual, con un comentario obligatorio (máximo 1 000 caracteres).
 - **FR-025**: Cada municipalidad MUST tener como máximo una solicitud de cambio de plan pendiente, garantizado también ante envíos simultáneos; un RRHH de la municipalidad MUST poder retirar la pendiente.
 - **FR-026**: Las municipalidades suspendidas o de baja MUST NOT poder enviar solicitudes, y sus solicitudes pendientes MUST NOT poder aprobarse (sí rechazarse).
@@ -216,7 +217,7 @@ La pantalla de inicio de sesión adopta el diseño en dos columnas del prototipo
 
 - **FR-033**: El inicio del Súper Admin MUST mostrar, según `docs/design/prototipo/v2/admin-resumen.html`: municipalidades activas; postulaciones del mes calendario en hora de Lima (0 mientras no exista la postulación); solicitudes pendientes por tipo (correcciones de identidad, eliminaciones de cuenta, cambios de plan, demos), cada una con enlace a su lista; ingreso anual estimado; distribución de municipalidades activas por plan; y tabla de municipalidades con datos de la entidad y conteos agregados.
 - **FR-034**: El ingreso anual estimado MUST ser la suma, sobre municipalidades activas, del precio pactado anualizado (mensual × 12, trimestral × 4, anual × 1), y MUST rotularse como estimado.
-- **FR-035**: El resumen MUST contener solo agregados y datos de entidades, sin datos de postulantes (FR-016 de la 001), y MUST ser accesible solo para el Súper Admin.
+- **FR-035**: El resumen MUST contener solo agregados y datos de entidades, sin datos de postulantes (FR-016 de la 001), y MUST ser accesible solo para el Súper Admin (los demás roles reciben 403).
 - **FR-036**: Los límites de tiempo del mes («del mes») MUST calcularse con la hora de negocio de la base de datos (la misma fuente única de la 001), convertida a hora de Lima.
 
 **Inicio de sesión**
@@ -225,7 +226,7 @@ La pantalla de inicio de sesión adopta el diseño en dos columnas del prototipo
 
 **Transversales**
 
-- **FR-038**: Los textos públicos (landing, demo, inicio de sesión) MUST usar tuteo y los del panel trato neutro; todos en español claro. Las fechas MUST guardarse en UTC y mostrarse en hora de Lima. Las pantallas nuevas del panel MUST seguir `docs/design.md` y WCAG 2.1 AA.
+- **FR-038**: Los textos públicos de la landing y de la demo MUST usar tuteo; los del panel y los del inicio de sesión, trato neutro (el inicio de sesión conserva sus textos de la 001, FR-037); todos en español claro. Las fechas MUST guardarse en UTC y mostrarse en hora de Lima. Las pantallas nuevas del panel MUST seguir `docs/design.md` y WCAG 2.1 AA.
 - **FR-039**: Esta feature MUST NOT incluir pasarela de pagos, cobros, facturación electrónica ni integración con SIAF.
 
 ### Key Entities _(include if feature involves data)_
@@ -233,7 +234,7 @@ La pantalla de inicio de sesión adopta el diseño en dos columnas del prototipo
 - **Plan** (amplía la 001): nombre, descripción corta, recomendado (a lo sumo uno), límites, precio mensual, trimestral y anual en céntimos, visible al público, orden.
 - **Plan contratado de la municipalidad** (amplía Municipalidad): plan, periodo contratado (mensual, trimestral, anual) y precio pactado en céntimos, fijados al asignar o aprobar un cambio.
 - **Solicitud de cambio de plan**: pertenece a una municipalidad; RRHH que la envía, plan y periodo actuales y solicitados, comentario, estado (pendiente, aprobada, rechazada, retirada), Súper Admin que la resuelve, observación, fechas de envío y resolución.
-- **Solicitud de demo**: dato de plataforma (sin municipalidad); nombre, cargo, municipalidad declarada, correo, celular opcional, mensaje, fecha y versión de la política aceptada, estado (pendiente, atendida), quién la atendió, nota, fechas y fecha de anonimización (vacía mientras conserva los datos de contacto).
+- **Solicitud de demo**: dato de plataforma (sin municipalidad); nombre, cargo, municipalidad declarada, correo, celular opcional, mensaje, fecha y versión de la política aceptada, estado (pendiente, atendida, descartada), quién la atendió o descartó, nota, fechas y fecha de anonimización (vacía mientras conserva los datos de contacto).
 - **Configuración de precios referenciales**: indicador de la instalación que activa la marca «referenciales» en lo público.
 - **Registro de auditoría** (de la 001): se reutiliza para planes, demos y cambios de plan.
 
@@ -249,7 +250,7 @@ La pantalla de inicio de sesión adopta el diseño en dos columnas del prototipo
 - **SC-006**: Un RRHH envía una solicitud de cambio de plan en menos de 2 minutos, y tras la aprobación los nuevos límites rigen en la siguiente operación en el 100 % de los casos.
 - **SC-007**: El 100 % de los intentos de acceso cruzado a solicitudes de cambio de plan obtiene la respuesta de recurso inexistente.
 - **SC-008**: Los indicadores del resumen coinciden en el 100 % de los casos de prueba con los valores calculados a mano, y ningún registro de auditoría de esta feature contiene nombre, correo, celular ni texto libre de comentarios.
-- **SC-009**: Todas las pruebas existentes de inicio de sesión de la feature 001 pasan sin cambios después del rediseño.
+- **SC-009**: Todas las pruebas existentes de inicio de sesión de la feature 001 pasan sin cambios después del rediseño. La única prueba de `tests/Feature/Auth/*` que se modifica es `TextosEnEspanolTest`, que no verifica el comportamiento del inicio de sesión: se amplía a las pantallas nuevas y actualiza el nombre del middleware renombrado.
 
 ## Assumptions
 
