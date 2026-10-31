@@ -89,6 +89,7 @@ function datosDeAltaDeMunicipalidad(array $cambios = []): array
         'tipo' => 'provincial',
         'slug' => 'huamanga',
         'plan_id' => Plan::factory()->create()->id,
+        'periodo' => 'anual',
         'admin_nombre' => 'Rosa Huaman',
         'admin_email' => 'rosa.huaman@muni-huamanga.pe',
         ...$cambios,
@@ -129,6 +130,24 @@ function camposNuevosDePlan(?Plan $plan = null): array
         'precio_anual' => solesDe($plan->precio_anual_centimos),
         'version' => $plan->version,
     ];
+}
+
+/**
+ * Ordena las claves de forma recursiva: la columna JSON de MySQL no conserva el orden de las
+ * claves, así que `detalle` se compara con `toBe` (estricto) tras ordenar ambos lados.
+ *
+ * @param  array<array-key, mixed>|null  $valor
+ * @return array<array-key, mixed>|null
+ */
+function conClavesOrdenadas(?array $valor): ?array
+{
+    if ($valor === null) {
+        return null;
+    }
+
+    ksort($valor);
+
+    return array_map(fn (mixed $elemento): mixed => is_array($elemento) ? conClavesOrdenadas($elemento) : $elemento, $valor);
 }
 
 function superAdminConDobleFactor(): User

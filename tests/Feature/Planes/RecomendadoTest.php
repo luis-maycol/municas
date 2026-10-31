@@ -45,8 +45,8 @@ test('marcar otro plan como recomendado quita la marca al anterior y audita ambo
     $auditorias = auditoriasDeActualizacionDePlan()->keyBy('sujeto_id');
 
     expect($auditorias)->toHaveCount(2)
-        ->and($auditorias->get($estandar->id)?->detalle)->toBe(['antes' => ['recomendado' => true], 'despues' => ['recomendado' => false]])
-        ->and($auditorias->get($provincial->id)?->detalle)->toBe(['antes' => ['recomendado' => false], 'despues' => ['recomendado' => true]])
+        ->and(conClavesOrdenadas($auditorias->get($estandar->id)?->detalle))->toBe(['antes' => ['recomendado' => true], 'despues' => ['recomendado' => false]])
+        ->and(conClavesOrdenadas($auditorias->get($provincial->id)?->detalle))->toBe(['antes' => ['recomendado' => false], 'despues' => ['recomendado' => true]])
         ->and($auditorias->pluck('tenant_id')->unique()->all())->toBe([null]);
 });
 

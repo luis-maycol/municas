@@ -36,7 +36,7 @@ test('plan.creado guarda todos los campos editables, con los precios en céntimo
         ->and($auditoria->actor_id)->toBe($superAdmin->id)
         ->and($auditoria->sujeto_tipo)->toBe($plan->getMorphClass())
         ->and($auditoria->sujeto_id)->toBe($plan->id)
-        ->and($auditoria->detalle)->toBe([
+        ->and(conClavesOrdenadas($auditoria->detalle))->toBe(conClavesOrdenadas([
             'nombre' => 'Plan Regional',
             'descripcion' => 'Municipalidades con muchas áreas.',
             'max_convocatorias_activas' => 10,
@@ -48,7 +48,7 @@ test('plan.creado guarda todos los campos editables, con los precios en céntimo
             'visible' => true,
             'recomendado' => true,
             'orden' => 4,
-        ]);
+        ]));
 });
 
 test('plan.actualizado guarda solo los campos modificados y nunca version ni recomendado_unico', function () {
@@ -81,7 +81,7 @@ test('plan.actualizado guarda solo los campos modificados y nunca version ni rec
         ->and($auditoria->actor_id)->toBe($superAdmin->id)
         ->and($auditoria->sujeto_tipo)->toBe($plan->getMorphClass())
         ->and($auditoria->sujeto_id)->toBe($plan->id)
-        ->and($auditoria->detalle)->toBe([
+        ->and(conClavesOrdenadas($auditoria->detalle))->toBe(conClavesOrdenadas([
             'antes' => [
                 'descripcion' => 'Distritales con varias áreas que convocan.',
                 'precio_anual_centimos' => 590000,
@@ -94,7 +94,7 @@ test('plan.actualizado guarda solo los campos modificados y nunca version ni rec
                 'recomendado' => true,
                 'orden' => 5,
             ],
-        ]);
+        ]));
 });
 
 test('un campo sin cambio no aparece en antes ni en despues', function () {
@@ -112,7 +112,7 @@ test('un campo sin cambio no aparece en antes ni en despues', function () {
 
     $detalle = auditoriaDePlan('plan.actualizado')->detalle;
 
-    expect($detalle['antes'])->toBe(['max_usuarios' => 5])
+    expect(conClavesOrdenadas($detalle['antes']))->toBe(['max_usuarios' => 5])
         ->and($detalle['despues'])->toBe(['max_usuarios' => 8])
         ->and($detalle['antes'])->not->toHaveKeys(['nombre', 'precio_mensual_centimos', 'version', 'recomendado_unico'])
         ->and($detalle['despues'])->not->toHaveKeys(['nombre', 'precio_mensual_centimos', 'version', 'recomendado_unico']);
