@@ -27,7 +27,7 @@ export default function RegistrarMunicipalidad({
                 {planes.length === 0 && (
                     <p
                         role="status"
-                        className="max-w-2xl rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground"
+                        className="max-w-[880px] rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground"
                     >
                         Aún no hay planes. Hace falta crear uno en la sección
                         Planes para poder registrar municipalidades.

@@ -1,4 +1,9 @@
 import { Form, Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
+import GrupoDeFormulario, {
+    CLASE_DOS_COLUMNAS,
+    CLASE_FORMULARIO_DEL_PANEL,
+    PieDeFormulario,
+} from '@/components/grupo-de-formulario';
 import { Campo, CLASE_SELECT } from '@/components/municipalidad-formulario';
 import UsoDelPlan from '@/components/uso-del-plan';
 import type { LimiteDeUsuarios } from '@/components/uso-del-plan';
@@ -38,14 +43,14 @@ export default function InvitarUsuario({ limite, roles }: Props) {
                     </p>
                 </header>
 
-                <div className="max-w-2xl">
+                <div className="max-w-[880px]">
                     <UsoDelPlan limite={limite} />
                 </div>
 
                 <Form
                     {...store.form(slug)}
                     options={{ preserveScroll: true }}
-                    className="grid max-w-2xl gap-6 rounded-xl border border-border bg-card p-6 md:p-8"
+                    className={CLASE_FORMULARIO_DEL_PANEL}
                 >
                     {({ processing, errors: erroresDelServidor }) => {
                         const errors: Record<string, string | undefined> =
@@ -63,81 +68,89 @@ export default function InvitarUsuario({ limite, roles }: Props) {
                                     </Alert>
                                 )}
 
-                                <Campo
-                                    id="nombre"
-                                    etiqueta="Nombre completo"
-                                    error={errors.nombre}
-                                >
-                                    {(describedBy) => (
-                                        <Input
+                                <GrupoDeFormulario titulo="Persona invitada">
+                                    <div className={CLASE_DOS_COLUMNAS}>
+                                        <Campo
                                             id="nombre"
-                                            name="nombre"
-                                            maxLength={150}
-                                            autoComplete="off"
-                                            required
-                                            aria-invalid={invalido('nombre')}
-                                            aria-describedby={describedBy}
-                                        />
-                                    )}
-                                </Campo>
-
-                                <Campo
-                                    id="email"
-                                    etiqueta="Correo electrónico"
-                                    ayuda="Debe ser un correo que no use otra cuenta de MuniCAS."
-                                    error={errors.email}
-                                >
-                                    {(describedBy) => (
-                                        <Input
-                                            id="email"
-                                            name="email"
-                                            type="email"
-                                            maxLength={255}
-                                            autoComplete="off"
-                                            required
-                                            aria-invalid={invalido('email')}
-                                            aria-describedby={describedBy}
-                                        />
-                                    )}
-                                </Campo>
-
-                                <Campo
-                                    id="rol"
-                                    etiqueta="Rol"
-                                    ayuda="Recursos Humanos administra convocatorias y usuarios; el evaluador califica a los postulantes."
-                                    error={errors.rol}
-                                >
-                                    {(describedBy) => (
-                                        <select
-                                            id="rol"
-                                            name="rol"
-                                            defaultValue=""
-                                            required
-                                            className={CLASE_SELECT}
-                                            aria-invalid={invalido('rol')}
-                                            aria-describedby={describedBy}
+                                            etiqueta="Nombre completo"
+                                            error={errors.nombre}
                                         >
-                                            <option value="" disabled>
-                                                Seleccionar un rol
-                                            </option>
-                                            {roles.map((rol) => (
-                                                <option
-                                                    key={rol.valor}
-                                                    value={rol.valor}
-                                                >
-                                                    {rol.etiqueta}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    )}
-                                </Campo>
+                                            {(describedBy) => (
+                                                <Input
+                                                    id="nombre"
+                                                    name="nombre"
+                                                    maxLength={150}
+                                                    autoComplete="off"
+                                                    required
+                                                    aria-invalid={invalido(
+                                                        'nombre',
+                                                    )}
+                                                    aria-describedby={
+                                                        describedBy
+                                                    }
+                                                />
+                                            )}
+                                        </Campo>
 
-                                <div className="flex flex-col-reverse gap-3 sm:flex-row">
-                                    <Button
-                                        variant="outline"
-                                        asChild
-                                        className="w-full sm:w-auto"
+                                        <Campo
+                                            id="email"
+                                            etiqueta="Correo electrónico"
+                                            ayuda="Debe ser un correo que no use otra cuenta de MuniCAS."
+                                            error={errors.email}
+                                        >
+                                            {(describedBy) => (
+                                                <Input
+                                                    id="email"
+                                                    name="email"
+                                                    type="email"
+                                                    maxLength={255}
+                                                    autoComplete="off"
+                                                    required
+                                                    aria-invalid={invalido(
+                                                        'email',
+                                                    )}
+                                                    aria-describedby={
+                                                        describedBy
+                                                    }
+                                                />
+                                            )}
+                                        </Campo>
+                                    </div>
+
+                                    <Campo
+                                        id="rol"
+                                        etiqueta="Rol"
+                                        ayuda="Recursos Humanos administra convocatorias y usuarios; el evaluador califica a los postulantes."
+                                        error={errors.rol}
                                     >
+                                        {(describedBy) => (
+                                            <select
+                                                id="rol"
+                                                name="rol"
+                                                defaultValue=""
+                                                required
+                                                className={CLASE_SELECT}
+                                                aria-invalid={invalido('rol')}
+                                                aria-describedby={describedBy}
+                                            >
+                                                <option value="" disabled>
+                                                    Seleccionar un rol
+                                                </option>
+                                                {roles.map((rol) => (
+                                                    <option
+                                                        key={rol.valor}
+                                                        value={rol.valor}
+                                                    >
+                                                        {rol.etiqueta}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        )}
+                                    </Campo>
+                                </GrupoDeFormulario>
+
+                                <PieDeFormulario>
+                                    <Button variant="outline" asChild>
                                         <Link href={index(slug)}>Cancelar</Link>
                                     </Button>
                                     <Button
@@ -145,12 +158,11 @@ export default function InvitarUsuario({ limite, roles }: Props) {
                                         disabled={
                                             processing || !limite.puede_crear
                                         }
-                                        className="w-full sm:w-auto"
                                     >
                                         {processing && <Spinner />}
                                         Enviar invitación
                                     </Button>
-                                </div>
+                                </PieDeFormulario>
                             </>
                         );
                     }}

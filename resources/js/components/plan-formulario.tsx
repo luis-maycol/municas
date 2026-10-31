@@ -1,5 +1,12 @@
 import { Form, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
+import GrupoDeFormulario, {
+    CLASE_CAMPO_EN_SUBGRID,
+    CLASE_DOS_COLUMNAS,
+    CLASE_FORMULARIO_DEL_PANEL,
+    CLASE_TRES_COLUMNAS,
+    PieDeFormulario,
+} from '@/components/grupo-de-formulario';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -65,17 +72,17 @@ const PRECIOS = [
     {
         nombre: 'precio_mensual',
         columna: 'precio_mensual_centimos',
-        etiqueta: 'Precio mensual en soles (incluye IGV)',
+        etiqueta: 'Precio mensual (S/)',
     },
     {
         nombre: 'precio_trimestral',
         columna: 'precio_trimestral_centimos',
-        etiqueta: 'Precio trimestral en soles (incluye IGV)',
+        etiqueta: 'Precio trimestral (S/)',
     },
     {
         nombre: 'precio_anual',
         columna: 'precio_anual_centimos',
-        etiqueta: 'Precio anual en soles (incluye IGV)',
+        etiqueta: 'Precio anual (S/)',
     },
 ] as const;
 
@@ -136,7 +143,7 @@ export function FormularioDePlan({
         <Form
             {...accion}
             options={{ preserveScroll: true }}
-            className="grid max-w-xl gap-6 rounded-xl border border-border bg-card p-6 md:p-8"
+            className={CLASE_FORMULARIO_DEL_PANEL}
         >
             {({ processing, errors: erroresDelServidor }) => {
                 const errors: Record<string, string | undefined> =
@@ -173,271 +180,311 @@ export function FormularioDePlan({
                             />
                         )}
 
-                        <div className="grid gap-2">
-                            <Label htmlFor="nombre">Nombre del plan</Label>
-                            <Input
-                                id="nombre"
-                                name="nombre"
-                                defaultValue={plan?.nombre}
-                                maxLength={60}
-                                required
-                                aria-invalid={errors.nombre ? true : undefined}
-                                aria-describedby={
-                                    errors.nombre ? 'nombre-error' : undefined
-                                }
-                            />
-                            <InputError
-                                id="nombre-error"
-                                role="alert"
-                                message={errors.nombre}
-                                className="text-destructive"
-                            />
-                        </div>
-
-                        <div className="grid gap-2">
-                            <Label htmlFor="descripcion">
-                                Descripción: para quién es
-                            </Label>
-                            <Input
-                                id="descripcion"
-                                name="descripcion"
-                                value={descripcion}
-                                onChange={(evento) =>
-                                    setDescripcion(evento.target.value)
-                                }
-                                maxLength={MAXIMO_DESCRIPCION}
-                                required
-                                aria-invalid={
-                                    errors.descripcion ? true : undefined
-                                }
-                                aria-describedby={
-                                    errors.descripcion
-                                        ? 'descripcion-error descripcion-contador'
-                                        : 'descripcion-contador'
-                                }
-                            />
-                            <p
-                                id="descripcion-contador"
-                                className="text-sm text-muted-foreground"
-                            >
-                                {descripcion.length} de {MAXIMO_DESCRIPCION}{' '}
-                                caracteres. Se muestra en la landing y en «Mi
-                                plan».
-                            </p>
-                            <InputError
-                                id="descripcion-error"
-                                role="alert"
-                                message={errors.descripcion}
-                                className="text-destructive"
-                            />
-                        </div>
-
-                        <fieldset className="grid gap-4">
-                            <legend className="mb-2 text-sm font-semibold">
-                                Precios
-                            </legend>
-                            <p
-                                id="precios-ayuda"
-                                className="-mt-2 text-sm text-muted-foreground"
-                            >
-                                Montos finales en soles: cada precio incluye
-                                IGV. Usa punto o coma para los céntimos, con a
-                                lo sumo dos decimales.
-                            </p>
-                            {PRECIOS.map(({ nombre, columna, etiqueta }) => (
-                                <div key={nombre} className="grid gap-2">
-                                    <Label htmlFor={nombre}>{etiqueta}</Label>
-                                    <Input
-                                        id={nombre}
-                                        name={nombre}
-                                        inputMode="decimal"
-                                        autoComplete="off"
-                                        defaultValue={
-                                            plan
-                                                ? solesEditables(plan[columna])
-                                                : undefined
-                                        }
-                                        required
-                                        aria-invalid={
-                                            errors[nombre] ? true : undefined
-                                        }
-                                        aria-describedby={
-                                            errors[nombre]
-                                                ? `${nombre}-error precios-ayuda`
-                                                : 'precios-ayuda'
-                                        }
-                                    />
-                                    <InputError
-                                        id={`${nombre}-error`}
-                                        role="alert"
-                                        message={errors[nombre]}
-                                        className="text-destructive"
-                                    />
-                                </div>
-                            ))}
-                        </fieldset>
-
-                        {LIMITES.map(({ nombre, etiqueta, ayuda }) => (
-                            <div key={nombre} className="grid gap-2">
-                                <Label htmlFor={nombre}>{etiqueta}</Label>
+                        <GrupoDeFormulario titulo="Datos del plan">
+                            <div className="grid gap-2">
+                                <Label htmlFor="nombre">Nombre del plan</Label>
                                 <Input
-                                    id={nombre}
-                                    name={nombre}
-                                    type="number"
-                                    inputMode="numeric"
-                                    min={1}
-                                    step={1}
-                                    defaultValue={plan?.[nombre]}
+                                    id="nombre"
+                                    name="nombre"
+                                    defaultValue={plan?.nombre}
+                                    maxLength={60}
                                     required
                                     aria-invalid={
-                                        errors[nombre] ? true : undefined
+                                        errors.nombre ? true : undefined
                                     }
                                     aria-describedby={
-                                        errors[nombre]
-                                            ? `${nombre}-error`
-                                            : `${nombre}-ayuda`
+                                        errors.nombre
+                                            ? 'nombre-error'
+                                            : undefined
                                     }
                                 />
-                                <p
-                                    id={`${nombre}-ayuda`}
-                                    className="text-sm text-muted-foreground"
-                                >
-                                    {ayuda}
-                                </p>
                                 <InputError
-                                    id={`${nombre}-error`}
+                                    id="nombre-error"
                                     role="alert"
-                                    message={errors[nombre]}
+                                    message={errors.nombre}
                                     className="text-destructive"
                                 />
                             </div>
-                        ))}
 
-                        <div className="grid gap-2">
-                            <Label htmlFor="orden">Orden de aparición</Label>
-                            <Input
-                                id="orden"
-                                name="orden"
-                                type="number"
-                                inputMode="numeric"
-                                min={0}
-                                max={65535}
-                                step={1}
-                                defaultValue={plan?.orden}
-                                aria-invalid={errors.orden ? true : undefined}
-                                aria-describedby={
-                                    errors.orden ? 'orden-error' : 'orden-ayuda'
-                                }
-                            />
-                            <p
-                                id="orden-ayuda"
-                                className="text-sm text-muted-foreground"
-                            >
-                                Los planes se muestran de menor a mayor. Si lo
-                                dejas vacío al crear, el plan va al final.
-                            </p>
-                            <InputError
-                                id="orden-error"
-                                role="alert"
-                                message={errors.orden}
-                                className="text-destructive"
-                            />
-                        </div>
-
-                        <div className="grid gap-3">
-                            <input
-                                type="hidden"
-                                name="visible"
-                                value={visible ? '1' : '0'}
-                            />
-                            <div className="flex items-start gap-3">
-                                <Checkbox
-                                    id="visible"
-                                    checked={visible}
-                                    onCheckedChange={(marcado) => {
-                                        const esVisible = marcado === true;
-                                        setVisible(esVisible);
-
-                                        if (!esVisible) {
-                                            setRecomendado(false);
-                                        }
-                                    }}
-                                    aria-describedby="visible-ayuda"
-                                    className="mt-0.5"
-                                />
-                                <div className="grid gap-1">
-                                    <Label htmlFor="visible">
-                                        Visible al público
-                                    </Label>
-                                    <p
-                                        id="visible-ayuda"
-                                        className="text-sm text-muted-foreground"
-                                    >
-                                        Ocultarlo lo quita de la landing y de
-                                        «Mi plan», pero no cambia el plan de las
-                                        municipalidades que ya lo usan.
-                                    </p>
-                                </div>
-                            </div>
-                            <InputError
-                                role="alert"
-                                message={errors.visible}
-                                className="text-destructive"
-                            />
-
-                            <input
-                                type="hidden"
-                                name="recomendado"
-                                value={recomendado ? '1' : '0'}
-                            />
-                            <div className="flex items-start gap-3">
-                                <Checkbox
-                                    id="recomendado"
-                                    checked={recomendado}
-                                    disabled={!visible}
-                                    onCheckedChange={(marcado) =>
-                                        setRecomendado(marcado === true)
+                            <div className="grid gap-2">
+                                <Label htmlFor="descripcion">
+                                    Descripción: para quién es
+                                </Label>
+                                <Input
+                                    id="descripcion"
+                                    name="descripcion"
+                                    value={descripcion}
+                                    onChange={(evento) =>
+                                        setDescripcion(evento.target.value)
                                     }
+                                    maxLength={MAXIMO_DESCRIPCION}
+                                    required
                                     aria-invalid={
-                                        errors.recomendado ? true : undefined
+                                        errors.descripcion ? true : undefined
                                     }
                                     aria-describedby={
-                                        errors.recomendado
-                                            ? 'recomendado-error recomendado-ayuda'
-                                            : 'recomendado-ayuda'
+                                        errors.descripcion
+                                            ? 'descripcion-error descripcion-contador'
+                                            : 'descripcion-contador'
                                     }
-                                    className="mt-0.5"
                                 />
-                                <div className="grid gap-1">
-                                    <Label htmlFor="recomendado">
-                                        Plan recomendado
+                                <p
+                                    id="descripcion-contador"
+                                    className="text-sm text-muted-foreground"
+                                >
+                                    {descripcion.length} de {MAXIMO_DESCRIPCION}{' '}
+                                    caracteres. Se muestra en la landing y en
+                                    «Mi plan».
+                                </p>
+                                <InputError
+                                    id="descripcion-error"
+                                    role="alert"
+                                    message={errors.descripcion}
+                                    className="text-destructive"
+                                />
+                            </div>
+                        </GrupoDeFormulario>
+
+                        <GrupoDeFormulario
+                            titulo="Precios"
+                            idDescripcion="precios-ayuda"
+                            descripcion="Montos finales en soles: cada precio incluye IGV. Usa punto o coma para los céntimos, con a lo sumo dos decimales."
+                        >
+                            <div className={CLASE_TRES_COLUMNAS}>
+                                {PRECIOS.map(
+                                    ({ nombre, columna, etiqueta }) => (
+                                        <div
+                                            key={nombre}
+                                            className={CLASE_CAMPO_EN_SUBGRID}
+                                        >
+                                            <Label htmlFor={nombre}>
+                                                {etiqueta}
+                                            </Label>
+                                            <Input
+                                                id={nombre}
+                                                name={nombre}
+                                                inputMode="decimal"
+                                                autoComplete="off"
+                                                defaultValue={
+                                                    plan
+                                                        ? solesEditables(
+                                                              plan[columna],
+                                                          )
+                                                        : undefined
+                                                }
+                                                required
+                                                aria-invalid={
+                                                    errors[nombre]
+                                                        ? true
+                                                        : undefined
+                                                }
+                                                aria-describedby={
+                                                    errors[nombre]
+                                                        ? `${nombre}-error precios-ayuda`
+                                                        : 'precios-ayuda'
+                                                }
+                                            />
+                                            <InputError
+                                                id={`${nombre}-error`}
+                                                role="alert"
+                                                message={errors[nombre]}
+                                                className="text-destructive"
+                                            />
+                                        </div>
+                                    ),
+                                )}
+                            </div>
+                        </GrupoDeFormulario>
+
+                        <GrupoDeFormulario titulo="Límites">
+                            <div className={CLASE_TRES_COLUMNAS}>
+                                {LIMITES.map(({ nombre, etiqueta, ayuda }) => (
+                                    <div
+                                        key={nombre}
+                                        className={CLASE_CAMPO_EN_SUBGRID}
+                                    >
+                                        <Label htmlFor={nombre}>
+                                            {etiqueta}
+                                        </Label>
+                                        <Input
+                                            id={nombre}
+                                            name={nombre}
+                                            type="number"
+                                            inputMode="numeric"
+                                            min={1}
+                                            step={1}
+                                            defaultValue={plan?.[nombre]}
+                                            required
+                                            aria-invalid={
+                                                errors[nombre]
+                                                    ? true
+                                                    : undefined
+                                            }
+                                            aria-describedby={
+                                                errors[nombre]
+                                                    ? `${nombre}-error`
+                                                    : `${nombre}-ayuda`
+                                            }
+                                        />
+                                        <p
+                                            id={`${nombre}-ayuda`}
+                                            className="text-sm text-muted-foreground"
+                                        >
+                                            {ayuda}
+                                        </p>
+                                        <InputError
+                                            id={`${nombre}-error`}
+                                            role="alert"
+                                            message={errors[nombre]}
+                                            className="text-destructive"
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        </GrupoDeFormulario>
+
+                        <GrupoDeFormulario titulo="Publicación">
+                            <div className="grid gap-3">
+                                <input
+                                    type="hidden"
+                                    name="visible"
+                                    value={visible ? '1' : '0'}
+                                />
+                                <div className="flex items-start gap-3">
+                                    <Checkbox
+                                        id="visible"
+                                        checked={visible}
+                                        onCheckedChange={(marcado) => {
+                                            const esVisible = marcado === true;
+                                            setVisible(esVisible);
+
+                                            if (!esVisible) {
+                                                setRecomendado(false);
+                                            }
+                                        }}
+                                        aria-describedby="visible-ayuda"
+                                        className="mt-0.5"
+                                    />
+                                    <div className="grid gap-1">
+                                        <Label htmlFor="visible">
+                                            Visible al público
+                                        </Label>
+                                        <p
+                                            id="visible-ayuda"
+                                            className="text-sm text-muted-foreground"
+                                        >
+                                            Ocultarlo lo quita de la landing y
+                                            de «Mi plan», pero no cambia el plan
+                                            de las municipalidades que ya lo
+                                            usan.
+                                        </p>
+                                    </div>
+                                </div>
+                                <InputError
+                                    role="alert"
+                                    message={errors.visible}
+                                    className="text-destructive"
+                                />
+                            </div>
+
+                            <div className="grid gap-3">
+                                <input
+                                    type="hidden"
+                                    name="recomendado"
+                                    value={recomendado ? '1' : '0'}
+                                />
+                                <div className="flex items-start gap-3">
+                                    <Checkbox
+                                        id="recomendado"
+                                        checked={recomendado}
+                                        disabled={!visible}
+                                        onCheckedChange={(marcado) =>
+                                            setRecomendado(marcado === true)
+                                        }
+                                        aria-invalid={
+                                            errors.recomendado
+                                                ? true
+                                                : undefined
+                                        }
+                                        aria-describedby={
+                                            errors.recomendado
+                                                ? 'recomendado-error recomendado-ayuda'
+                                                : 'recomendado-ayuda'
+                                        }
+                                        className="mt-0.5"
+                                    />
+                                    <div className="grid gap-1">
+                                        <Label htmlFor="recomendado">
+                                            Plan recomendado
+                                        </Label>
+                                        <p
+                                            id="recomendado-ayuda"
+                                            className="text-sm text-muted-foreground"
+                                        >
+                                            Solo un plan visible puede serlo:
+                                            marcarlo quita la marca al que la
+                                            tenga.
+                                        </p>
+                                    </div>
+                                </div>
+                                <InputError
+                                    id="recomendado-error"
+                                    role="alert"
+                                    message={errors.recomendado}
+                                    className="text-destructive"
+                                />
+                            </div>
+
+                            <div className={CLASE_DOS_COLUMNAS}>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="orden">
+                                        Orden de aparición
                                     </Label>
+                                    <Input
+                                        id="orden"
+                                        name="orden"
+                                        type="number"
+                                        inputMode="numeric"
+                                        min={0}
+                                        max={65535}
+                                        step={1}
+                                        defaultValue={plan?.orden}
+                                        aria-invalid={
+                                            errors.orden ? true : undefined
+                                        }
+                                        aria-describedby={
+                                            errors.orden
+                                                ? 'orden-error'
+                                                : 'orden-ayuda'
+                                        }
+                                    />
                                     <p
-                                        id="recomendado-ayuda"
+                                        id="orden-ayuda"
                                         className="text-sm text-muted-foreground"
                                     >
-                                        Solo un plan visible puede serlo:
-                                        marcarlo quita la marca al que la tenga.
+                                        Los planes se muestran de menor a mayor.
+                                        Si lo dejas vacío al crear, el plan va
+                                        al final.
                                     </p>
+                                    <InputError
+                                        id="orden-error"
+                                        role="alert"
+                                        message={errors.orden}
+                                        className="text-destructive"
+                                    />
                                 </div>
                             </div>
-                            <InputError
-                                id="recomendado-error"
-                                role="alert"
-                                message={errors.recomendado}
-                                className="text-destructive"
-                            />
-                        </div>
+                        </GrupoDeFormulario>
 
-                        <div className="flex flex-wrap items-center gap-3">
+                        <PieDeFormulario>
+                            <Button variant="outline" asChild>
+                                <Link href={index()}>Cancelar</Link>
+                            </Button>
                             <Button type="submit" disabled={processing}>
                                 {processing && <Spinner />}
                                 {etiquetaDelBoton}
                             </Button>
-                            <Button variant="outline" asChild>
-                                <Link href={index()}>Cancelar</Link>
-                            </Button>
-                        </div>
+                        </PieDeFormulario>
                     </>
                 );
             }}

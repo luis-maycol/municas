@@ -1,6 +1,11 @@
 import { Form, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
+import GrupoDeFormulario, {
+    CLASE_DOS_COLUMNAS,
+    CLASE_FORMULARIO_DEL_PANEL,
+    PieDeFormulario,
+} from '@/components/grupo-de-formulario';
 import InputError from '@/components/input-error';
 import LogoMunicipalidad from '@/components/logo-municipalidad';
 import { Button } from '@/components/ui/button';
@@ -124,7 +129,7 @@ export default function MunicipalidadFormulario({
         <Form
             {...accion}
             options={{ preserveScroll: true }}
-            className="grid max-w-2xl gap-6 rounded-xl border border-border bg-card p-6 md:p-8"
+            className={CLASE_FORMULARIO_DEL_PANEL}
         >
             {({ processing, errors: erroresDelServidor }) => {
                 const errors: Record<string, string | undefined> =
@@ -134,11 +139,7 @@ export default function MunicipalidadFormulario({
 
                 return (
                     <>
-                        <fieldset className="grid gap-6">
-                            <legend className="mb-2 text-base font-semibold">
-                                Datos de la entidad
-                            </legend>
-
+                        <GrupoDeFormulario titulo="Datos de la entidad">
                             <Campo
                                 id="razon_social"
                                 etiqueta="Razón social"
@@ -159,7 +160,7 @@ export default function MunicipalidadFormulario({
                                 )}
                             </Campo>
 
-                            <div className="grid gap-6 sm:grid-cols-2">
+                            <div className={CLASE_DOS_COLUMNAS}>
                                 <Campo
                                     id="ruc"
                                     etiqueta="RUC"
@@ -202,7 +203,7 @@ export default function MunicipalidadFormulario({
                                 </Campo>
                             </div>
 
-                            <div className="grid gap-6 sm:grid-cols-2">
+                            <div className={CLASE_DOS_COLUMNAS}>
                                 <Campo
                                     id="tipo"
                                     etiqueta="Tipo de municipalidad"
@@ -234,49 +235,49 @@ export default function MunicipalidadFormulario({
                                         </select>
                                     )}
                                 </Campo>
-                            </div>
 
-                            {esAlta ? (
-                                <Campo
-                                    id="slug"
-                                    etiqueta="Identificador corto"
-                                    ayuda="De 3 a 40 caracteres: minúsculas, números y guiones. Forma la dirección de la municipalidad y solo se corrige mientras no tenga convocatorias publicadas."
-                                    error={errors.slug}
-                                >
-                                    {(describedBy) => (
+                                {esAlta ? (
+                                    <Campo
+                                        id="slug"
+                                        etiqueta="Identificador corto"
+                                        ayuda="De 3 a 40 caracteres: minúsculas, números y guiones. Forma la dirección de la municipalidad y solo se corrige mientras no tenga convocatorias publicadas."
+                                        error={errors.slug}
+                                    >
+                                        {(describedBy) => (
+                                            <Input
+                                                id="slug"
+                                                name="slug"
+                                                minLength={3}
+                                                maxLength={40}
+                                                className="font-mono"
+                                                required
+                                                aria-invalid={invalido('slug')}
+                                                aria-describedby={describedBy}
+                                            />
+                                        )}
+                                    </Campo>
+                                ) : (
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="slug">
+                                            Identificador corto
+                                        </Label>
                                         <Input
                                             id="slug"
-                                            name="slug"
-                                            minLength={3}
-                                            maxLength={40}
-                                            className="font-mono"
-                                            required
-                                            aria-invalid={invalido('slug')}
-                                            aria-describedby={describedBy}
+                                            value={municipalidad?.slug ?? ''}
+                                            readOnly
+                                            aria-describedby="slug-ayuda"
+                                            className="bg-muted font-mono text-muted-foreground"
                                         />
-                                    )}
-                                </Campo>
-                            ) : (
-                                <div className="grid gap-2">
-                                    <Label htmlFor="slug">
-                                        Identificador corto
-                                    </Label>
-                                    <Input
-                                        id="slug"
-                                        value={municipalidad?.slug ?? ''}
-                                        readOnly
-                                        aria-describedby="slug-ayuda"
-                                        className="bg-muted font-mono text-muted-foreground"
-                                    />
-                                    <p
-                                        id="slug-ayuda"
-                                        className="text-sm text-muted-foreground"
-                                    >
-                                        No se edita aquí. Se corrige desde el
-                                        detalle de la municipalidad.
-                                    </p>
-                                </div>
-                            )}
+                                        <p
+                                            id="slug-ayuda"
+                                            className="text-sm text-muted-foreground"
+                                        >
+                                            No se edita aquí. Se corrige desde
+                                            el detalle de la municipalidad.
+                                        </p>
+                                    </div>
+                                )}
+                            </div>
 
                             {esAlta && (
                                 <Campo
@@ -310,14 +311,10 @@ export default function MunicipalidadFormulario({
                                     </span>
                                 </div>
                             )}
-                        </fieldset>
+                        </GrupoDeFormulario>
 
-                        <fieldset className="grid gap-6 border-t border-border pt-6">
-                            <legend className="mb-2 text-base font-semibold">
-                                Plan contratado
-                            </legend>
-
-                            <div className="grid gap-6 sm:grid-cols-2">
+                        <GrupoDeFormulario titulo="Plan contratado">
+                            <div className={CLASE_DOS_COLUMNAS}>
                                 <Campo
                                     id="plan_id"
                                     etiqueta="Plan"
@@ -415,68 +412,66 @@ export default function MunicipalidadFormulario({
                                     'Elegir el plan y el periodo para ver el precio que se pactará.'
                                 )}
                             </p>
-                        </fieldset>
+                        </GrupoDeFormulario>
 
                         {esAlta && (
-                            <fieldset className="grid gap-6 border-t border-border pt-6">
-                                <legend className="mb-2 text-base font-semibold">
-                                    Primer administrador de Recursos Humanos
-                                </legend>
-                                <p className="text-sm text-muted-foreground">
-                                    La persona recibe una invitación por correo
-                                    para activar su cuenta.
-                                </p>
-                                <Campo
-                                    id="admin_nombre"
-                                    etiqueta="Nombre completo"
-                                    error={errors.admin_nombre}
-                                >
-                                    {(describedBy) => (
-                                        <Input
-                                            id="admin_nombre"
-                                            name="admin_nombre"
-                                            maxLength={150}
-                                            autoComplete="off"
-                                            required
-                                            aria-invalid={invalido(
-                                                'admin_nombre',
-                                            )}
-                                            aria-describedby={describedBy}
-                                        />
-                                    )}
-                                </Campo>
-                                <Campo
-                                    id="admin_email"
-                                    etiqueta="Correo electrónico"
-                                    error={errors.admin_email}
-                                >
-                                    {(describedBy) => (
-                                        <Input
-                                            id="admin_email"
-                                            name="admin_email"
-                                            type="email"
-                                            maxLength={255}
-                                            autoComplete="off"
-                                            required
-                                            aria-invalid={invalido(
-                                                'admin_email',
-                                            )}
-                                            aria-describedby={describedBy}
-                                        />
-                                    )}
-                                </Campo>
-                            </fieldset>
+                            <GrupoDeFormulario
+                                titulo="Primer administrador de Recursos Humanos"
+                                descripcion="La persona recibe una invitación por correo para activar su cuenta."
+                            >
+                                <div className={CLASE_DOS_COLUMNAS}>
+                                    <Campo
+                                        id="admin_nombre"
+                                        etiqueta="Nombre completo"
+                                        error={errors.admin_nombre}
+                                    >
+                                        {(describedBy) => (
+                                            <Input
+                                                id="admin_nombre"
+                                                name="admin_nombre"
+                                                maxLength={150}
+                                                autoComplete="off"
+                                                required
+                                                aria-invalid={invalido(
+                                                    'admin_nombre',
+                                                )}
+                                                aria-describedby={describedBy}
+                                            />
+                                        )}
+                                    </Campo>
+                                    <Campo
+                                        id="admin_email"
+                                        etiqueta="Correo electrónico"
+                                        error={errors.admin_email}
+                                    >
+                                        {(describedBy) => (
+                                            <Input
+                                                id="admin_email"
+                                                name="admin_email"
+                                                type="email"
+                                                maxLength={255}
+                                                autoComplete="off"
+                                                required
+                                                aria-invalid={invalido(
+                                                    'admin_email',
+                                                )}
+                                                aria-describedby={describedBy}
+                                            />
+                                        )}
+                                    </Campo>
+                                </div>
+                            </GrupoDeFormulario>
                         )}
 
-                        <div className="flex flex-wrap items-center gap-3">
+                        <PieDeFormulario>
+                            <Button variant="outline" asChild>
+                                <Link href={index()}>Cancelar</Link>
+                            </Button>
                             <Button type="submit" disabled={processing}>
                                 {processing && <Spinner />}
                                 {etiquetaDelBoton}
                             </Button>
-                            <Button variant="outline" asChild>
-                                <Link href={index()}>Cancelar</Link>
-                            </Button>
-                        </div>
+                        </PieDeFormulario>
                     </>
                 );
             }}
