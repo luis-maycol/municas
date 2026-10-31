@@ -6,7 +6,7 @@ Mismas reglas que la 001 ([contrato de la 001](../../001-core-multitenant-acceso
 
 | Método | Ruta    | Nombre       | Acción                                                                                                                                                                                                                                                                                                                                                                                             | FR                          |
 | ------ | ------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| GET    | `/`     | `home`       | `LandingController`: página `landing`. Props: `planes[]` (visibles, por `orden`: `id`, `nombre`, `descripcion`, `recomendado`, límites, y por periodo `{centimos, ahorro_porcentaje\|null}`), `precios_referenciales`, `marca` (anti-spam cifrada), `politica_version`, `conservacion_meses`, `correo_contacto`, `inicio` (`postulante`\|`super_admin`\|`personal`\|`null`)                        | FR-007, 011–016, 012a, 022b |
+| GET    | `/`     | `home`       | `LandingController`: página `landing`. Props: `planes[]` (visibles, por `orden`: `id`, `nombre`, `descripcion`, `recomendado`, límites, y por periodo `{centimos, ahorro_porcentaje\|null}`), `precios_referenciales`, `marca` (anti-spam cifrada), `politica_version`, `conservacion_meses`, `correo_contacto`, `inicio` (`postulante`\|`panel`\|`null`)                                          | FR-007, 011–016, 012a, 022b |
 | POST   | `/demo` | `demo.store` | `throttle:demo` (3/h por IP y 3/h por correo ⇒ 429 con minutos de espera). Campos: `nombre`, `cargo`, `municipalidad_declarada`, `correo`, `celular?`, `mensaje`, `acepta_politica`, `sitio_web` (trampa, debe venir vacío), `marca`. Válido o automatizado ⇒ mismo redirect a `home` con el toast «Recibimos tu solicitud; te escribiremos al correo que indicaste». Inválido ⇒ errores por campo | FR-017–019, 017a            |
 
 `demo` se añade a `config('municas.slugs_reservados')`.
@@ -45,9 +45,10 @@ Los evaluadores no tienen estas rutas (`rol:rrhh` ⇒ 404 por la regla de la 001
 
 ## Destino de «Ir a mi panel» (FR-014)
 
-| `inicio`      | Función de Wayfinder                    |
-| ------------- | --------------------------------------- |
-| `postulante`  | `postulante.perfil.show()`              |
-| `super_admin` | `admin.inicio()`                        |
-| `personal`    | `dashboard()`                           |
-| `null`        | se muestra «Iniciar sesión» (`login()`) |
+| `inicio`     | Función de Wayfinder                                                                         |
+| ------------ | -------------------------------------------------------------------------------------------- |
+| `postulante` | `postulante.perfil.show()`                                                                   |
+| `panel`      | `dashboard()` (personal; el Súper Admin pasa por ahí y `InicioSegunRol` lo lleva al resumen) |
+| `null`       | se muestra «Iniciar sesión» (`login()`)                                                      |
+
+Así la landing no depende de la ruta `admin.inicio`, que nace con la historia 5.
