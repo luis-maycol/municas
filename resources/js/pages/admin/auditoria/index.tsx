@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
+import { valorLegible } from '@/lib/auditoria';
 import { formatearFechaHora } from '@/lib/fecha';
 import { index } from '@/routes/admin/auditoria';
 
@@ -25,22 +26,6 @@ type Paginado<T> = {
     prev_page_url: string | null;
     next_page_url: string | null;
 };
-
-function valorLegible(valor: unknown): string {
-    if (valor === null || valor === undefined) {
-        return '—';
-    }
-
-    if (
-        typeof valor === 'string' ||
-        typeof valor === 'number' ||
-        typeof valor === 'boolean'
-    ) {
-        return String(valor);
-    }
-
-    return JSON.stringify(valor);
-}
 
 /**
  * El `detalle` tal como se guardó: el DNI ya viene enmascarado (`****5678`).
