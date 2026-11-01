@@ -29,6 +29,9 @@ export default function PostulanteLayout({
         isCurrentOrParentUrl('/postulante/formaciones') ||
         isCurrentOrParentUrl('/postulante/experiencias');
 
+    // Configuración de la cuenta (settings/*): contraseña, doble factor y llaves de acceso.
+    const enSeguridad = isCurrentOrParentUrl('/settings');
+
     return (
         <div className="min-h-svh bg-background text-foreground">
             <a
@@ -63,7 +66,15 @@ export default function PostulanteLayout({
                             <li>
                                 <Link
                                     href={seguridad()}
-                                    className={CLASE_ENLACE}
+                                    aria-current={
+                                        isCurrentUrl(seguridad())
+                                            ? 'page'
+                                            : undefined
+                                    }
+                                    className={cn(
+                                        CLASE_ENLACE,
+                                        enSeguridad && CLASE_ENLACE_ACTIVO,
+                                    )}
                                 >
                                     Contraseña y seguridad
                                 </Link>
