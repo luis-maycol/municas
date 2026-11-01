@@ -15,10 +15,10 @@ export default function AgregarExperiencia({ registradas, tope }: Props) {
 
             <div className="flex flex-col gap-6">
                 <header className="space-y-1">
-                    <h1 className="text-[1.625rem] leading-tight font-bold">
+                    <h1 className="text-titulo-pagina font-bold">
                         Agregar experiencia
                     </h1>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-cuerpo text-muted-foreground">
                         Se mostrará en todas tus postulaciones.
                     </p>
                 </header>

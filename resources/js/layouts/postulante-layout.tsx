@@ -8,7 +8,7 @@ import { show as perfil } from '@/routes/postulante/perfil';
 import { edit as seguridad } from '@/routes/security';
 
 const CLASE_ENLACE =
-    'inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-muted-foreground no-underline transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none';
+    'inline-flex min-h-11 items-center rounded-lg px-3 text-celda font-medium text-muted-foreground no-underline transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none';
 
 const CLASE_ENLACE_ACTIVO = 'bg-secondary font-semibold text-primary';
 
@@ -72,7 +72,7 @@ export default function PostulanteLayout({
                     </nav>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-x-2 text-ayuda text-muted-foreground">
                     <span className="break-words">{auth.user.name}</span>
                     <span aria-hidden="true">·</span>
                     <Link

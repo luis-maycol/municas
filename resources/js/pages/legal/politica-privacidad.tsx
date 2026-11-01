@@ -16,10 +16,10 @@ export default function PoliticaPrivacidad({ version }: Props) {
 
             <article className="rounded-xl border border-border bg-card p-6 sm:p-8">
                 <header className="mb-6">
-                    <h1 className="text-[1.625rem] leading-tight font-bold tracking-tight">
+                    <h1 className="text-titulo-pagina font-bold tracking-tight">
                         Política de privacidad
                     </h1>
-                    <p className="mt-2 text-sm text-muted-foreground">
+                    <p className="mt-2 text-cuerpo text-muted-foreground">
                         Versión{' '}
                         <span className="font-mono text-foreground">
                             {version}
@@ -37,11 +37,11 @@ export default function PoliticaPrivacidad({ version }: Props) {
                     </AlertDescription>
                 </Alert>
 
-                <div className="max-w-[72ch] space-y-8 text-[0.9375rem] leading-relaxed text-foreground">
+                <div className="max-w-[72ch] space-y-8 text-cuerpo leading-relaxed text-foreground">
                     <section aria-labelledby="finalidad">
                         <h2
                             id="finalidad"
-                            className="mb-2 text-base font-semibold"
+                            className="mb-2 text-titulo-tarjeta font-semibold"
                         >
                             Para qué usamos tus datos
                         </h2>
@@ -55,7 +55,10 @@ export default function PoliticaPrivacidad({ version }: Props) {
                     </section>
 
                     <section aria-labelledby="datos">
-                        <h2 id="datos" className="mb-2 text-base font-semibold">
+                        <h2
+                            id="datos"
+                            className="mb-2 text-titulo-tarjeta font-semibold"
+                        >
                             Qué datos registramos
                         </h2>
                         <ul className="list-disc space-y-1 pl-5">
@@ -77,7 +80,7 @@ export default function PoliticaPrivacidad({ version }: Props) {
                     <section aria-labelledby="acceso">
                         <h2
                             id="acceso"
-                            className="mb-2 text-base font-semibold"
+                            className="mb-2 text-titulo-tarjeta font-semibold"
                         >
                             Quién puede verlos
                         </h2>
@@ -92,7 +95,7 @@ export default function PoliticaPrivacidad({ version }: Props) {
                     <section aria-labelledby="derechos">
                         <h2
                             id="derechos"
-                            className="mb-2 text-base font-semibold"
+                            className="mb-2 text-titulo-tarjeta font-semibold"
                         >
                             Tus derechos
                         </h2>
@@ -109,7 +112,7 @@ export default function PoliticaPrivacidad({ version }: Props) {
                     <section aria-labelledby="conservacion">
                         <h2
                             id="conservacion"
-                            className="mb-2 text-base font-semibold"
+                            className="mb-2 text-titulo-tarjeta font-semibold"
                         >
                             Cuánto tiempo los conservamos
                         </h2>

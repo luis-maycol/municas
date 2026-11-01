@@ -11,7 +11,12 @@ export default function AppSidebarLayout({
     return (
         <AppShell variant="sidebar">
             <AppSidebar />
-            <AppContent variant="sidebar" className="min-w-0 overflow-x-clip">
+            {/* `data-densidad="panel"`: los botones bajan a 40 px de alto (docs/design.md). */}
+            <AppContent
+                variant="sidebar"
+                data-densidad="panel"
+                className="min-w-0 overflow-x-clip"
+            >
                 <AppSidebarHeader breadcrumbs={breadcrumbs} />
                 <AvisoDeSuspension className="mx-4 mt-4 w-auto md:mx-8" />
                 {children}

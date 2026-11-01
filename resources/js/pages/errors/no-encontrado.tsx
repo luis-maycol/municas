@@ -12,10 +12,10 @@ export default function NoEncontrado() {
             <Head title="Página no encontrada" />
 
             <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background p-6 text-center text-foreground">
-                <p className="text-sm font-medium text-muted-foreground">
+                <p className="text-ayuda font-medium text-muted-foreground">
                     Error 404
                 </p>
-                <h1 className="text-2xl font-semibold">
+                <h1 className="text-titulo-pagina font-bold">
                     No encontramos lo que busca
                 </h1>
                 <p className="max-w-md text-muted-foreground">

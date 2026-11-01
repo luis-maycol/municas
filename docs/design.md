@@ -110,7 +110,8 @@ MuniCAS lo usan dos públicos: personal municipal que trabaja con listas y formu
     - celdas de tabla y listas de datos 15 px;
     - etiquetas de campo 14–15 px / 600;
     - ayudas, descripciones y mensajes de error 14 px;
-    - menú lateral 16 px.
+    - menú lateral 16 px;
+    - botones 15 px / 600.
 - Ningún texto de la interfaz baja de 12 px (solo insignias y títulos de sección del menú, en mayúsculas).
 - Máximo 72 caracteres por línea en texto corrido.
 
@@ -126,7 +127,7 @@ MuniCAS lo usan dos públicos: personal municipal que trabaja con listas y formu
 
 ## Componentes
 
-- **Botón primario:** alto 44 px (40 px en paneles densos), radio 8 px, fondo primario, texto blanco 600. Hover: `primary-hover`. Sin sombras.
+- **Botón primario:** alto 44 px en el área del postulante y en las páginas públicas, 40 px en el panel (el contenido del panel lleva `data-densidad="panel"`); radio 8 px, fondo primario, texto blanco 15 px / 600 (`text-etiqueta`). Hover: `primary-hover`. Sin sombras.
 - **Botón secundario:** fondo blanco, borde `line-strong`, texto `ink`. **Peligro:** fondo blanco, borde y texto `danger`; solo para acciones destructivas.
 - **Campos:** etiqueta siempre visible encima, nunca etiqueta flotante. Alto 44 px, borde `line-strong`, radio 8 px. Los campos de solo lectura usan fondo `#F1F4F8` y se explica por qué (por ejemplo, DNI inmutable).
 - **Foco:** anillo de 2 px `primary` con desplazamiento de 2 px, visible siempre con teclado.
