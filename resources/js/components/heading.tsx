@@ -12,14 +12,16 @@ export default function Heading({
             <h2
                 className={
                     variant === 'small'
-                        ? 'mb-0.5 text-base font-medium'
+                        ? 'mb-0.5 text-titulo-tarjeta font-semibold'
                         : 'text-xl font-semibold tracking-tight'
                 }
             >
                 {title}
             </h2>
             {description && (
-                <p className="text-sm text-muted-foreground">{description}</p>
+                <p className="text-ayuda text-muted-foreground">
+                    {description}
+                </p>
             )}
         </header>
     );

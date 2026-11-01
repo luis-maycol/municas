@@ -32,10 +32,10 @@ export default function Metricas({
 
             <div className="flex flex-col gap-6 p-4 md:p-8">
                 <header className="space-y-1">
-                    <h1 className="text-[1.75rem] leading-tight font-bold">
+                    <h1 className="text-titulo-pagina font-bold">
                         Métricas de uso
                     </h1>
-                    <p className="max-w-[72ch] text-sm text-muted-foreground">
+                    <p className="max-w-[72ch] text-cuerpo text-muted-foreground">
                         Consumo de cada municipalidad frente a su plan. Solo se
                         muestran conteos; los datos de postulantes y los
                         expedientes no se consultan desde aquí.
@@ -44,7 +44,7 @@ export default function Metricas({
 
                 {municipalidades.data.length === 0 ? (
                     <div className="rounded-xl border border-border bg-card p-8">
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-ayuda text-muted-foreground">
                             Aún no hay municipalidades registradas.
                         </p>
                     </div>
@@ -57,10 +57,10 @@ export default function Metricas({
                             >
                                 <div className="flex flex-wrap items-start justify-between gap-3">
                                     <div className="min-w-0 space-y-1">
-                                        <h2 className="text-base font-semibold break-words">
+                                        <h2 className="text-titulo-tarjeta font-semibold break-words">
                                             {municipalidad.razon_social}
                                         </h2>
-                                        <p className="text-sm text-muted-foreground">
+                                        <p className="text-ayuda text-muted-foreground">
                                             Plan{' '}
                                             {municipalidad.metricas.plan.nombre}
                                         </p>

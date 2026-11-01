@@ -59,6 +59,22 @@
     --font-mono:
         'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
+    /* Escala tipográfica 1.3.0 (docs/design.md): utilidades text-cuerpo, text-etiqueta… */
+    --text-titulo-pagina: 1.75rem;
+    --text-titulo-pagina--line-height: 1.2;
+    --text-titulo-tarjeta: 1.125rem;
+    --text-titulo-tarjeta--line-height: 1.4;
+    --text-cuerpo: 1rem;
+    --text-cuerpo--line-height: 1.5;
+    --text-menu: 1rem;
+    --text-menu--line-height: 1.375;
+    --text-celda: 0.9375rem;
+    --text-celda--line-height: 1.45;
+    --text-etiqueta: 0.9375rem;
+    --text-etiqueta--line-height: 1.35;
+    --text-ayuda: 0.875rem;
+    --text-ayuda--line-height: 1.45;
+
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
     --radius-sm: calc(var(--radius) - 4px);
@@ -206,6 +222,6 @@
     }
 
     body {
-        @apply bg-background text-foreground;
+        @apply bg-background text-cuerpo text-foreground;
     }
 }

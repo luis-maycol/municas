@@ -145,7 +145,7 @@ export default function TwoFactorRecoveryCodes({
                                     )}
                                 </div>
 
-                                <div className="text-xs text-muted-foreground select-none">
+                                <div className="text-ayuda text-muted-foreground select-none">
                                     <p id="regenerate-warning">
                                         Cada código de recuperación se usa una
                                         sola vez y se elimina después. Para

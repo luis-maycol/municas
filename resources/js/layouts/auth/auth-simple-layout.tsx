@@ -22,8 +22,10 @@ export default function AuthSimpleLayout({
                         </Link>
 
                         <div className="space-y-2 text-center">
-                            <h1 className="text-xl font-medium">{title}</h1>
-                            <p className="text-center text-sm text-muted-foreground">
+                            <h1 className="text-titulo-pagina font-bold">
+                                {title}
+                            </h1>
+                            <p className="text-center text-cuerpo text-muted-foreground">
                                 {description}
                             </p>
                         </div>

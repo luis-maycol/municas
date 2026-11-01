@@ -49,7 +49,7 @@ export default function AceptarInvitacion({ token, invitacion, error }: Props) {
                                 </Alert>
                             )}
 
-                            <dl className="grid gap-1 rounded-lg border border-border bg-card p-4 text-sm">
+                            <dl className="grid gap-1 rounded-lg border border-border bg-card p-4 text-celda">
                                 {invitacion.razon_social && (
                                     <div className="flex flex-wrap gap-x-2">
                                         <dt className="text-muted-foreground">
@@ -113,7 +113,7 @@ export default function AceptarInvitacion({ token, invitacion, error }: Props) {
                                 />
                                 <p
                                     id="password-ayuda"
-                                    className="text-sm text-muted-foreground"
+                                    className="text-ayuda text-muted-foreground"
                                 >
                                     Mínimo 12 caracteres. Después deberás
                                     activar la verificación en dos pasos.
@@ -164,7 +164,7 @@ export default function AceptarInvitacion({ token, invitacion, error }: Props) {
                                 Activar cuenta
                             </Button>
 
-                            <p className="text-sm text-muted-foreground">
+                            <p className="text-ayuda text-muted-foreground">
                                 Este enlace se puede usar una sola vez. Si la
                                 invitación no se esperaba, el mensaje se puede
                                 ignorar.

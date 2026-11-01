@@ -37,9 +37,7 @@ function Campo({ id, etiqueta, ayuda, error, children }: CampoProps) {
 
     return (
         <div className="grid content-start gap-1.5">
-            <Label htmlFor={id} className="text-[0.8125rem] font-semibold">
-                {etiqueta}
-            </Label>
+            <Label htmlFor={id}>{etiqueta}</Label>
             {children({
                 'aria-describedby': descripcion || undefined,
                 'aria-invalid': error ? true : undefined,
@@ -47,7 +45,7 @@ function Campo({ id, etiqueta, ayuda, error, children }: CampoProps) {
             {ayuda && (
                 <p
                     id={`${id}-ayuda`}
-                    className="text-[0.8125rem] leading-snug text-muted-foreground"
+                    className="text-ayuda text-muted-foreground"
                 >
                     {ayuda}
                 </p>
@@ -96,10 +94,10 @@ export default function Register({ passwordRules, politicaVersion }: Props) {
         <>
             <Head title="Crear cuenta" />
 
-            <h1 className="mb-2 text-[1.75rem] leading-tight font-bold tracking-tight">
+            <h1 className="mb-2 text-titulo-pagina font-bold tracking-tight">
                 Crea tu cuenta de postulante
             </h1>
-            <p className="mb-7 max-w-[560px] text-[0.9375rem] leading-normal text-muted-foreground">
+            <p className="mb-7 max-w-[560px] text-cuerpo text-muted-foreground">
                 Con una sola cuenta puedes postular a convocatorias de cualquier
                 municipalidad. Tus datos personales se registran una vez.
             </p>
@@ -113,10 +111,10 @@ export default function Register({ passwordRules, politicaVersion }: Props) {
             >
                 {({ processing, errors }) => (
                     <>
-                        <h2 className="mb-1 text-base font-semibold">
+                        <h2 className="mb-1 text-titulo-tarjeta font-semibold">
                             Datos personales
                         </h2>
-                        <p className="mb-5 text-sm text-muted-foreground">
+                        <p className="mb-5 text-ayuda text-muted-foreground">
                             El DNI, los nombres y la fecha de nacimiento no se
                             podrán modificar desde tu perfil. Verifica que
                             coincidan con tu documento.
@@ -219,7 +217,9 @@ export default function Register({ passwordRules, politicaVersion }: Props) {
 
                         <hr className="my-6 border-border" />
 
-                        <h2 className="mb-4 text-base font-semibold">Acceso</h2>
+                        <h2 className="mb-4 text-titulo-tarjeta font-semibold">
+                            Acceso
+                        </h2>
 
                         <div className="grid gap-x-5 gap-y-[18px] sm:grid-cols-2">
                             <Campo
@@ -279,7 +279,7 @@ export default function Register({ passwordRules, politicaVersion }: Props) {
                                 />
                                 <Label
                                     htmlFor="acepta_politica"
-                                    className="block text-sm leading-normal font-normal"
+                                    className="block text-cuerpo font-normal"
                                 >
                                     He leído y acepto la{' '}
                                     <a

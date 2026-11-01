@@ -53,7 +53,7 @@ const ESTADOS_DE_INVITACION: Record<string, string> = {
 function Dato({ etiqueta, children }: { etiqueta: string; children: string }) {
     return (
         <div className="grid gap-0.5">
-            <dt className="text-sm text-muted-foreground">{etiqueta}</dt>
+            <dt className="text-ayuda text-muted-foreground">{etiqueta}</dt>
             <dd className="font-medium">{children}</dd>
         </div>
     );
@@ -79,7 +79,7 @@ export default function DetalleDeMunicipalidad({
                             className="size-14"
                         />
                         <div className="space-y-1">
-                            <h1 className="text-[1.75rem] leading-tight font-bold">
+                            <h1 className="text-titulo-pagina font-bold">
                                 {municipalidad.razon_social}
                             </h1>
                             <EstadoMunicipalidad
@@ -104,7 +104,7 @@ export default function DetalleDeMunicipalidad({
                         >
                             <h2
                                 id="datos-titulo"
-                                className="mb-4 text-base font-semibold"
+                                className="mb-4 text-titulo-tarjeta font-semibold"
                             >
                                 Datos de la entidad
                             </h2>
@@ -127,7 +127,7 @@ export default function DetalleDeMunicipalidad({
                         >
                             <h2
                                 id="plan-titulo"
-                                className="mb-4 text-base font-semibold"
+                                className="mb-4 text-titulo-tarjeta font-semibold"
                             >
                                 Plan contratado
                             </h2>
@@ -151,11 +151,11 @@ export default function DetalleDeMunicipalidad({
                         >
                             <h2
                                 id="identificador-titulo"
-                                className="mb-2 text-base font-semibold"
+                                className="mb-2 text-titulo-tarjeta font-semibold"
                             >
                                 Corregir identificador corto
                             </h2>
-                            <p className="mb-4 text-sm text-muted-foreground">
+                            <p className="mb-4 text-ayuda text-muted-foreground">
                                 Solo se puede corregir mientras la municipalidad
                                 no tenga convocatorias publicadas, porque cambia
                                 la dirección de sus páginas.
@@ -221,11 +221,11 @@ export default function DetalleDeMunicipalidad({
                         >
                             <h2
                                 id="consumo-titulo"
-                                className="mb-2 text-base font-semibold"
+                                className="mb-2 text-titulo-tarjeta font-semibold"
                             >
                                 Uso frente al plan {metricas.plan.nombre}
                             </h2>
-                            <p className="mb-4 text-sm text-muted-foreground">
+                            <p className="mb-4 text-ayuda text-muted-foreground">
                                 Solo conteos. Los datos de postulantes y los
                                 expedientes no se consultan desde aquí.
                             </p>
@@ -237,11 +237,11 @@ export default function DetalleDeMunicipalidad({
                         >
                             <h2
                                 id="estado-titulo"
-                                className="mb-2 text-base font-semibold"
+                                className="mb-2 text-titulo-tarjeta font-semibold"
                             >
                                 Estado de la municipalidad
                             </h2>
-                            <p className="mb-4 text-sm text-muted-foreground">
+                            <p className="mb-4 text-ayuda text-muted-foreground">
                                 {municipalidad.estado === 'activa' &&
                                     'Activa: su personal trabaja con normalidad. Suspenderla es reversible; la baja es definitiva.'}
                                 {municipalidad.estado === 'suspendida' &&
@@ -262,13 +262,13 @@ export default function DetalleDeMunicipalidad({
                         >
                             <h2
                                 id="administrador-titulo"
-                                className="mb-4 text-base font-semibold"
+                                className="mb-4 text-titulo-tarjeta font-semibold"
                             >
                                 Administrador de Recursos Humanos
                             </h2>
 
                             {administrador === null ? (
-                                <p className="text-sm text-muted-foreground">
+                                <p className="text-ayuda text-muted-foreground">
                                     Esta municipalidad no tiene una invitación
                                     de administrador registrada.
                                 </p>
@@ -328,7 +328,7 @@ export default function DetalleDeMunicipalidad({
                                                             Reemitir invitación
                                                         </Button>
                                                     </div>
-                                                    <p className="text-sm text-muted-foreground">
+                                                    <p className="text-ayuda text-muted-foreground">
                                                         Envía un enlace nuevo al
                                                         mismo correo. El
                                                         anterior deja de
@@ -347,18 +347,18 @@ export default function DetalleDeMunicipalidad({
                         >
                             <h2
                                 id="cuentas-rrhh-titulo"
-                                className="mb-2 text-base font-semibold"
+                                className="mb-2 text-titulo-tarjeta font-semibold"
                             >
                                 Cuentas de Recursos Humanos
                             </h2>
-                            <p className="mb-4 text-sm text-muted-foreground">
+                            <p className="mb-4 text-ayuda text-muted-foreground">
                                 Si un administrador perdió su doble factor y sus
                                 códigos de recuperación, al restablecerlo podrá
                                 configurar uno nuevo.
                             </p>
 
                             {cuentasRrhh.length === 0 ? (
-                                <p className="text-sm text-muted-foreground">
+                                <p className="text-ayuda text-muted-foreground">
                                     Aún no hay cuentas de Recursos Humanos
                                     activadas.
                                 </p>
@@ -373,7 +373,7 @@ export default function DetalleDeMunicipalidad({
                                                 <p className="font-semibold break-words">
                                                     {cuenta.nombre}
                                                 </p>
-                                                <p className="text-sm break-all text-muted-foreground">
+                                                <p className="text-ayuda break-all text-muted-foreground">
                                                     {cuenta.email}
                                                 </p>
                                                 <div className="mt-2 flex flex-wrap gap-2">

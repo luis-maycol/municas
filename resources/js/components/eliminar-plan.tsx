@@ -36,7 +36,7 @@ export default function EliminarPlan({ plan, accion }: Props) {
             {enUso && (
                 <p
                     id={idDelMotivo}
-                    className="max-w-48 text-xs text-muted-foreground"
+                    className="max-w-48 text-ayuda text-muted-foreground"
                 >
                     En uso por {formatoNumero.format(plan.municipalidades)}{' '}
                     {plan.municipalidades === 1

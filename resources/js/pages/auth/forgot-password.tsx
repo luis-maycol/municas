@@ -59,7 +59,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                     )}
                 </Form>
 
-                <div className="space-x-1 text-center text-sm text-muted-foreground">
+                <div className="space-x-1 text-center text-ayuda text-muted-foreground">
                     <span>O volver a</span>
                     <TextLink href={login()}>iniciar sesión</TextLink>
                 </div>

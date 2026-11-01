@@ -112,7 +112,7 @@ export default function TwoFactorChallenge() {
                                 Continuar
                             </Button>
 
-                            <div className="text-center text-sm text-muted-foreground">
+                            <div className="text-center text-ayuda text-muted-foreground">
                                 <span>o </span>
                                 <button
                                     type="button"

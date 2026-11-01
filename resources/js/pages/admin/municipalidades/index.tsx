@@ -26,10 +26,10 @@ export default function ListaDeMunicipalidades({
             <div className="flex flex-col gap-6 p-4 md:p-8">
                 <header className="flex flex-wrap items-end justify-between gap-4">
                     <div className="space-y-1">
-                        <h1 className="text-[1.75rem] leading-tight font-bold">
+                        <h1 className="text-titulo-pagina font-bold">
                             Municipalidades
                         </h1>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-cuerpo text-muted-foreground">
                             Gestiona el alta, el plan y el estado de cada
                             municipalidad.
                         </p>
@@ -44,7 +44,7 @@ export default function ListaDeMunicipalidades({
 
                 {municipalidades.data.length === 0 ? (
                     <div className="rounded-xl border border-border bg-card p-8">
-                        <p className="mb-4 text-sm text-muted-foreground">
+                        <p className="mb-4 text-ayuda text-muted-foreground">
                             Aún no hay municipalidades registradas. Al registrar
                             la primera se invita a su administrador de Recursos
                             Humanos.
@@ -72,12 +72,12 @@ export default function ListaDeMunicipalidades({
                                             <p className="font-semibold break-words">
                                                 {municipalidad.razon_social}
                                             </p>
-                                            <p className="text-sm text-muted-foreground">
+                                            <p className="text-ayuda text-muted-foreground">
                                                 {municipalidad.tipo_etiqueta}
                                             </p>
                                         </div>
                                     </div>
-                                    <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+                                    <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-celda">
                                         <dt className="text-muted-foreground">
                                             RUC
                                         </dt>
@@ -131,13 +131,13 @@ export default function ListaDeMunicipalidades({
                         </ul>
 
                         <div className="hidden overflow-x-auto rounded-xl border border-border bg-card lg:block">
-                            <table className="w-full border-collapse text-sm">
+                            <table className="w-full border-collapse text-celda">
                                 <caption className="sr-only">
                                     Municipalidades registradas, con su plan y
                                     estado
                                 </caption>
                                 <thead>
-                                    <tr className="border-b border-border bg-muted text-left text-xs font-semibold text-muted-foreground">
+                                    <tr className="border-b border-border bg-muted text-left text-ayuda font-semibold text-muted-foreground">
                                         <th scope="col" className="px-4 py-3">
                                             Municipalidad
                                         </th>
@@ -186,7 +186,7 @@ export default function ListaDeMunicipalidades({
                                                                     municipalidad.razon_social
                                                                 }
                                                             </div>
-                                                            <div className="text-xs text-muted-foreground">
+                                                            <div className="text-ayuda text-muted-foreground">
                                                                 {
                                                                     municipalidad.tipo_etiqueta
                                                                 }{' '}

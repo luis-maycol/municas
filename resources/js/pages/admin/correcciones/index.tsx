@@ -50,7 +50,7 @@ function Valor({ solicitud, valor }: { solicitud: Solicitud; valor: string }) {
 
 function Cambio({ solicitud }: { solicitud: Solicitud }) {
     return (
-        <dl className="grid gap-0.5 text-sm">
+        <dl className="grid gap-0.5 text-celda">
             <div>
                 <dt className="inline text-muted-foreground">Actual: </dt>
                 <dd className="inline">
@@ -147,10 +147,10 @@ export default function CorreccionesDeIdentidad({ solicitudes }: Props) {
 
             <div className="flex flex-col gap-6 p-4 md:p-8">
                 <header className="space-y-1">
-                    <h1 className="text-[1.75rem] leading-tight font-bold">
+                    <h1 className="text-titulo-pagina font-bold">
                         Correcciones de identidad
                     </h1>
-                    <p className="max-w-3xl text-sm text-muted-foreground">
+                    <p className="max-w-3xl text-cuerpo text-muted-foreground">
                         Solicitudes pendientes, de la más próxima a vencer a la
                         más lejana. El plazo de revisión es de 5 días hábiles.
                         Fechas en hora de Lima.
@@ -159,7 +159,7 @@ export default function CorreccionesDeIdentidad({ solicitudes }: Props) {
 
                 {solicitudes.data.length === 0 ? (
                     <div className="rounded-xl border border-border bg-card p-8">
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-ayuda text-muted-foreground">
                             No hay solicitudes de corrección pendientes.
                         </p>
                     </div>
@@ -174,23 +174,23 @@ export default function CorreccionesDeIdentidad({ solicitudes }: Props) {
                                     <p className="font-semibold break-words">
                                         {solicitud.postulante.nombres}
                                     </p>
-                                    <p className="text-sm text-muted-foreground">
+                                    <p className="text-ayuda text-muted-foreground">
                                         DNI{' '}
                                         <span className="font-mono">
                                             {solicitud.postulante.dni}
                                         </span>
                                     </p>
-                                    <p className="mt-3 text-sm font-semibold">
+                                    <p className="mt-3 text-celda font-semibold">
                                         {solicitud.campo_etiqueta}
                                     </p>
                                     <Cambio solicitud={solicitud} />
-                                    <p className="mt-2 text-sm break-words">
+                                    <p className="mt-2 text-celda break-words">
                                         <span className="text-muted-foreground">
                                             Motivo:{' '}
                                         </span>
                                         {solicitud.motivo}
                                     </p>
-                                    <p className="mt-2 text-sm">
+                                    <p className="mt-2 text-celda">
                                         <span className="text-muted-foreground">
                                             Revisar hasta:{' '}
                                         </span>
@@ -209,13 +209,13 @@ export default function CorreccionesDeIdentidad({ solicitudes }: Props) {
                         </ul>
 
                         <div className="hidden overflow-x-auto rounded-xl border border-border bg-card lg:block">
-                            <table className="w-full border-collapse text-sm">
+                            <table className="w-full border-collapse text-celda">
                                 <caption className="sr-only">
                                     Solicitudes de corrección de identidad
                                     pendientes
                                 </caption>
                                 <thead>
-                                    <tr className="border-b border-border bg-muted text-left text-xs font-semibold text-muted-foreground">
+                                    <tr className="border-b border-border bg-muted text-left text-ayuda font-semibold text-muted-foreground">
                                         <th scope="col" className="px-4 py-3">
                                             Postulante
                                         </th>

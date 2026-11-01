@@ -80,9 +80,9 @@ test('cada sección se dibuja con su título, ítems de 40 px, texto de 15 px e 
         expect(html).toContain(`>${titulo}</div>`);
     }
 
-    expect(html).toContain('min-h-10');
-    expect(html).toContain('text-[15px]');
-    expect(html).toContain('[&amp;&gt;svg]:size-[18px]');
+    expect(html).toContain('min-h-11');
+    expect(html).toContain('text-menu');
+    expect(html).toContain('[&amp;&gt;svg]:size-5');
     expect(html).toMatch(
         /aria-current="page"[^>]*href="\/admin\/planes"|href="\/admin\/planes"[^>]*aria-current="page"/,
     );

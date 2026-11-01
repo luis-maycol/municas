@@ -46,10 +46,8 @@ export default function ListaDePlanes({ planes }: { planes: PlanConUso[] }) {
             <div className="flex flex-col gap-6 p-4 md:p-8">
                 <header className="flex flex-wrap items-end justify-between gap-4">
                     <div className="space-y-1">
-                        <h1 className="text-[1.75rem] leading-tight font-bold">
-                            Planes
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
+                        <h1 className="text-titulo-pagina font-bold">Planes</h1>
+                        <p className="text-cuerpo text-muted-foreground">
                             Precios, límites y visibilidad de los planes. Los
                             montos están en soles y cada precio incluye IGV.
                         </p>
@@ -64,7 +62,7 @@ export default function ListaDePlanes({ planes }: { planes: PlanConUso[] }) {
 
                 {planes.length === 0 ? (
                     <div className="rounded-xl border border-border bg-card p-8">
-                        <p className="mb-4 text-sm text-muted-foreground">
+                        <p className="mb-4 text-ayuda text-muted-foreground">
                             Aún no hay planes. Hace falta crear uno para poder
                             registrar municipalidades.
                         </p>
@@ -86,10 +84,10 @@ export default function ListaDePlanes({ planes }: { planes: PlanConUso[] }) {
                                         </p>
                                         <Insignias plan={plan} />
                                     </div>
-                                    <p className="mt-1 text-sm text-muted-foreground">
+                                    <p className="mt-1 text-ayuda text-muted-foreground">
                                         {plan.descripcion}
                                     </p>
-                                    <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-sm">
+                                    <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-celda">
                                         {PRECIOS.map(
                                             ({ columna, etiqueta }) => (
                                                 <div
@@ -103,7 +101,7 @@ export default function ListaDePlanes({ planes }: { planes: PlanConUso[] }) {
                                                         {formatearSoles(
                                                             plan[columna],
                                                         )}{' '}
-                                                        <span className="text-xs text-muted-foreground">
+                                                        <span className="text-ayuda text-muted-foreground">
                                                             incluye IGV
                                                         </span>
                                                     </dd>
@@ -163,13 +161,13 @@ export default function ListaDePlanes({ planes }: { planes: PlanConUso[] }) {
                         </ul>
 
                         <div className="hidden overflow-x-auto rounded-xl border border-border bg-card lg:block">
-                            <table className="w-full border-collapse text-sm">
+                            <table className="w-full border-collapse text-celda">
                                 <caption className="sr-only">
                                     Planes con sus precios en soles (cada precio
                                     incluye IGV), límites y uso
                                 </caption>
                                 <thead>
-                                    <tr className="border-b border-border bg-muted text-left text-xs font-semibold text-muted-foreground">
+                                    <tr className="border-b border-border bg-muted text-left text-ayuda font-semibold text-muted-foreground">
                                         <th scope="col" className="px-4 py-3">
                                             Plan
                                         </th>

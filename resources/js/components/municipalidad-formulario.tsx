@@ -59,10 +59,10 @@ type Props = OpcionesDeMunicipalidad & {
 };
 
 export const CLASE_SELECT =
-    'flex h-11 w-full rounded-lg border border-input bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 aria-invalid:border-destructive md:text-sm';
+    'flex h-11 w-full rounded-lg border border-input bg-background px-3 text-cuerpo outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 aria-invalid:border-destructive';
 
 export const CLASE_AREA_DE_TEXTO =
-    'flex min-h-28 w-full rounded-lg border border-input bg-background px-3 py-2.5 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 aria-invalid:border-destructive md:text-sm';
+    'flex min-h-28 w-full rounded-lg border border-input bg-background px-3 py-2.5 text-cuerpo outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 aria-invalid:border-destructive';
 
 type CampoProps = {
     id: string;
@@ -84,7 +84,10 @@ export function Campo({ id, etiqueta, ayuda, error, children }: CampoProps) {
             <Label htmlFor={id}>{etiqueta}</Label>
             {children(describedBy)}
             {ayuda && (
-                <p id={`${id}-ayuda`} className="text-sm text-muted-foreground">
+                <p
+                    id={`${id}-ayuda`}
+                    className="text-ayuda text-muted-foreground"
+                >
                     {ayuda}
                 </p>
             )}
@@ -270,7 +273,7 @@ export default function MunicipalidadFormulario({
                                         />
                                         <p
                                             id="slug-ayuda"
-                                            className="text-sm text-muted-foreground"
+                                            className="text-ayuda text-muted-foreground"
                                         >
                                             No se edita aquí. Se corrige desde
                                             el detalle de la municipalidad.
@@ -300,7 +303,7 @@ export default function MunicipalidadFormulario({
                             )}
 
                             {!esAlta && municipalidad && (
-                                <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                                <div className="flex items-center gap-3 text-ayuda text-muted-foreground">
                                     <LogoMunicipalidad
                                         razonSocial={municipalidad.razon_social}
                                         src={municipalidad.logo_url}
@@ -386,7 +389,7 @@ export default function MunicipalidadFormulario({
 
                             <p
                                 role="status"
-                                className="rounded-lg bg-muted px-4 py-3 text-sm"
+                                className="rounded-lg bg-muted px-4 py-3 text-celda"
                             >
                                 {precioPactadoActual !== null ? (
                                     <>

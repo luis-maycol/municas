@@ -1,5 +1,5 @@
 ---
-version: '1.2.0'
+version: '1.3.0'
 name: 'MuniCAS'
 description: 'Sistema de diseño de MuniCAS: interfaz institucional, sobria y accesible para la contratación CAS municipal.'
 colors:
@@ -30,8 +30,28 @@ typography:
         fontWeight: 700
     body:
         fontFamily: 'Public Sans'
+        fontSize: 1rem
+        fontWeight: 400
+    card-title:
+        fontFamily: 'Public Sans'
+        fontSize: 1.125rem
+        fontWeight: 600
+    label:
+        fontFamily: 'Public Sans'
+        fontSize: 0.9375rem
+        fontWeight: 600
+    table-cell:
+        fontFamily: 'Public Sans'
         fontSize: 0.9375rem
         fontWeight: 400
+    help:
+        fontFamily: 'Public Sans'
+        fontSize: 0.875rem
+        fontWeight: 400
+    nav:
+        fontFamily: 'Public Sans'
+        fontSize: 1rem
+        fontWeight: 500
     mono:
         fontFamily: 'JetBrains Mono'
         fontSize: 0.8125rem
@@ -83,7 +103,15 @@ MuniCAS lo usan dos públicos: personal municipal que trabaja con listas y formu
 - **Public Sans** (Google Fonts; pesos 400, 500, 600, 700) para toda la interfaz. Es la familia usada en sistemas de diseño de gobierno y tiene buena lectura en español.
 - **JetBrains Mono** solo para valores técnicos: DNI, RUC, identificador (`slug`), códigos.
 - **Instrument Serif cursiva** (Google Fonts, peso 400) solo como acento en títulos de páginas públicas (landing, planes): una o dos palabras por título, nunca en párrafos, botones, formularios ni en el panel.
-- Escala: título de página 26–28 px / 700; sección 16–17 px / 600; cuerpo 15 px / 400, interlineado 1,5; ayudas 12,5–13,5 px; etiquetas de campo 13 px / 600.
+- Escala (1.3.0, pensada para lectura cómoda en el panel y en celular):
+    - título de página 26–28 px / 700;
+    - título de tarjeta o de grupo de campos 18 px / 600;
+    - cuerpo 16 px / 400, interlineado 1,5;
+    - celdas de tabla y listas de datos 15 px;
+    - etiquetas de campo 14–15 px / 600;
+    - ayudas, descripciones y mensajes de error 14 px;
+    - menú lateral 16 px.
+- Ningún texto de la interfaz baja de 12 px (solo insignias y títulos de sección del menú, en mayúsculas).
 - Máximo 72 caracteres por línea en texto corrido.
 
 ## Espaciado y diseño
@@ -92,6 +120,7 @@ MuniCAS lo usan dos públicos: personal municipal que trabaja con listas y formu
 - Panel de administración: barra lateral fija de 248 px + contenido fluido con relleno de 32 × 40 px.
 - Área del postulante: barra superior y columna centrada de hasta 820 px.
 - Formularios: una columna; dos columnas solo para pares cortos (DNI y fecha, celular y correo).
+- Excepción: grupos de 3 valores del mismo tipo (precios, límites) van en 3 columnas desde `md`; en celular se apilan.
 - Sin rejillas de tres tarjetas idénticas como recurso decorativo. Las tarjetas de cifras se usan solo con datos reales.
 - Debe funcionar a 390 px de ancho: el menú lateral se apila, las tablas se desplazan dentro de su contenedor.
 
@@ -106,7 +135,7 @@ MuniCAS lo usan dos públicos: personal municipal que trabaja con listas y formu
 - **Tablas:** encabezado en `#FAFBFC`, filas de 14 px de relleno, divisores `#EEF1F5`, contenedor con borde y radio 12 px, desplazamiento horizontal propio.
 - **Tarjetas:** fondo blanco, borde 1 px `line`, radio 12 px (16 px en el panel del Súper Admin), sin sombra.
 - **Gráficos:** línea principal en `primary`, serie secundaria en `#8FA3B8` y con trazo discontinuo, para no depender solo del color; cada gráfico lleva `role="img"` con una descripción y un texto con la cifra clave.
-- **Menú lateral:** elemento activo con fondo `primary-soft`, texto `primary`, `aria-current="page"`.
+- **Menú lateral:** ítems de 44 px de alto, texto de 16 px e íconos de 20 px; elemento activo con fondo `primary-soft`, texto `primary`, `aria-current="page"`.
 - **Estados vacíos:** una frase que explica qué falta y un botón con la acción. Sin ilustraciones decorativas.
 - **Carga:** esqueleto con la forma del contenido, no ruedas giratorias.
 
@@ -129,6 +158,7 @@ MuniCAS lo usan dos públicos: personal municipal que trabaja con listas y formu
 
 ## Implementación (shadcn/ui + Tailwind v4)
 
+- La escala tipográfica vive como tokens `--text-*` en el `@theme` de `resources/css/app.css` y se usa con sus utilidades (`text-titulo-pagina`, `text-titulo-tarjeta`, `text-cuerpo`, `text-celda`, `text-etiqueta`, `text-ayuda`, `text-menu`), nunca con valores sueltos como `text-[15px]`. Los mismos nombres se registran en `cn()` (`resources/js/lib/utils.ts`) para que `tailwind-merge` no los confunda con colores.
 - Los tokens de color y radio se definen una sola vez como variables CSS en `resources/css/app.css` (`--primary`, `--background`, `--foreground`, `--muted-foreground`, `--border`, `--input`, `--ring`, `--destructive`, `--radius: 0.5rem`) y los componentes de shadcn/ui los consumen. No se escriben colores literales en los componentes.
 - Fuentes: Public Sans y JetBrains Mono autoalojadas con Vite para no depender de CDN en producción.
 - Cualquier componente nuevo se crea con shadcn/ui y se ajusta a estos tokens. No se añaden librerías de interfaz.

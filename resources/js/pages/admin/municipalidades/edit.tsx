@@ -18,10 +18,10 @@ export default function EditarMunicipalidad({
 
             <div className="flex flex-col gap-6 p-4 md:p-8">
                 <header className="space-y-1">
-                    <h1 className="text-[1.75rem] leading-tight font-bold">
+                    <h1 className="text-titulo-pagina font-bold">
                         Editar municipalidad
                     </h1>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-cuerpo text-muted-foreground">
                         {municipalidad.razon_social}
                     </p>
                 </header>

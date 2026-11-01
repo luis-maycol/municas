@@ -56,7 +56,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                     {canResetPassword && (
                                         <TextLink
                                             href={request()}
-                                            className="ml-auto text-sm"
+                                            className="ml-auto text-celda"
                                             tabIndex={5}
                                         >
                                             Olvidé mi contraseña
@@ -95,7 +95,7 @@ export default function Login({ status, canResetPassword }: Props) {
                             </Button>
                         </div>
 
-                        <div className="text-center text-sm text-muted-foreground">
+                        <div className="text-center text-ayuda text-muted-foreground">
                             ¿Sin cuenta de postulante?{' '}
                             <TextLink href={register()} tabIndex={5}>
                                 Crear cuenta

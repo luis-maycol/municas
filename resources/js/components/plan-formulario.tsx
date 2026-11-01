@@ -230,7 +230,7 @@ export function FormularioDePlan({
                                 />
                                 <p
                                     id="descripcion-contador"
-                                    className="text-sm text-muted-foreground"
+                                    className="text-ayuda text-muted-foreground"
                                 >
                                     {descripcion.length} de {MAXIMO_DESCRIPCION}{' '}
                                     caracteres. Se muestra en la landing y en
@@ -328,7 +328,7 @@ export function FormularioDePlan({
                                         />
                                         <p
                                             id={`${nombre}-ayuda`}
-                                            className="text-sm text-muted-foreground"
+                                            className="text-ayuda text-muted-foreground"
                                         >
                                             {ayuda}
                                         </p>
@@ -371,7 +371,7 @@ export function FormularioDePlan({
                                         </Label>
                                         <p
                                             id="visible-ayuda"
-                                            className="text-sm text-muted-foreground"
+                                            className="text-ayuda text-muted-foreground"
                                         >
                                             Ocultarlo lo quita de la landing y
                                             de «Mi plan», pero no cambia el plan
@@ -419,7 +419,7 @@ export function FormularioDePlan({
                                         </Label>
                                         <p
                                             id="recomendado-ayuda"
-                                            className="text-sm text-muted-foreground"
+                                            className="text-ayuda text-muted-foreground"
                                         >
                                             Solo un plan visible puede serlo:
                                             marcarlo quita la marca al que la
@@ -460,7 +460,7 @@ export function FormularioDePlan({
                                     />
                                     <p
                                         id="orden-ayuda"
-                                        className="text-sm text-muted-foreground"
+                                        className="text-ayuda text-muted-foreground"
                                     >
                                         Los planes se muestran de menor a mayor.
                                         Si lo dejas vacío al crear, el plan va

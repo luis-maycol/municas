@@ -34,10 +34,10 @@ export default function InvitarUsuario({ limite, roles }: Props) {
 
             <div className="flex flex-col gap-6 p-4 md:p-8">
                 <header className="space-y-1">
-                    <h1 className="text-[1.75rem] leading-tight font-bold">
+                    <h1 className="text-titulo-pagina font-bold">
                         Invitar usuario
                     </h1>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-cuerpo text-muted-foreground">
                         La persona recibe por correo un enlace de un solo uso
                         para activar su cuenta en la municipalidad.
                     </p>

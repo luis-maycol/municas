@@ -41,13 +41,13 @@ export default function GrupoDeFormulario({
     return (
         <div className="rounded-xl border border-border bg-card p-6 md:p-8">
             <fieldset className={cn('grid min-w-0 gap-6', className)}>
-                <legend className="mb-4 text-base font-semibold">
+                <legend className="mb-4 text-titulo-tarjeta font-semibold">
                     {titulo}
                 </legend>
                 {descripcion && (
                     <p
                         id={idDescripcion}
-                        className="text-sm text-muted-foreground"
+                        className="text-ayuda text-muted-foreground"
                     >
                         {descripcion}
                     </p>

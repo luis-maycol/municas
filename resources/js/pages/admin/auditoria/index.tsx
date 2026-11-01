@@ -46,7 +46,7 @@ function Detalle({
     }
 
     return (
-        <dl className="grid gap-0.5 text-xs">
+        <dl className="grid gap-0.5 text-ayuda">
             {Object.entries(detalle).map(([clave, valor]) => (
                 <div key={clave} className="flex flex-wrap gap-x-1.5">
                     <dt className="text-muted-foreground">{clave}:</dt>
@@ -65,12 +65,14 @@ function Detalle({
 function Cambios({ cambios }: { cambios: Cambio[] }) {
     if (cambios.length === 0) {
         return (
-            <span className="text-xs text-muted-foreground">Sin cambios</span>
+            <span className="text-ayuda text-muted-foreground">
+                Sin cambios
+            </span>
         );
     }
 
     return (
-        <dl className="grid gap-0.5 text-xs">
+        <dl className="grid gap-0.5 text-ayuda">
             {cambios.map((cambio) => (
                 <div key={cambio.campo} className="flex flex-wrap gap-x-1.5">
                     <dt className="text-muted-foreground">{cambio.campo}:</dt>
@@ -97,10 +99,8 @@ export default function AuditoriaDePlataforma({
 
             <div className="flex flex-col gap-6 p-4 md:p-8">
                 <header className="space-y-1">
-                    <h1 className="text-[1.75rem] leading-tight font-bold">
-                        Auditoría
-                    </h1>
-                    <p className="max-w-[72ch] text-sm text-muted-foreground">
+                    <h1 className="text-titulo-pagina font-bold">Auditoría</h1>
+                    <p className="max-w-[72ch] text-cuerpo text-muted-foreground">
                         Acciones de plataforma y las realizadas por un Súper
                         Admin sobre cualquier municipalidad. Solo lectura. Las
                         fechas están en hora de Perú.
@@ -109,7 +109,7 @@ export default function AuditoriaDePlataforma({
 
                 {registros.data.length === 0 ? (
                     <div className="rounded-xl border border-border bg-card p-8">
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-ayuda text-muted-foreground">
                             Aún no hay acciones registradas.
                         </p>
                     </div>
@@ -125,11 +125,11 @@ export default function AuditoriaDePlataforma({
                                         {registro.accion}
                                     </p>
                                     {registro.sujeto && (
-                                        <p className="text-sm break-all">
+                                        <p className="text-celda break-all">
                                             {registro.sujeto}
                                         </p>
                                     )}
-                                    <p className="text-sm break-words">
+                                    <p className="text-celda break-words">
                                         Municipalidad:{' '}
                                         {registro.municipalidad ??
                                             'Ninguna (plataforma)'}
@@ -140,7 +140,7 @@ export default function AuditoriaDePlataforma({
                                             cambios={registro.cambios}
                                         />
                                     </div>
-                                    <p className="mt-2 text-sm break-words text-muted-foreground">
+                                    <p className="mt-2 text-ayuda break-words text-muted-foreground">
                                         {registro.quien} ·{' '}
                                         <time dateTime={registro.fecha}>
                                             {formatearFechaHora(registro.fecha)}
@@ -151,12 +151,12 @@ export default function AuditoriaDePlataforma({
                         </ul>
 
                         <div className="hidden overflow-x-auto rounded-xl border border-border bg-card lg:block">
-                            <table className="w-full border-collapse text-sm">
+                            <table className="w-full border-collapse text-celda">
                                 <caption className="sr-only">
                                     Acciones de plataforma y del Súper Admin
                                 </caption>
                                 <thead>
-                                    <tr className="border-b border-border bg-muted text-left text-xs font-semibold text-muted-foreground">
+                                    <tr className="border-b border-border bg-muted text-left text-ayuda font-semibold text-muted-foreground">
                                         <th scope="col" className="px-4 py-3">
                                             Fecha
                                         </th>
