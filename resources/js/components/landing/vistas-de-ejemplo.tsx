@@ -67,7 +67,7 @@ function Bloque({
     invertido?: boolean;
 }) {
     return (
-        <article className="grid items-center gap-6 rounded-[22px] bg-card p-6 text-foreground sm:p-8 md:grid-cols-2 md:gap-10">
+        <article className="grid items-center gap-6 rounded-[22px] bg-card p-5 text-foreground sm:p-8 md:grid-cols-2 md:gap-10 [&>*]:min-w-0">
             <div className={invertido ? 'md:order-2' : undefined}>
                 <p className="font-acento text-cuerpo text-muted-foreground italic">
                     {rotulo}
@@ -116,7 +116,7 @@ export default function VistasDeEjemplo() {
                     texto="Invita a tu equipo con roles, publica la convocatoria con sus bases y recibe cada expediente en línea, con fecha y hora de la base de datos. Cada acción queda en la auditoría."
                     vista={
                         <VistaDeEjemplo resumen="Ejemplo de la pantalla de usuarios de una municipalidad: 9 de 15 usuarios del plan Estándar, con dos cuentas activas de Recursos Humanos y de evaluación, y una invitación pendiente.">
-                            <div className="flex items-center justify-between gap-3 text-ayuda">
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-ayuda">
                                 <span>Usuarios · Municipalidad de ejemplo</span>
                                 <span className="rounded-full bg-card px-3 py-1 font-semibold text-foreground">
                                     Invitar usuario

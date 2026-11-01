@@ -82,10 +82,13 @@ export default function BarraLanding({ inicio }: { inicio: InicioDeCuenta }) {
                         {acceso.texto}
                     </Link>
 
-                    <Button asChild className="h-11 rounded-full px-5">
+                    <Button asChild className="h-11 rounded-full px-4 sm:px-5">
                         <a href="#demo">
                             Solicitar demo
-                            <ArrowRight aria-hidden="true" />
+                            <ArrowRight
+                                aria-hidden="true"
+                                className="hidden sm:block"
+                            />
                         </a>
                     </Button>
 

@@ -15,7 +15,7 @@ export default function FranjaNormas() {
     return (
         <section
             aria-labelledby="titulo-normas"
-            className="mx-auto max-w-[1080px] px-4 py-10 text-center sm:px-6"
+            className="mx-auto max-w-[1200px] px-4 py-10 text-center sm:px-6"
         >
             <h2
                 id="titulo-normas"
@@ -25,7 +25,7 @@ export default function FranjaNormas() {
                 cumplir
             </h2>
 
-            <ul className="mt-5 flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
+            <ul className="mt-5 flex flex-wrap items-center justify-center gap-x-7 gap-y-3">
                 {NORMAS.map((norma) => (
                     <li
                         key={norma}
