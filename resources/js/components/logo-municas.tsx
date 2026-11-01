@@ -12,32 +12,36 @@ const TAMANOS: Record<Tamano, { simbolo: string; texto: string }> = {
     grande: { simbolo: 'h-16', texto: 'text-[36px]' },
 };
 
+/** Versión simplificada del símbolo (círculo + «M») para menos de 40 px. */
+const SIMBOLO_COMPACTO = '/favicon.svg';
+
 /**
- * Logotipo de MuniCAS (docs/design.md): el símbolo es un SVG y el nombre se
- * escribe en HTML con Public Sans 800, «Muni» y «CAS» en los colores de marca.
+ * Logotipo de MuniCAS (docs/design.md): el emblema circular es un SVG y el
+ * nombre se escribe en HTML con Public Sans 800, «Muni» y «CAS» en los colores
+ * de marca.
  *
- * - `completo`: símbolo + nombre. El símbolo es decorativo (alt vacío) y el
+ * - `completo`: emblema + nombre. El emblema es decorativo (alt vacío) y el
  *   nombre lo lee el lector de pantalla como una sola palabra.
- * - `simbolo`: solo el símbolo, con «MuniCAS» como texto alternativo.
+ * - `simbolo`: solo el emblema, con «MuniCAS» como texto alternativo.
  *
- * `claseTexto` permite ocultar el nombre solo a la vista (por ejemplo, con el
- * menú lateral contraído) sin perder el nombre accesible.
+ * `compactoAlContraerElMenu`: dentro del menú lateral contraído, el emblema
+ * (ilegible a 32 px) cede su lugar al símbolo simplificado de `favicon.svg` y
+ * el nombre se oculta solo a la vista, sin perder el nombre accesible.
  */
 export default function LogoMuniCAS({
     variante = 'completo',
     tamano = 'cabecera',
+    compactoAlContraerElMenu = false,
     className,
-    claseSimbolo,
-    claseTexto,
 }: {
     variante?: Variante;
     tamano?: Tamano;
+    compactoAlContraerElMenu?: boolean;
     className?: string;
-    claseSimbolo?: string;
-    claseTexto?: string;
 }) {
     const medidas = TAMANOS[tamano];
     const esCompleto = variante === 'completo';
+    const textoAlternativo = esCompleto ? '' : 'MuniCAS';
 
     return (
         <span
@@ -48,18 +52,34 @@ export default function LogoMuniCAS({
         >
             <img
                 src={simboloMuniCAS}
-                alt={esCompleto ? '' : 'MuniCAS'}
-                width={120}
-                height={100}
-                className={cn('w-auto shrink-0', medidas.simbolo, claseSimbolo)}
+                alt={textoAlternativo}
+                width={690}
+                height={690}
+                className={cn(
+                    'w-auto shrink-0',
+                    medidas.simbolo,
+                    compactoAlContraerElMenu &&
+                        'group-data-[collapsible=icon]:hidden',
+                )}
             />
+
+            {compactoAlContraerElMenu && (
+                <img
+                    src={SIMBOLO_COMPACTO}
+                    alt={textoAlternativo}
+                    width={64}
+                    height={64}
+                    className="hidden size-8 shrink-0 group-data-[collapsible=icon]:block"
+                />
+            )}
 
             {esCompleto && (
                 <span
                     className={cn(
                         'font-sans font-extrabold tracking-[-0.02em] whitespace-nowrap',
                         medidas.texto,
-                        claseTexto,
+                        compactoAlContraerElMenu &&
+                            'group-data-[collapsible=icon]:sr-only',
                     )}
                 >
                     <span className="sr-only">MuniCAS</span>

@@ -142,6 +142,7 @@
 
     --color-logo-muni: var(--logo-muni);
     --color-logo-cas: var(--logo-cas);
+    --color-logo-dorado: var(--logo-dorado);
 }
 
 :root {
@@ -187,9 +188,10 @@
     --landing-contenedor: #f4f5f4;
     --landing-contraste: #1f4a4f;
 
-    /* Colores de marca: solo para el texto del logo de MuniCAS. */
-    --logo-muni: #2e4b40;
+    /* Colores de marca: solo para el logo de MuniCAS, nunca en la interfaz. */
+    --logo-muni: #22392f;
     --logo-cas: #5f806e;
+    --logo-dorado: #c29a3e;
 }
 
 .dark {

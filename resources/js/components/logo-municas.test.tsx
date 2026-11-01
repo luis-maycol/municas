@@ -20,11 +20,14 @@ test('la variante solo símbolo lleva MuniCAS como texto alternativo', () => {
     expect(html).not.toContain('Muni</span>');
 });
 
-test('en el menú lateral el símbolo mide 36 px, el nombre 20 px y al contraerse queda solo el símbolo', () => {
+test('en el menú lateral el emblema mide 36 px y el nombre 20 px; al contraerse queda solo favicon.svg', () => {
     const html = renderToStaticMarkup(<AppLogo />);
 
     expect(html).toMatch(
-        /<img[^>]*class="[^"]*\bh-9\b[^"]*group-data-\[collapsible=icon\]:h-8/,
+        /<img[^>]*width="690"[^>]*class="[^"]*\bh-9\b[^"]*group-data-\[collapsible=icon\]:hidden/,
+    );
+    expect(html).toMatch(
+        /<img[^>]*src="\/favicon\.svg"[^>]*class="hidden size-8 [^"]*group-data-\[collapsible=icon\]:block"/,
     );
     expect(html).toMatch(
         /class="[^"]*text-\[20px\][^"]*group-data-\[collapsible=icon\]:sr-only/,

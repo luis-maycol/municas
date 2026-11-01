@@ -13,9 +13,9 @@ colors:
     line-strong: '#BAC3CF'
     canvas: '#F5F7FA'
     surface: '#FFFFFF'
-    brand-green: '#2E4B40'
-    brand-sage: '#5F806E'
+    brand-green: '#22392F'
     brand-gold: '#C29A3E'
+    brand-sage: '#5F806E'
     success: '#17714A'
     success-soft: '#E6F4EC'
     warning: '#7A5200'
@@ -89,8 +89,8 @@ MuniCAS lo usan dos públicos: personal municipal que trabaja con listas y formu
 ## Colores
 
 - **Primario `#306066`:** acción principal, enlaces, foco, elemento activo del menú. Contraste con blanco ≈ 7,0:1.
-- **Colores de marca (solo en el logo):** el logo de MuniCAS usa verde `#2E4B40` (símbolo y «Muni»), verde salvia `#5F806E` (trazo y «CAS») y dorado `#C29A3E` (trazo curvo y punto del símbolo). No se usan como colores de interfaz; viven como `--logo-muni` y `--logo-cas` en `resources/css/app.css` solo para el texto del logo.
-- **Logo:** `resources/images/logo-municas-simbolo.svg` (símbolo) y `logo-municas-completo.svg` (símbolo + nombre). En la interfaz, el componente `LogoMuniCAS` dibuja el símbolo SVG y escribe «Muni» + «CAS» en HTML con Public Sans 800. Variante `completo` (símbolo decorativo + nombre) y `simbolo` (solo símbolo, `alt="MuniCAS"`). Menú lateral: símbolo de 36 px + nombre de 20 px, solo el símbolo con el menú contraído; login y páginas públicas: variante completa grande. Íconos del sitio en `public/`: `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` e `icon-512.png`.
+- **Colores de marca (solo en el logo):** el logo de MuniCAS usa verde `#22392F` (emblema, círculo del favicon y «Muni»), dorado `#C29A3E` (sol y punto del emblema) y verde salvia `#5F806E` («CAS»). No se usan como colores de interfaz; viven como `--logo-muni`, `--logo-dorado` y `--logo-cas` en `resources/css/app.css` solo para el logo.
+- **Logo:** `resources/images/logo-municas-simbolo.svg` (emblema circular) y `logo-municas-completo.svg` (emblema + nombre); `public/favicon.svg` es la versión simplificada para tamaños menores de 40 px. En la interfaz, el componente `LogoMuniCAS` dibuja el símbolo SVG y escribe «Muni» + «CAS» en HTML con Public Sans 800. Variante `completo` (símbolo decorativo + nombre) y `simbolo` (solo símbolo, `alt="MuniCAS"`). Menú lateral: símbolo de 36 px + nombre de 20 px, con el menú contraído, solo `favicon.svg` a 32 px (el emblema no se lee a ese tamaño); login y páginas públicas: variante completa grande. Íconos del sitio en `public/`: `favicon.svg`, `favicon.ico` (16 y 32 px) y `apple-touch-icon.png` (180 px, fondo blanco) salen de `favicon.svg`; `icon-512.png` sale del emblema.
 - **Tinta `#111827`:** texto principal. Nunca negro puro. **Tinta suave `#3B4656`** para texto secundario y **apagado `#5B6574`** para ayudas y metadatos (≥ 4,5:1 sobre blanco).
 - **Lienzo `#F5F7FA`** como fondo de página; **superficie `#FFFFFF`** para tarjetas, tablas y formularios.
 - **Línea `#E2E6EC`** para bordes de tarjeta y divisores; **línea fuerte `#BAC3CF`** para bordes de campos.
