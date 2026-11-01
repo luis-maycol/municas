@@ -39,13 +39,13 @@ export default function SelectorDePeriodo({
                     }
                 }}
                 aria-label="Periodo de pago"
-                className="gap-1 rounded-full border border-border bg-card p-1"
+                className="grid w-full max-w-[26rem] grid-cols-3 gap-1 rounded-full border border-border bg-card p-1"
             >
                 {PERIODOS.map((opcion) => (
                     <ToggleGroupItem
                         key={opcion.valor}
                         value={opcion.valor}
-                        className="h-11 rounded-full px-5 font-semibold text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
+                        className="h-11 min-w-0 rounded-full px-2 font-semibold text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
                     >
                         {opcion.etiqueta}
                     </ToggleGroupItem>

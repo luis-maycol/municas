@@ -45,7 +45,8 @@ function accesoDeCuenta(inicio: InicioDeCuenta) {
 
 /**
  * Barra flotante en píldora de la landing: logo, anclas de sección, acceso de la cuenta y
- * «Solicitar demo». En celular, las anclas y el acceso pasan a un menú compacto (Sheet).
+ * «Solicitar demo». En celular, las anclas, el acceso y «Solicitar demo» pasan a un menú
+ * compacto (Sheet), para que la barra quepa aunque el texto esté ampliado.
  */
 export default function BarraLanding({ inicio }: { inicio: InicioDeCuenta }) {
     const [menuAbierto, setMenuAbierto] = useState(false);
@@ -82,13 +83,13 @@ export default function BarraLanding({ inicio }: { inicio: InicioDeCuenta }) {
                         {acceso.texto}
                     </Link>
 
-                    <Button asChild className="h-11 rounded-full px-4 sm:px-5">
+                    <Button
+                        asChild
+                        className="hidden h-11 rounded-full px-5 sm:inline-flex"
+                    >
                         <a href="#demo">
                             Solicitar demo
-                            <ArrowRight
-                                aria-hidden="true"
-                                className="hidden sm:block"
-                            />
+                            <ArrowRight aria-hidden="true" />
                         </a>
                     </Button>
 
@@ -135,6 +136,12 @@ export default function BarraLanding({ inicio }: { inicio: InicioDeCuenta }) {
                             >
                                 <Link href={acceso.href}>{acceso.texto}</Link>
                             </Button>
+
+                            <SheetClose asChild>
+                                <Button asChild className="rounded-full">
+                                    <a href="#demo">Solicitar demo</a>
+                                </Button>
+                            </SheetClose>
                         </SheetContent>
                     </Sheet>
                 </div>
