@@ -67,6 +67,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Datos de prueba
+    |--------------------------------------------------------------------------
+    |
+    | Contraseña del postulante de prueba que crea DatabaseSeeder solo en el
+    | entorno local. Sin valor, el seeder no crea usuarios de prueba.
+    |
+    */
+
+    'contrasena_de_prueba' => env('MUNICAS_CONTRASENA_DE_PRUEBA'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Rutas exentas
     |--------------------------------------------------------------------------
     |
