@@ -1,47 +1,60 @@
-import simboloMuniCAS from '../../images/logo-municas-simbolo.svg';
+import emblemaMuniCAS from '../../images/logo-municas-simbolo.svg';
 import { cn } from '@/lib/utils';
 
 type Variante = 'completo' | 'simbolo';
 
 type Tamano = 'menu' | 'cabecera' | 'grande';
 
-/** Alto del símbolo y tamaño del texto para cada uso del logo. */
-const TAMANOS: Record<Tamano, { simbolo: string; texto: string }> = {
-    menu: { simbolo: 'h-9', texto: 'text-[20px]' },
-    cabecera: { simbolo: 'h-10', texto: 'text-[24px]' },
-    grande: { simbolo: 'h-16', texto: 'text-[36px]' },
+/**
+ * Lado del símbolo en píxeles, su clase de Tailwind y el tamaño del nombre
+ * para cada uso del logo. Menú lateral: 36 px; registro, páginas públicas y
+ * área del postulante: 40 px; login y portada: 64 px.
+ */
+const TAMANOS: Record<
+    Tamano,
+    { lado: number; simbolo: string; texto: string }
+> = {
+    menu: { lado: 36, simbolo: 'size-9', texto: 'text-[20px]' },
+    cabecera: { lado: 40, simbolo: 'size-10', texto: 'text-[24px]' },
+    grande: { lado: 64, simbolo: 'size-16', texto: 'text-[36px]' },
 };
 
-/** Versión simplificada del símbolo (círculo + «M») para menos de 40 px. */
-const SIMBOLO_COMPACTO = '/favicon.svg';
+/** Desde este lado (en px) el emblema completo se lee; por debajo, no. */
+export const LADO_MINIMO_DEL_EMBLEMA = 48;
+
+/** Versión simplificada del símbolo (círculo + «M») para menos de 48 px. */
+const SIMBOLO_SIMPLIFICADO = { src: '/favicon.svg', lado: 64 };
+
+const EMBLEMA = { src: emblemaMuniCAS, lado: 690 };
 
 /**
- * Logotipo de MuniCAS (docs/design.md): el emblema circular es un SVG y el
- * nombre se escribe en HTML con Public Sans 800, «Muni» y «CAS» en los colores
- * de marca.
+ * Logotipo de MuniCAS (docs/design.md). Regla única: si el símbolo mide menos
+ * de 48 px se dibuja `favicon.svg` (versión simplificada); desde 48 px, el
+ * emblema circular completo. El nombre se escribe en HTML con Public Sans
+ * 800, «Muni» y «CAS» en los colores de marca.
  *
- * - `completo`: emblema + nombre. El emblema es decorativo (alt vacío) y el
+ * - `completo`: símbolo + nombre. El símbolo es decorativo (alt vacío) y el
  *   nombre lo lee el lector de pantalla como una sola palabra.
- * - `simbolo`: solo el emblema, con «MuniCAS» como texto alternativo.
+ * - `simbolo`: solo el símbolo, con «MuniCAS» como texto alternativo.
  *
- * `compactoAlContraerElMenu`: dentro del menú lateral contraído, el emblema
- * (ilegible a 32 px) cede su lugar al símbolo simplificado de `favicon.svg` y
- * el nombre se oculta solo a la vista, sin perder el nombre accesible.
+ * `contraibleEnElMenu`: con el menú lateral contraído el símbolo baja a
+ * 32 px y el nombre se oculta solo a la vista, sin perder el nombre accesible.
  */
 export default function LogoMuniCAS({
     variante = 'completo',
     tamano = 'cabecera',
-    compactoAlContraerElMenu = false,
+    contraibleEnElMenu = false,
     className,
 }: {
     variante?: Variante;
     tamano?: Tamano;
-    compactoAlContraerElMenu?: boolean;
+    contraibleEnElMenu?: boolean;
     className?: string;
 }) {
     const medidas = TAMANOS[tamano];
     const esCompleto = variante === 'completo';
-    const textoAlternativo = esCompleto ? '' : 'MuniCAS';
+    const simbolo =
+        medidas.lado < LADO_MINIMO_DEL_EMBLEMA ? SIMBOLO_SIMPLIFICADO : EMBLEMA;
 
     return (
         <span
@@ -51,34 +64,24 @@ export default function LogoMuniCAS({
             )}
         >
             <img
-                src={simboloMuniCAS}
-                alt={textoAlternativo}
-                width={690}
-                height={690}
+                src={simbolo.src}
+                alt={esCompleto ? '' : 'MuniCAS'}
+                width={simbolo.lado}
+                height={simbolo.lado}
                 className={cn(
-                    'w-auto shrink-0',
+                    'shrink-0',
                     medidas.simbolo,
-                    compactoAlContraerElMenu &&
-                        'group-data-[collapsible=icon]:hidden',
+                    contraibleEnElMenu &&
+                        'group-data-[collapsible=icon]:size-8',
                 )}
             />
-
-            {compactoAlContraerElMenu && (
-                <img
-                    src={SIMBOLO_COMPACTO}
-                    alt={textoAlternativo}
-                    width={64}
-                    height={64}
-                    className="hidden size-8 shrink-0 group-data-[collapsible=icon]:block"
-                />
-            )}
 
             {esCompleto && (
                 <span
                     className={cn(
                         'font-sans font-extrabold tracking-[-0.02em] whitespace-nowrap',
                         medidas.texto,
-                        compactoAlContraerElMenu &&
+                        contraibleEnElMenu &&
                             'group-data-[collapsible=icon]:sr-only',
                     )}
                 >
