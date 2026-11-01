@@ -98,6 +98,7 @@
 
     --color-primary: var(--primary);
     --color-primary-foreground: var(--primary-foreground);
+    --color-primary-hover: var(--primary-hover);
 
     --color-secondary: var(--secondary);
     --color-secondary-foreground: var(--secondary-foreground);
@@ -152,14 +153,16 @@
     --card-foreground: #111827;
     --popover: #ffffff;
     --popover-foreground: #111827;
-    --primary: #306066;
+    /* Primario = verde de la marca (docs/design.md 1.3.1); hover derivado: 20 % más oscuro en OKLab. */
+    --primary: #22392f;
+    --primary-hover: color-mix(in oklab, var(--primary) 80%, black);
     --primary-foreground: #ffffff;
     --secondary: #e7f1f1;
     --secondary-foreground: #111827;
     --muted: #f1f4f8;
     --muted-foreground: #5b6574;
     --accent: #e7f1f1;
-    --accent-foreground: #306066;
+    --accent-foreground: var(--primary);
     --destructive: #b42318;
     --destructive-foreground: #ffffff;
     --danger: #b42318;
@@ -168,9 +171,9 @@
     --warning-soft: #fff3d6;
     --border: #e2e6ec;
     --input: #bac3cf;
-    --ring: #306066;
+    --ring: var(--primary);
     --overlay: rgb(17 24 39 / 0.6);
-    --chart-1: #306066;
+    --chart-1: var(--primary);
     --chart-2: #66848a;
     --chart-3: #17714a;
     --chart-4: #7a5200;
@@ -178,17 +181,17 @@
     --radius: 0.5rem;
     --sidebar: #ffffff;
     --sidebar-foreground: #111827;
-    --sidebar-primary: #306066;
+    --sidebar-primary: var(--primary);
     --sidebar-primary-foreground: #ffffff;
     --sidebar-accent: #e7f1f1;
-    --sidebar-accent-foreground: #306066;
+    --sidebar-accent-foreground: var(--primary);
     --sidebar-border: #e2e6ec;
-    --sidebar-ring: #306066;
+    --sidebar-ring: var(--primary);
     --landing-lienzo: #cfe5e6;
     --landing-contenedor: #f4f5f4;
     --landing-contraste: #1f4a4f;
 
-    /* Colores de marca: solo para el logo de MuniCAS, nunca en la interfaz. */
+    /* Colores de marca del logo de MuniCAS (el verde coincide con --primary; dorado y salvia, solo en el logo). */
     --logo-muni: #22392f;
     --logo-cas: #5f806e;
     --logo-dorado: #c29a3e;
@@ -201,8 +204,10 @@
     --card-foreground: oklch(0.985 0 0);
     --popover: oklch(0.145 0 0);
     --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
+    /* Versión oscura derivada del verde de la marca: 35 % de #22392f con blanco en OKLab. */
+    --primary: color-mix(in oklab, #22392f 35%, white);
+    --primary-hover: color-mix(in oklab, var(--primary) 85%, white);
+    --primary-foreground: #22392f;
     --secondary: oklch(0.269 0 0);
     --secondary-foreground: oklch(0.985 0 0);
     --muted: oklch(0.269 0 0);

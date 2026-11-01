@@ -1,10 +1,11 @@
 ---
-version: '1.3.0'
+version: '1.3.1'
 name: 'MuniCAS'
 description: 'Sistema de diseño de MuniCAS: interfaz institucional, sobria y accesible para la contratación CAS municipal.'
 colors:
-    primary: '#306066'
-    primary-hover: '#25494E'
+    primary: '#22392F'
+    primary-hover: '#162820'
+    primary-dark: '#ABB4B0'
     primary-soft: '#E7F1F1'
     ink: '#111827'
     ink-soft: '#3B4656'
@@ -81,15 +82,17 @@ MuniCAS lo usan dos públicos: personal municipal que trabaja con listas y formu
 ## Principios
 
 1. **Claridad antes que decoración.** Cada pantalla responde: dónde estoy, qué puedo hacer, qué pasó.
-2. **Un solo acento.** El azul institucional marca la acción principal y el foco. El resto es neutro.
+2. **Un solo acento.** El verde de la marca marca la acción principal y el foco. El resto es neutro.
 3. **El color nunca es el único portador de significado.** Todo estado lleva texto («Activa», «Suspendida»).
 4. **El texto es de gobierno, no de marketing.** Directo, en español de Perú, sin tecnicismos para el postulante.
 5. **Accesibilidad AA es requisito** (Principio VIII de la constitución), no mejora.
 
 ## Colores
 
-- **Primario `#306066`:** acción principal, enlaces, foco, elemento activo del menú. Contraste con blanco ≈ 7,0:1.
-- **Colores de marca (solo en el logo):** el logo de MuniCAS usa verde `#22392F` (emblema, círculo del favicon y «Muni»), dorado `#C29A3E` (sol y punto del emblema) y verde salvia `#5F806E` («CAS»). No se usan como colores de interfaz; viven como `--logo-muni`, `--logo-dorado` y `--logo-cas` en `resources/css/app.css` solo para el logo.
+- **Primario `#22392F` (1.3.1, unificado con el verde de la marca):** acción principal, enlaces, foco, elemento activo del menú. Contraste del texto blanco sobre el botón 12,4:1; anillo de foco frente al lienzo `#F5F7FA` 11,6:1 y frente a blanco 12,4:1 (AA pide 4,5:1 y 3:1).
+    - **Hover `primary-hover` `#162820`:** derivado del primario, 20 % más oscuro en OKLab (`color-mix(in oklab, var(--primary) 80%, black)`); blanco encima 15,5:1.
+    - **Versión oscura `primary-dark` `#ABB4B0`:** reservada para el tema oscuro (fuera de alcance); 35 % del primario con blanco en OKLab, con texto `#22392F` encima (5,8:1).
+- **Colores de marca:** el logo de MuniCAS usa verde `#22392F` (emblema, círculo del favicon y «Muni»), dorado `#C29A3E` (sol y punto del emblema) y verde salvia `#5F806E` («CAS»). El verde coincide con el primario de la interfaz; el dorado y el salvia no se usan como colores de interfaz. Los tres viven como `--logo-muni`, `--logo-dorado` y `--logo-cas` en `resources/css/app.css` solo para el logo.
 - **Logo:** `resources/images/logo-municas-simbolo.svg` (emblema circular) y `logo-municas-completo.svg` (emblema + nombre); `public/favicon.svg` es la versión simplificada (círculo + «M»). En la interfaz, el componente `LogoMuniCAS` dibuja el símbolo y escribe «Muni» + «CAS» en HTML con Public Sans 800. Variante `completo` (símbolo decorativo + nombre) y `simbolo` (solo símbolo, `alt="MuniCAS"`).
     - **Regla de tamaño (única):** si el símbolo mide **menos de 48 px** se usa `favicon.svg`; **desde 48 px**, el emblema completo. Por debajo de 48 px los detalles del emblema (hojas, sol) se empastan.
     - **Tamaños en uso:** menú lateral 36 px + nombre de 20 px (simplificado; contraído, solo el símbolo a 32 px); registro, páginas públicas y área del postulante 40 px + nombre de 24 px (simplificado); login y portada 64 px + nombre de 36 px (emblema).
