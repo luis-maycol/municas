@@ -19,7 +19,7 @@ export default function PublicoLayout({ children }: { children: ReactNode }) {
                     href={home()}
                     className="rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                 >
-                    <LogoMuniCAS className="h-10 w-auto" />
+                    <LogoMuniCAS />
                 </Link>
 
                 {!auth.user && (

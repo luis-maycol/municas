@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import LogoMuniCAS from '@/components/logo-municas';
 import { login, register } from '@/routes';
 
 export default function Welcome() {
@@ -6,7 +7,9 @@ export default function Welcome() {
         <>
             <Head title="MuniCAS" />
             <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background p-6 text-center text-foreground">
-                <h1 className="text-3xl font-semibold">MuniCAS</h1>
+                <h1>
+                    <LogoMuniCAS tamano="grande" />
+                </h1>
                 <p className="max-w-md text-muted-foreground">
                     Convocatorias CAS municipales, sin papel y desde cualquier
                     dispositivo.

@@ -44,6 +44,14 @@
 }
 
 @font-face {
+    font-family: 'Public Sans';
+    font-style: normal;
+    font-weight: 800;
+    font-display: swap;
+    src: url('../fonts/public-sans-latin-800-normal.woff2') format('woff2');
+}
+
+@font-face {
     font-family: 'JetBrains Mono';
     font-style: normal;
     font-weight: 400;
@@ -131,6 +139,9 @@
     --color-landing-lienzo: var(--landing-lienzo);
     --color-landing-contenedor: var(--landing-contenedor);
     --color-landing-contraste: var(--landing-contraste);
+
+    --color-logo-muni: var(--logo-muni);
+    --color-logo-cas: var(--logo-cas);
 }
 
 :root {
@@ -175,6 +186,10 @@
     --landing-lienzo: #cfe5e6;
     --landing-contenedor: #f4f5f4;
     --landing-contraste: #1f4a4f;
+
+    /* Colores de marca: solo para el texto del logo de MuniCAS. */
+    --logo-muni: #2e4b40;
+    --logo-cas: #5f806e;
 }
 
 .dark {

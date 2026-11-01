@@ -254,6 +254,10 @@ test('el panel y las páginas compartidas no tutean', function () {
     expect(formasEncontradas(archivosDeTratoNeutro(), $formas))->toBe([]);
 });
 
-test('el logo de MuniCAS está disponible para la interfaz', function () {
-    expect(resource_path('images/logo-municas.png'))->toBeFile();
+test('el logo definitivo de MuniCAS está disponible para la interfaz y como ícono del sitio', function () {
+    expect(resource_path('images/logo-municas-simbolo.svg'))->toBeFile()
+        ->and(resource_path('images/logo-municas.png'))->not->toBeFile()
+        ->and(public_path('favicon.svg'))->toBeFile()
+        ->and(public_path('favicon.ico'))->toBeFile()
+        ->and(public_path('apple-touch-icon.png'))->toBeFile();
 });

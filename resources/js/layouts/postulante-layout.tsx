@@ -40,7 +40,7 @@ export default function PostulanteLayout({
 
             <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-b border-border bg-card px-4 py-3 sm:px-8 lg:px-16">
                 <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
-                    <LogoMuniCAS className="h-10 w-auto" />
+                    <LogoMuniCAS />
 
                     <nav aria-label="Principal">
                         <ul className="flex flex-wrap gap-1">

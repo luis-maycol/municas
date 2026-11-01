@@ -17,8 +17,7 @@ export default function AuthSimpleLayout({
                             href={home()}
                             className="flex flex-col items-center gap-2 font-medium"
                         >
-                            <LogoMuniCAS className="mb-1 h-28 w-auto" />
-                            <span className="sr-only">{title}</span>
+                            <LogoMuniCAS tamano="grande" className="mb-1" />
                         </Link>
 
                         <div className="space-y-2 text-center">

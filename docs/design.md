@@ -13,10 +13,9 @@ colors:
     line-strong: '#BAC3CF'
     canvas: '#F5F7FA'
     surface: '#FFFFFF'
-    brand-teal: '#66CCC6'
-    brand-slate: '#66848A'
-    brand-pink: '#F04E84'
-    brand-amber: '#FCAE54'
+    brand-green: '#2E4B40'
+    brand-sage: '#5F806E'
+    brand-gold: '#C29A3E'
     success: '#17714A'
     success-soft: '#E6F4EC'
     warning: '#7A5200'
@@ -90,7 +89,8 @@ MuniCAS lo usan dos públicos: personal municipal que trabaja con listas y formu
 ## Colores
 
 - **Primario `#306066`:** acción principal, enlaces, foco, elemento activo del menú. Contraste con blanco ≈ 7,0:1.
-- **Colores de marca (solo en el logo):** el logo de MuniCAS usa verde azulado claro `#66CCC6`, pizarra `#66848A`, rosa `#F04E84` y ámbar `#FCAE54`. No se usan como colores de interfaz: no cumplen contraste como texto y recargarían la pantalla. El primario `#306066` es el verde azulado oscuro del propio logo.
+- **Colores de marca (solo en el logo):** el logo de MuniCAS usa verde `#2E4B40` (símbolo y «Muni»), verde salvia `#5F806E` (trazo y «CAS») y dorado `#C29A3E` (trazo curvo y punto del símbolo). No se usan como colores de interfaz; viven como `--logo-muni` y `--logo-cas` en `resources/css/app.css` solo para el texto del logo.
+- **Logo:** `resources/images/logo-municas-simbolo.svg` (símbolo) y `logo-municas-completo.svg` (símbolo + nombre). En la interfaz, el componente `LogoMuniCAS` dibuja el símbolo SVG y escribe «Muni» + «CAS» en HTML con Public Sans 800. Variante `completo` (símbolo decorativo + nombre) y `simbolo` (solo símbolo, `alt="MuniCAS"`). Menú lateral: símbolo de 36 px + nombre de 20 px, solo el símbolo con el menú contraído; login y páginas públicas: variante completa grande. Íconos del sitio en `public/`: `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` e `icon-512.png`.
 - **Tinta `#111827`:** texto principal. Nunca negro puro. **Tinta suave `#3B4656`** para texto secundario y **apagado `#5B6574`** para ayudas y metadatos (≥ 4,5:1 sobre blanco).
 - **Lienzo `#F5F7FA`** como fondo de página; **superficie `#FFFFFF`** para tarjetas, tablas y formularios.
 - **Línea `#E2E6EC`** para bordes de tarjeta y divisores; **línea fuerte `#BAC3CF`** para bordes de campos.
@@ -100,7 +100,7 @@ MuniCAS lo usan dos públicos: personal municipal que trabaja con listas y formu
 
 ## Tipografía
 
-- **Public Sans** (Google Fonts; pesos 400, 500, 600, 700) para toda la interfaz. Es la familia usada en sistemas de diseño de gobierno y tiene buena lectura en español.
+- **Public Sans** (Google Fonts; pesos 400, 500, 600, 700; 800 solo para el nombre del logo y titulares de la landing) para toda la interfaz. Es la familia usada en sistemas de diseño de gobierno y tiene buena lectura en español.
 - **JetBrains Mono** solo para valores técnicos: DNI, RUC, identificador (`slug`), códigos.
 - **Instrument Serif cursiva** (Google Fonts, peso 400) solo como acento en títulos de páginas públicas (landing, planes): una o dos palabras por título, nunca en párrafos, botones, formularios ni en el panel.
 - Escala (1.3.0, pensada para lectura cómoda en el panel y en celular):
@@ -185,6 +185,4 @@ MuniCAS lo usan dos públicos: personal municipal que trabaja con listas y formu
 
 ## Pendiente
 
-- Logo definitivo: el archivo actual (`docs/design/logo-provisional.png`) es una vista previa con marca de agua de Design.com. Para producción hay que descargar la versión sin marca de agua (PNG transparente y SVG) y reemplazarla.
-- Versión del logo solo con el símbolo (para barra lateral y favicon), sin el texto «Since 2026».
 - Confirmar con la municipalidad aliada si tiene lineamientos de imagen institucional que prevalezcan.
