@@ -46,9 +46,16 @@ function accesoDeCuenta(inicio: InicioDeCuenta) {
 /**
  * Barra flotante en píldora de la landing: logo, anclas de sección, acceso de la cuenta y
  * «Solicitar demo». En celular, las anclas, el acceso y «Solicitar demo» pasan a un menú
- * compacto (Sheet), para que la barra quepa aunque el texto esté ampliado.
+ * compacto (Sheet), para que la barra quepa aunque el texto esté ampliado. Sin forma de pedir
+ * la demo (`conDemo` falso: sin correo de contacto y sin formulario), el botón no se muestra.
  */
-export default function BarraLanding({ inicio }: { inicio: InicioDeCuenta }) {
+export default function BarraLanding({
+    inicio,
+    conDemo,
+}: {
+    inicio: InicioDeCuenta;
+    conDemo: boolean;
+}) {
     const [menuAbierto, setMenuAbierto] = useState(false);
     const acceso = accesoDeCuenta(inicio);
 
@@ -83,15 +90,17 @@ export default function BarraLanding({ inicio }: { inicio: InicioDeCuenta }) {
                         {acceso.texto}
                     </Link>
 
-                    <Button
-                        asChild
-                        className="hidden h-11 rounded-full px-5 sm:inline-flex"
-                    >
-                        <a href="#demo">
-                            Solicitar demo
-                            <ArrowRight aria-hidden="true" />
-                        </a>
-                    </Button>
+                    {conDemo && (
+                        <Button
+                            asChild
+                            className="hidden h-11 rounded-full px-5 sm:inline-flex"
+                        >
+                            <a href="#demo">
+                                Solicitar demo
+                                <ArrowRight aria-hidden="true" />
+                            </a>
+                        </Button>
+                    )}
 
                     <Sheet open={menuAbierto} onOpenChange={setMenuAbierto}>
                         <SheetTrigger asChild>
@@ -137,11 +146,13 @@ export default function BarraLanding({ inicio }: { inicio: InicioDeCuenta }) {
                                 <Link href={acceso.href}>{acceso.texto}</Link>
                             </Button>
 
-                            <SheetClose asChild>
-                                <Button asChild className="rounded-full">
-                                    <a href="#demo">Solicitar demo</a>
-                                </Button>
-                            </SheetClose>
+                            {conDemo && (
+                                <SheetClose asChild>
+                                    <Button asChild className="rounded-full">
+                                        <a href="#demo">Solicitar demo</a>
+                                    </Button>
+                                </SheetClose>
+                            )}
                         </SheetContent>
                     </Sheet>
                 </div>

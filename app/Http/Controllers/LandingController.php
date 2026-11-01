@@ -20,10 +20,21 @@ class LandingController extends Controller
         return Inertia::render('landing', [
             'planes' => $catalogo->visibles(),
             'precios_referenciales' => (bool) config('municas.precios_referenciales'),
-            'correo_contacto' => config('municas.correo_contacto'),
+            'correo_contacto' => $this->correoDeContacto(),
             'conservacion_meses' => (int) config('municas.demo_conservacion_meses'),
             'inicio' => $this->inicio($request->user()),
         ]);
+    }
+
+    /**
+     * Correo de contacto (`MUNICAS_CORREO_CONTACTO`) sin espacios; vacío ⇒ nulo, y la landing
+     * no ofrece la demo hasta que exista el formulario (T186).
+     */
+    private function correoDeContacto(): ?string
+    {
+        $correo = trim((string) config('municas.correo_contacto'));
+
+        return $correo === '' ? null : $correo;
     }
 
     /**

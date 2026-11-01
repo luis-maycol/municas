@@ -47,3 +47,24 @@ test('los textos que envía el servidor a la landing usan tuteo, no formas de us
         expect(mb_strtolower((string) $props))->not->toContain($forma);
     }
 });
+
+test('un correo de contacto vacío o con espacios llega como nulo para que la landing no ofrezca la demo', function (?string $configurado) {
+    config()->set('municas.correo_contacto', $configurado);
+
+    $this->get(route('home'))
+        ->assertInertia(fn (Assert $pagina) => $pagina
+            ->component('landing')
+            ->where('correo_contacto', null)
+        );
+})->with([
+    'sin definir' => null,
+    'vacío' => '',
+    'solo espacios' => '   ',
+]);
+
+test('el correo de contacto llega sin espacios alrededor', function () {
+    config()->set('municas.correo_contacto', '  ventas@municas.pe ');
+
+    $this->get(route('home'))
+        ->assertInertia(fn (Assert $pagina) => $pagina->where('correo_contacto', 'ventas@municas.pe'));
+});

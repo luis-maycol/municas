@@ -3,14 +3,16 @@ import { Acento, TituloDeSeccion } from '@/components/landing/titular';
 import { Button } from '@/components/ui/button';
 
 /**
- * Llamada final con la sección `#demo` (FR-011): por ahora ofrece el correo de contacto;
- * el formulario de solicitud llega con T186.
+ * Llamada final con la sección `#demo` (FR-011). Mientras no exista el formulario (T186),
+ * la demo se pide por correo: la página solo la muestra si hay `MUNICAS_CORREO_CONTACTO`.
  */
 export default function LlamadaFinal({
     correoContacto,
 }: {
-    correoContacto: string | null;
+    correoContacto: string;
 }) {
+    const mailto = `mailto:${correoContacto}?subject=${encodeURIComponent('Demostración de MuniCAS')}`;
+
     return (
         <section
             id="demo"
@@ -26,24 +28,24 @@ export default function LlamadaFinal({
                     dudas sobre la contratación.
                 </p>
 
-                {correoContacto ? (
+                <div className="mt-2 flex flex-col items-center gap-3 sm:flex-row">
                     <Button
                         asChild
                         variant="outline"
-                        className="mt-2 h-11 rounded-full border-transparent bg-card px-6 text-foreground hover:bg-muted"
+                        className="h-11 rounded-full border-transparent bg-card px-6 text-foreground hover:bg-muted"
                     >
-                        <a
-                            href={`mailto:${correoContacto}?subject=${encodeURIComponent('Demostración de MuniCAS')}`}
-                        >
+                        <a href={mailto}>
                             <Mail aria-hidden="true" />
-                            Escríbenos a {correoContacto}
+                            Agendar demostración
                         </a>
                     </Button>
-                ) : (
-                    <p className="text-cuerpo font-semibold">
-                        Muy pronto podrás pedir tu demostración desde aquí.
-                    </p>
-                )}
+                    <a
+                        href={`mailto:${correoContacto}`}
+                        className="inline-flex min-h-11 items-center rounded-full px-4 text-cuerpo font-semibold break-all text-primary-foreground underline underline-offset-4 hover:decoration-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                    >
+                        {correoContacto}
+                    </a>
+                </div>
             </div>
         </section>
     );

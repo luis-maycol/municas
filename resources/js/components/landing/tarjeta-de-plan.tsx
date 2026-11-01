@@ -25,9 +25,11 @@ export function formatearAlmacenamiento(megas: number): string {
 export default function TarjetaDePlan({
     plan,
     periodo,
+    conDemo = true,
 }: {
     plan: PlanPublico;
     periodo: PeriodoDePago;
+    conDemo?: boolean;
 }) {
     const precio = plan.precios[periodo];
     const destacado = plan.recomendado;
@@ -99,20 +101,22 @@ export default function TarjetaDePlan({
                 ))}
             </ul>
 
-            <Button
-                asChild
-                variant={destacado ? 'outline' : 'default'}
-                className={cn(
-                    'mt-auto h-11 rounded-full',
-                    destacado &&
-                        'border-transparent bg-card text-foreground hover:bg-muted',
-                )}
-            >
-                <a href="#demo">
-                    Solicitar este plan
-                    <span className="sr-only">: {plan.nombre}</span>
-                </a>
-            </Button>
+            {conDemo && (
+                <Button
+                    asChild
+                    variant={destacado ? 'outline' : 'default'}
+                    className={cn(
+                        'mt-auto h-11 rounded-full',
+                        destacado &&
+                            'border-transparent bg-card text-foreground hover:bg-muted',
+                    )}
+                >
+                    <a href="#demo">
+                        Solicitar este plan
+                        <span className="sr-only">: {plan.nombre}</span>
+                    </a>
+                </Button>
+            )}
         </article>
     );
 }

@@ -24,7 +24,8 @@ type Props = {
 /**
  * Landing comercial (`/`, FR-011 a FR-016): lienzo y contenedor de radio 28 px con la barra
  * flotante, titular, franja de normas, producto, cómo funciona, planes, preguntas, llamada
- * final (#demo) y pie, en ese orden. Sin fotos ni video; un solo `h1`.
+ * final (#demo, solo si hay correo de contacto) y pie, en ese orden. Sin fotos ni video; un
+ * solo `h1`.
  */
 export default function Landing({
     planes,
@@ -33,13 +34,16 @@ export default function Landing({
     conservacion_meses,
     inicio,
 }: Props) {
+    // Hasta el formulario de T186, la demo solo se pide por correo: sin correo no se ofrece.
+    const conDemo = correo_contacto !== null;
+
     return (
         <>
             <Head title="Convocatorias CAS para municipalidades" />
 
             <div className="min-h-svh bg-landing-lienzo p-0 sm:p-4">
                 <div className="overflow-clip bg-landing-contenedor text-foreground sm:rounded-[28px]">
-                    <BarraLanding inicio={inicio} />
+                    <BarraLanding inicio={inicio} conDemo={conDemo} />
 
                     <main>
                         <section className="mx-auto flex max-w-[960px] flex-col items-center gap-6 px-4 pt-14 pb-6 text-center sm:px-6 sm:pt-20">
@@ -65,25 +69,27 @@ export default function Landing({
                                 municipalidad.
                             </p>
 
-                            <a
-                                href="#demo"
-                                className="inline-flex min-h-11 items-center gap-3 rounded-full border border-border bg-card py-2 pr-5 pl-2 text-left transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
-                            >
-                                <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-foreground">
-                                    <CalendarDays
-                                        aria-hidden="true"
-                                        className="size-5"
-                                    />
-                                </span>
-                                <span className="flex flex-col">
-                                    <span className="text-etiqueta font-semibold">
-                                        Agenda una demo de 20 minutos
+                            {conDemo && (
+                                <a
+                                    href="#demo"
+                                    className="inline-flex min-h-11 items-center gap-3 rounded-full border border-border bg-card py-2 pr-5 pl-2 text-left transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                                >
+                                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-foreground">
+                                        <CalendarDays
+                                            aria-hidden="true"
+                                            className="size-5"
+                                        />
                                     </span>
-                                    <span className="text-ayuda text-muted-foreground">
-                                        Para oficinas de RRHH municipales
+                                    <span className="flex flex-col">
+                                        <span className="text-etiqueta font-semibold">
+                                            Agenda una demo de 20 minutos
+                                        </span>
+                                        <span className="text-ayuda text-muted-foreground">
+                                            Para oficinas de RRHH municipales
+                                        </span>
                                     </span>
-                                </span>
-                            </a>
+                                </a>
+                            )}
                         </section>
 
                         <FranjaNormas />
@@ -95,6 +101,7 @@ export default function Landing({
                         <SeccionPlanes
                             planes={planes}
                             preciosReferenciales={precios_referenciales}
+                            conDemo={conDemo}
                         />
 
                         <PreguntasFrecuentes
@@ -102,7 +109,9 @@ export default function Landing({
                             correoContacto={correo_contacto}
                         />
 
-                        <LlamadaFinal correoContacto={correo_contacto} />
+                        {correo_contacto !== null && (
+                            <LlamadaFinal correoContacto={correo_contacto} />
+                        )}
                     </main>
 
                     <PieLanding correoContacto={correo_contacto} />

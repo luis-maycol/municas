@@ -65,3 +65,16 @@ test('el almacenamiento se expresa en GB exactos o en MB', () => {
     expect(formatearAlmacenamiento(20480)).toBe('20 GB');
     expect(formatearAlmacenamiento(1500)).toBe('1500 MB');
 });
+
+test('sin forma de pedir la demo la tarjeta no ofrece «Solicitar este plan»', () => {
+    const conDemo = renderToStaticMarkup(
+        <TarjetaDePlan plan={estandar} periodo="anual" />,
+    );
+    const sinDemo = renderToStaticMarkup(
+        <TarjetaDePlan plan={estandar} periodo="anual" conDemo={false} />,
+    );
+
+    expect(conDemo).toContain('href="#demo"');
+    expect(sinDemo).not.toContain('Solicitar este plan');
+    expect(sinDemo).not.toContain('#demo');
+});

@@ -13,9 +13,11 @@ import type { PeriodoDePago, PlanPublico } from '@/types';
 export default function SeccionPlanes({
     planes,
     preciosReferenciales,
+    conDemo,
 }: {
     planes: PlanPublico[];
     preciosReferenciales: boolean;
+    conDemo: boolean;
 }) {
     const [periodo, setPeriodo] = useState<PeriodoDePago>('anual');
 
@@ -44,12 +46,15 @@ export default function SeccionPlanes({
             {planes.length === 0 ? (
                 <div className="mx-auto mt-10 flex max-w-[560px] flex-col items-center gap-4 rounded-[22px] bg-card p-8 text-center">
                     <p className="text-cuerpo">
-                        Estamos preparando los planes. Solicita una demo y te
-                        contamos cuál conviene a tu municipalidad.
+                        {conDemo
+                            ? 'Estamos preparando los planes. Solicita una demo y te contamos cuál conviene a tu municipalidad.'
+                            : 'Estamos preparando los planes de MuniCAS para las municipalidades.'}
                     </p>
-                    <Button asChild className="h-11 rounded-full px-6">
-                        <a href="#demo">Solicitar demo</a>
-                    </Button>
+                    {conDemo && (
+                        <Button asChild className="h-11 rounded-full px-6">
+                            <a href="#demo">Solicitar demo</a>
+                        </Button>
+                    )}
                 </div>
             ) : (
                 <>
@@ -66,6 +71,7 @@ export default function SeccionPlanes({
                                 key={plan.id}
                                 plan={plan}
                                 periodo={periodo}
+                                conDemo={conDemo}
                             />
                         ))}
                     </div>
