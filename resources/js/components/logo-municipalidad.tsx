@@ -57,7 +57,7 @@ function LogoConImagen({ razonSocial, src, className }: Props) {
                 role="img"
                 aria-label={`Logo no disponible de ${razonSocial}`}
                 className={cn(
-                    'inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-sm font-semibold text-muted-foreground',
+                    'inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted text-ayuda font-semibold text-muted-foreground',
                     className,
                 )}
             >
