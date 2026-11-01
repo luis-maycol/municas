@@ -157,11 +157,13 @@
     --primary: #22392f;
     --primary-hover: color-mix(in oklab, var(--primary) 80%, black);
     --primary-foreground: #ffffff;
-    --secondary: #e7f1f1;
+    /* Tinte suave del primario (≈ 10 % de #22392f sobre blanco): menú activo, botones secundarios. */
+    --primary-soft: #e8eeeb;
+    --secondary: var(--primary-soft);
     --secondary-foreground: #111827;
     --muted: #f1f4f8;
     --muted-foreground: #5b6574;
-    --accent: #e7f1f1;
+    --accent: var(--primary-soft);
     --accent-foreground: var(--primary);
     --destructive: #b42318;
     --destructive-foreground: #ffffff;
@@ -183,7 +185,7 @@
     --sidebar-foreground: #111827;
     --sidebar-primary: var(--primary);
     --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #e7f1f1;
+    --sidebar-accent: var(--primary-soft);
     --sidebar-accent-foreground: var(--primary);
     --sidebar-border: #e2e6ec;
     --sidebar-ring: var(--primary);
