@@ -66,6 +66,8 @@
         'Noto Color Emoji';
     --font-mono:
         'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    /* Acento de títulos públicos (landing): la fuente se importa solo desde esas páginas (R-28). */
+    --font-acento: 'Instrument Serif', ui-serif, Georgia, serif;
 
     /* Escala tipográfica 1.3.0 (docs/design.md): utilidades text-cuerpo, text-etiqueta… */
     --text-titulo-pagina: 1.75rem;
@@ -82,6 +84,12 @@
     --text-etiqueta--line-height: 1.35;
     --text-ayuda: 0.875rem;
     --text-ayuda--line-height: 1.45;
+    /* Landing (docs/design.md, «Landing comercial»): titular de 56–68 px desde tableta;
+       en celular baja para no desbordar los 390 px. */
+    --text-titular: clamp(2.375rem, 1.1rem + 5.2vw, 4.25rem);
+    --text-titular--line-height: 1.05;
+    --text-titulo-seccion: clamp(1.875rem, 1.2rem + 2.6vw, 2.75rem);
+    --text-titulo-seccion--line-height: 1.12;
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);

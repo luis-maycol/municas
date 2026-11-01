@@ -18,6 +18,8 @@ const twMerge = extendTailwindMerge({
                 'celda',
                 'etiqueta',
                 'ayuda',
+                'titular',
+                'titulo-seccion',
             ],
         },
     },

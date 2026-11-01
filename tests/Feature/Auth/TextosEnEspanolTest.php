@@ -184,6 +184,8 @@ function archivosDeTratoNeutro(): array
         'ValidacionCorreccionIdentidad.php', 'VerificarCorreoNuevo.php',
         // Solo hablan al postulante: el aviso de Mi perfil, y el registro y la verificación del correo.
         'Settings/ProfileController.php', 'FortifyServiceProvider.php',
+        // Landing comercial pública: tutea (FR-038). Adelantado en T167; T214 completa el área pública.
+        'pages/landing.tsx', 'components/landing/',
     ];
 
     return collect([
