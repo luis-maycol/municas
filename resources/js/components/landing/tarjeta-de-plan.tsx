@@ -71,7 +71,8 @@ export default function TarjetaDePlan({
                 <p className={cn('mt-1 text-ayuda', suave)}>incluye IGV</p>
                 {precio.ahorro_porcentaje !== null && (
                     <p className="mt-2 text-ayuda font-semibold">
-                        {precio.ahorro_porcentaje} % menos que pagar mes a mes
+                        Ahorras {precio.ahorro_porcentaje} % frente al pago
+                        mensual
                     </p>
                 )}
             </div>

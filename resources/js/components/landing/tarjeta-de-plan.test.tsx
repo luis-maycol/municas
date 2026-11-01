@@ -28,7 +28,7 @@ test('en anual muestra el precio de la BD con formato corto, IGV y el ahorro cal
     expect(html).toContain('S/ 5,900');
     expect(html).toContain('al año');
     expect(html).toContain('incluye IGV');
-    expect(html).toContain('16 % menos que pagar mes a mes');
+    expect(html).toContain('Ahorras 16 % frente al pago mensual');
 });
 
 test('en mensual no muestra ahorro', () => {
@@ -38,7 +38,7 @@ test('en mensual no muestra ahorro', () => {
 
     expect(html).toContain('S/ 590');
     expect(html).toContain('al mes');
-    expect(html).not.toContain('menos que pagar mes a mes');
+    expect(html).not.toContain('frente al pago mensual');
 });
 
 test('el recomendado se marca con texto y los límites se leen completos', () => {
