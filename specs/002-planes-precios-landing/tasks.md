@@ -111,7 +111,7 @@ description: 'Lista de tareas de la feature 002: planes con precio, cambio de pl
 
 - [x] T163 [P] [US2] Prueba `tests/Feature/Landing/LandingTest.php` (rojo esperado hasta T170): `GET /` sin sesión renderiza el componente Inertia `landing` (ya no `welcome`) con `precios_referenciales`, `correo_contacto` y `conservacion_meses`; responde 200 también cuando no hay planes visibles; los textos fijos enviados por el servidor usan tuteo (FR-011, FR-013, FR-038)
 - [x] T164 [P] [US2] Prueba `tests/Feature/Landing/PlanesEnLandingTest.php` (rojo esperado hasta T170): `planes` contiene solo los visibles, en orden, con la forma exacta de `CatalogoDePlanes` (sin `version`); ahorro 16/4/5 con los datos iniciales; sin planes visibles ⇒ lista vacía; `precios_referenciales` sigue a la configuración en `true` y en `false` (`config()->set`); un precio cambiado se ve en la siguiente petición (sin caché) (FR-007, FR-012, FR-012a, SC-004)
-- [ ] T165 [P] [US2] Prueba `tests/Feature/Landing/IrAMiPanelTest.php` (rojo esperado hasta T170): dataset por tipo de cuenta: sin sesión ⇒ `inicio` nulo; postulante ⇒ `postulante`; RRHH, evaluador y Súper Admin ⇒ `panel` (FR-014, US2 escenario 4, contracts/rutas-http.md §Destino)
+- [x] T165 [P] [US2] Prueba `tests/Feature/Landing/IrAMiPanelTest.php` (rojo esperado hasta T170): dataset por tipo de cuenta: sin sesión ⇒ `inicio` nulo; postulante ⇒ `postulante`; RRHH, evaluador y Súper Admin ⇒ `panel` (FR-014, US2 escenario 4, contracts/rutas-http.md §Destino)
 
 ### Implementation for User Story 2
 
