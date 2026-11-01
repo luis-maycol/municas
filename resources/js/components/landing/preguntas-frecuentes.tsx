@@ -71,7 +71,7 @@ function PreguntaFrecuente({
                     {pregunta.pregunta}
                     <Icono
                         aria-hidden="true"
-                        className="size-5 shrink-0 text-landing-contraste"
+                        className="size-5 shrink-0 text-primary"
                     />
                 </CollapsibleTrigger>
             </h3>

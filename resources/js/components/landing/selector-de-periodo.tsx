@@ -45,7 +45,7 @@ export default function SelectorDePeriodo({
                     <ToggleGroupItem
                         key={opcion.valor}
                         value={opcion.valor}
-                        className="h-11 rounded-full px-5 font-semibold text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[state=on]:bg-landing-contraste data-[state=on]:text-primary-foreground"
+                        className="h-11 rounded-full px-5 font-semibold text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground"
                     >
                         {opcion.etiqueta}
                     </ToggleGroupItem>

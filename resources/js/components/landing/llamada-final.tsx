@@ -17,11 +17,11 @@ export default function LlamadaFinal({
             aria-labelledby="titulo-demo"
             className="scroll-mt-24 px-4 py-12 sm:px-6"
         >
-            <div className="mx-auto flex max-w-[1080px] flex-col items-center gap-4 rounded-[28px] bg-landing-contraste px-6 py-14 text-center text-primary-foreground sm:px-12">
+            <div className="mx-auto flex max-w-[1080px] flex-col items-center gap-4 rounded-[28px] bg-primary px-6 py-14 text-center text-primary-foreground sm:px-12">
                 <TituloDeSeccion id="titulo-demo">
                     Tu próxima convocatoria CAS, <Acento>sin papel</Acento>
                 </TituloDeSeccion>
-                <p className="max-w-[52ch] text-cuerpo text-landing-lienzo">
+                <p className="max-w-[52ch] text-cuerpo text-primary-soft">
                     Te mostramos el sistema con datos de prueba y resolvemos tus
                     dudas sobre la contratación.
                 </p>

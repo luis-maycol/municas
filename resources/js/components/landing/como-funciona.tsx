@@ -41,7 +41,7 @@ export default function ComoFunciona() {
                     >
                         <span
                             aria-hidden="true"
-                            className="font-acento text-[2rem] leading-none text-landing-contraste italic"
+                            className="font-acento text-[2rem] leading-none text-primary italic"
                         >
                             {String(indice + 1).padStart(2, '0')}
                         </span>

@@ -107,6 +107,7 @@
     --color-primary: var(--primary);
     --color-primary-foreground: var(--primary-foreground);
     --color-primary-hover: var(--primary-hover);
+    --color-primary-soft: var(--primary-soft);
 
     --color-secondary: var(--secondary);
     --color-secondary-foreground: var(--secondary-foreground);
@@ -147,7 +148,6 @@
 
     --color-landing-lienzo: var(--landing-lienzo);
     --color-landing-contenedor: var(--landing-contenedor);
-    --color-landing-contraste: var(--landing-contraste);
 
     --color-logo-muni: var(--logo-muni);
     --color-logo-cas: var(--logo-cas);
@@ -199,9 +199,9 @@
     --sidebar-ring: var(--primary);
     --landing-lienzo: #cfe5e6;
     --landing-contenedor: #f4f5f4;
-    --landing-contraste: #1f4a4f;
 
-    /* Colores de marca del logo de MuniCAS (el verde coincide con --primary; dorado y salvia, solo en el logo). */
+    /* Colores de marca del logo de MuniCAS: el verde coincide con --primary; el dorado es además el acento
+       de la insignia «Recomendado» de la landing (con texto en tinta); el salvia, solo en el logo. */
     --logo-muni: #22392f;
     --logo-cas: #5f806e;
     --logo-dorado: #c29a3e;

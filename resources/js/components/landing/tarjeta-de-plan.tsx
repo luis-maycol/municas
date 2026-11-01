@@ -20,7 +20,7 @@ export function formatearAlmacenamiento(megas: number): string {
 /**
  * Tarjeta de un plan en la landing (FR-012, FR-012a, FR-001b): precio del periodo elegido
  * (de la BD, con formatearSolesCorto), «incluye IGV», ahorro calculado solo si existe y los
- * límites de uso. El recomendado se destaca con fondo y con el texto «Recomendado».
+ * límites de uso. El recomendado se destaca con fondo verde y una insignia dorada con el texto «Recomendado».
  */
 export default function TarjetaDePlan({
     plan,
@@ -31,7 +31,7 @@ export default function TarjetaDePlan({
 }) {
     const precio = plan.precios[periodo];
     const destacado = plan.recomendado;
-    const suave = destacado ? 'text-landing-lienzo' : 'text-muted-foreground';
+    const suave = destacado ? 'text-primary-soft' : 'text-muted-foreground';
 
     return (
         <article
@@ -39,7 +39,7 @@ export default function TarjetaDePlan({
             className={cn(
                 'flex flex-col gap-4 rounded-[22px] p-7',
                 destacado
-                    ? 'bg-landing-contraste text-primary-foreground'
+                    ? 'bg-primary text-primary-foreground'
                     : 'border border-border bg-card text-foreground',
             )}
         >
@@ -51,7 +51,7 @@ export default function TarjetaDePlan({
                     {plan.nombre}
                 </h3>
                 {destacado && (
-                    <span className="rounded-full bg-card px-3 py-1 text-ayuda font-semibold text-foreground">
+                    <span className="rounded-full bg-logo-dorado px-3 py-1 text-ayuda font-semibold text-foreground">
                         Recomendado
                     </span>
                 )}
@@ -79,7 +79,7 @@ export default function TarjetaDePlan({
             <ul
                 className={cn(
                     'flex flex-col gap-2 border-t pt-4 text-cuerpo',
-                    destacado ? 'border-landing-lienzo/30' : 'border-border',
+                    destacado ? 'border-primary-soft/30' : 'border-border',
                 )}
             >
                 {[
