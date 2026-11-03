@@ -9,6 +9,7 @@ use App\Services\RelojDeBaseDeDatos;
 use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Tests\TestCase;
 
 /*
@@ -202,6 +203,37 @@ function datosDeRegistro(array $cambios = []): array
         'password' => 'clave-segura-2026',
         'password_confirmation' => 'clave-segura-2026',
         'acepta_politica' => '1',
+        ...$cambios,
+    ];
+}
+
+/**
+ * Marca anti-spam del formulario de demo como la genera la landing: la hora de carga
+ * (`REQUEST_TIME`) cifrada, aquí `$segundos` antes de `$ahora` (FR-019, R-26).
+ */
+function marcaDeDemo(int $segundos = 5, ?int $ahora = null): string
+{
+    return Crypt::encryptString((string) (($ahora ?? time()) - $segundos));
+}
+
+/**
+ * Datos válidos del formulario público de demo (FR-017), con la marca de hace 5 s.
+ *
+ * @param  array<string, mixed>  $cambios
+ * @return array<string, mixed>
+ */
+function datosDeDemo(array $cambios = []): array
+{
+    return [
+        'nombre' => 'Rosa Huamán Quispe',
+        'cargo' => 'Jefa de Recursos Humanos',
+        'municipalidad_declarada' => 'Municipalidad Distrital de Carmen Alto',
+        'correo' => 'rosa.huaman@municarmenalto.gob.pe',
+        'celular' => '987654321',
+        'mensaje' => 'Queremos conocer el sistema antes de la próxima convocatoria.',
+        'acepta_politica' => '1',
+        'sitio_web' => '',
+        'marca' => marcaDeDemo(),
         ...$cambios,
     ];
 }
