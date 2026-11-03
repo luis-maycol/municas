@@ -18,13 +18,15 @@ type Props = {
     precios_referenciales: boolean;
     correo_contacto: string | null;
     conservacion_meses: number;
+    politica_version: string;
+    marca: string;
     inicio: InicioDeCuenta;
 };
 
 /**
  * Landing comercial (`/`, FR-011 a FR-016): lienzo y contenedor de radio 28 px con la barra
  * flotante, titular, franja de normas, producto, cómo funciona, planes, preguntas, llamada
- * final (#demo, solo si hay correo de contacto) y pie, en ese orden. Sin fotos ni video; un
+ * final con el formulario de demo (#demo, solo si hay correo de contacto) y pie, en ese orden. Sin fotos ni video; un
  * solo `h1`.
  */
 export default function Landing({
@@ -32,9 +34,11 @@ export default function Landing({
     precios_referenciales,
     correo_contacto,
     conservacion_meses,
+    politica_version,
+    marca,
     inicio,
 }: Props) {
-    // Hasta el formulario de T186, la demo solo se pide por correo: sin correo no se ofrece.
+    // Sin correo de contacto (para pedir que se borren los datos, FR-022b) no se ofrece la demo.
     const conDemo = correo_contacto !== null;
 
     return (
@@ -110,7 +114,12 @@ export default function Landing({
                         />
 
                         {correo_contacto !== null && (
-                            <LlamadaFinal correoContacto={correo_contacto} />
+                            <LlamadaFinal
+                                correoContacto={correo_contacto}
+                                marca={marca}
+                                politicaVersion={politica_version}
+                                conservacionMeses={conservacion_meses}
+                            />
                         )}
                     </main>
 
