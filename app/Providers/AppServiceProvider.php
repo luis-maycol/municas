@@ -11,12 +11,16 @@ use App\Services\MunicipalidadActual;
 use App\Services\SinConvocatoriasPublicadas;
 use App\Services\SinPostulaciones;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Pluralizer;
 use Illuminate\Support\ServiceProvider;
@@ -43,6 +47,42 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureAuthentication();
         $this->configureGates();
+        $this->configureRateLimiting();
+    }
+
+    /**
+     * Límite del formulario público de demo (FR-018, R-26): 3 envíos por hora por IP y 3 por
+     * hora por correo normalizado. Cuenta todos los envíos, también los que descarta el
+     * anti-spam, porque el middleware `throttle:demo` actúa antes del controlador.
+     */
+    protected function configureRateLimiting(): void
+    {
+        RateLimiter::for('demo', function (Request $request): array {
+            $correo = mb_strtolower(trim($request->string('correo')->value()));
+
+            return [
+                Limit::perHour(3)->by('ip:'.$request->ip())->response($this->respuestaDeDemoLimitada(...)),
+                Limit::perHour(3)->by('correo:'.$correo)->response($this->respuestaDeDemoLimitada(...)),
+            ];
+        });
+    }
+
+    /**
+     * 429 en español con los minutos que faltan para volver a enviar.
+     *
+     * @param  array<string, string|int>  $cabeceras
+     */
+    private function respuestaDeDemoLimitada(Request $request, array $cabeceras): JsonResponse
+    {
+        $minutos = max(1, (int) ceil(((int) ($cabeceras['Retry-After'] ?? 60)) / 60));
+        $espera = $minutos === 1 ? '1 minuto' : "{$minutos} minutos";
+
+        return response()->json(
+            ['message' => "Se alcanzó el límite de solicitudes por hora. Espera {$espera} para enviar otra."],
+            429,
+            $cabeceras,
+            JSON_UNESCAPED_UNICODE,
+        );
     }
 
     /**
