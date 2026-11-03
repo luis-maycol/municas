@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Services\CatalogoDePlanes;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -22,19 +23,32 @@ class LandingController extends Controller
             'precios_referenciales' => (bool) config('municas.precios_referenciales'),
             'correo_contacto' => $this->correoDeContacto(),
             'conservacion_meses' => (int) config('municas.demo_conservacion_meses'),
+            'politica_version' => config('municas.politica_privacidad_version'),
+            // Anti-spam (FR-019, R-26): hora de carga de PHP cifrada y autenticada.
+            'marca' => Crypt::encryptString($this->horaDeCarga($request)),
             'inicio' => $this->inicio($request->user()),
         ]);
     }
 
     /**
      * Correo de contacto (`MUNICAS_CORREO_CONTACTO`) sin espacios; vacío ⇒ nulo, y la landing
-     * no ofrece la demo hasta que exista el formulario (T186).
+     * no ofrece la demo.
      */
     private function correoDeContacto(): ?string
     {
         $correo = trim((string) config('municas.correo_contacto'));
 
         return $correo === '' ? null : $correo;
+    }
+
+    /**
+     * Hora de la petición según PHP (`REQUEST_TIME`): no es hora de negocio (R-26).
+     */
+    private function horaDeCarga(Request $request): string
+    {
+        $hora = $request->server('REQUEST_TIME');
+
+        return is_numeric($hora) ? (string) (int) $hora : '';
     }
 
     /**
