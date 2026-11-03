@@ -5,6 +5,7 @@ import {
     Gauge,
     History,
     LayoutGrid,
+    Presentation,
     UserRound,
     UserX,
     Users,
@@ -12,6 +13,7 @@ import {
 import { dashboard } from '@/routes';
 import { index as auditoriaDePlataforma } from '@/routes/admin/auditoria';
 import { index as correcciones } from '@/routes/admin/correcciones';
+import { index as demos } from '@/routes/admin/demos';
 import { index as eliminaciones } from '@/routes/admin/eliminaciones';
 import { index as metricas } from '@/routes/admin/metricas';
 import { index as municipalidades } from '@/routes/admin/municipalidades';
@@ -66,6 +68,11 @@ export function seccionesDelMenu(
                         title: 'Eliminaciones',
                         href: eliminaciones(),
                         icon: UserX,
+                    },
+                    {
+                        title: 'Solicitudes de demo',
+                        href: demos(),
+                        icon: Presentation,
                     },
                 ],
             },
