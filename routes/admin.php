@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\InvitacionController;
 use App\Http\Controllers\Admin\MetricasController;
 use App\Http\Controllers\Admin\MunicipalidadController;
 use App\Http\Controllers\Admin\PlanController;
+use App\Http\Controllers\Admin\SolicitudDemoController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -51,6 +52,10 @@ Route::post('correcciones/{solicitud}/validacion', [CorreccionIdentidadControlle
 
 Route::get('eliminaciones', [EliminacionCuentaController::class, 'index'])->name('eliminaciones.index');
 Route::patch('eliminaciones/{solicitud}', [EliminacionCuentaController::class, 'update'])->name('eliminaciones.update');
+
+Route::get('demos', [SolicitudDemoController::class, 'index'])->name('demos.index');
+Route::patch('demos/{solicitud}', [SolicitudDemoController::class, 'update'])->name('demos.update');
+Route::post('demos/{solicitud}/anonimizar', [SolicitudDemoController::class, 'anonimizar'])->name('demos.anonimizar');
 
 Route::get('metricas', [MetricasController::class, 'index'])->name('metricas.index');
 
