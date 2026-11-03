@@ -3,13 +3,20 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 type Props = {
     version: string;
+    conservacion_meses: number;
+    correo_contacto: string | null;
 };
 
 /**
- * Política de privacidad que el ciudadano acepta al registrarse (FR-010f). El texto es
- * provisional: el definitivo lo entrega el área legal (Assumptions de la spec).
+ * Política de privacidad que el ciudadano acepta al registrarse (FR-010f) y quien pide una
+ * demo desde la landing (FR-017, FR-022b). El texto es provisional: el definitivo lo entrega
+ * el área legal (Assumptions de la spec).
  */
-export default function PoliticaPrivacidad({ version }: Props) {
+export default function PoliticaPrivacidad({
+    version,
+    conservacion_meses,
+    correo_contacto,
+}: Props) {
     return (
         <>
             <Head title="Política de privacidad" />
@@ -120,6 +127,45 @@ export default function PoliticaPrivacidad({ version }: Props) {
                             [Plazo de conservación por definir con el área
                             legal.]
                         </p>
+                    </section>
+
+                    <section aria-labelledby="demo">
+                        <h2
+                            id="demo"
+                            className="mb-2 text-titulo-tarjeta font-semibold"
+                        >
+                            Si pides una demostración
+                        </h2>
+                        <p>
+                            Cuando una municipalidad pide una demostración desde
+                            la página principal de MuniCAS, guardamos el nombre,
+                            el cargo, la municipalidad, el correo, el celular
+                            (si lo indicas) y el mensaje, junto con la fecha y
+                            la versión de esta política que aceptaste. Los
+                            usamos solo para responder a la solicitud y
+                            coordinar la demostración; no enviamos publicidad ni
+                            los compartimos con terceros.
+                        </p>
+                        <p className="mt-3">
+                            Conservamos los datos de contacto{' '}
+                            {conservacion_meses} meses desde que recibimos la
+                            solicitud. Pasado ese plazo se anonimizan
+                            automáticamente: se borran el nombre, el cargo, el
+                            correo, el celular y el mensaje, y solo queda el
+                            nombre de la municipalidad y las fechas.
+                        </p>
+                        {correo_contacto && (
+                            <p className="mt-3">
+                                Si quieres que los borremos antes, escríbenos a{' '}
+                                <a
+                                    href={`mailto:${correo_contacto}`}
+                                    className="font-semibold break-all text-primary underline underline-offset-4 focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                                >
+                                    {correo_contacto}
+                                </a>
+                                .
+                            </p>
+                        )}
                     </section>
                 </div>
             </article>

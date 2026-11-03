@@ -39,7 +39,12 @@ return [
 
     'invitacion_dias' => 7,
 
-    'politica_privacidad_version' => '2026-10',
+    /*
+    | Versión de la política de privacidad que se guarda con cada aceptación. Subirla no
+    | obliga a nadie a aceptar de nuevo: las cuentas conservan la versión que aceptaron.
+    */
+
+    'politica_privacidad_version' => '2026-11',
 
     'sesion_minutos_personal' => 60,
 
