@@ -5,8 +5,9 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-// Rojo esperado hasta T143: las migraciones ampliar_planes_con_precios (T142) y
-// ampliar_municipalidades_con_plan_contratado (T143) son las dos últimas.
+// Rojo esperado hasta T143: migraciones ampliar_planes_con_precios (T142) y
+// ampliar_municipalidades_con_plan_contratado (T143). El rollback vuelve hasta antes de la
+// primera, también si hay migraciones posteriores (p. ej. solicitudes_demo, T178).
 
 afterEach(function () {
     // DatabaseMigrations deja la BD sin tablas al terminar: las pruebas con RefreshDatabase
@@ -32,7 +33,8 @@ function sembrarMunicipalidadSinPlanContratado(int $planId, string $sufijo): int
 }
 
 test('al volver a migrar, los planes y municipalidades existentes quedan rellenados y obligatorios', function () {
-    Artisan::call('migrate:rollback', ['--step' => 2]);
+    $pasos = DB::table('migrations')->where('migration', '>=', '2026_10_31_195918_ampliar_planes_con_precios')->count();
+    Artisan::call('migrate:rollback', ['--step' => $pasos]);
 
     expect(Schema::hasColumn('planes', 'precio_anual_centimos'))->toBeFalse()
         ->and(Schema::hasColumn('municipalidades', 'periodo'))->toBeFalse();
