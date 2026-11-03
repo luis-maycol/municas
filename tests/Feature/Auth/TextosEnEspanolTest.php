@@ -186,6 +186,8 @@ function archivosDeTratoNeutro(): array
         'Settings/ProfileController.php', 'FortifyServiceProvider.php',
         // Landing comercial pública: tutea (FR-038). Adelantado en T167; T214 completa el área pública.
         'pages/landing.tsx', 'components/landing/',
+        // Formulario público de demo de la landing: también tutea (FR-038, US3).
+        'Requests/SolicitarDemoRequest.php', 'Controllers/SolicitudDemoController.php',
     ];
 
     return collect([
