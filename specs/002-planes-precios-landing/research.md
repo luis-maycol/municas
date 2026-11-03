@@ -96,3 +96,9 @@ No quedaron marcas `NEEDS CLARIFICATION`: la spec se aclaró el 2026-10-31 (cons
 ## R-31 Pruebas de interfaz y accesibilidad
 
 - **Decisión**: igual que en la 001 (Complexity Tracking), la accesibilidad, el foco, los anuncios y el desplazamiento horizontal se verifican por revisión manual con teclado, lector de pantalla y la auditoría de accesibilidad de Lighthouse en Chrome a 390, 768 y 1024 px (SC-002), sin dependencias nuevas. Lo verificable en el servidor tiene Pest (props de la landing, precios, ahorro, orden, «Ir a mi panel», anti-spam). `moneda.ts` tiene prueba con `vp test`.
+
+## R-32 Auditoría de `demo.recibida` en una ruta pública sin contexto (FR-021)
+
+- **Problema**: `POST /demo` es público y no tiene municipalidad ni contexto global. `Auditoria` usa `BelongsToTenant`, que falla cerrado, así que `demo.recibida` no puede escribirse en ese contexto.
+- **Decisión**: `App\Actions\Demos\RegistrarSolicitudDemo` envuelve en `MunicipalidadActual::sinAislamiento()` **solo** la llamada al `Auditor` de `demo.recibida`. La creación de `SolicitudDemo` queda fuera porque no tiene tenant. La acción se agrega a la lista cerrada de llamadores de `sinAislamiento()`, vigilada por `tests/Arch/AislamientoTest.php`. Una prueba comprueba que, durante `POST /demo` y fuera de esa llamada, el contexto sigue sin definirse: una consulta a un modelo con tenant falla cerrado.
+- **Alternativa rechazada**: agregar `demo.store` a `ContextoGlobal::RUTAS`, como `register.store`. No se usa porque la petición pública entera correría en contexto global. `ContextoGlobal::RUTAS` no cambia.
