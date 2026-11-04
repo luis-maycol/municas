@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Municipalidad;
+use App\Models\Plan;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -22,6 +23,8 @@ use Illuminate\Database\Eloquent\Collection;
  */
 class MetricasDeUso
 {
+    private const BYTES_POR_MB = 1024 * 1024;
+
     public function __construct(private readonly LimitesDelPlan $limitesDelPlan) {}
 
     /**
@@ -68,5 +71,34 @@ class MetricasDeUso
         }
 
         return $metricas;
+    }
+
+    /**
+     * Límites del plan `$plan` que el uso actual de la municipalidad ya supera (FR-028, FR-029),
+     * con las mismas cifras que `porMunicipalidad()` y, por tanto, que `LimitesDelPlan`. Igualar
+     * el límite no lo supera: solo impide nuevas altas. `$metricas` evita volver a contar cuando
+     * ya se calcularon en lote con `porMunicipalidades()`.
+     *
+     * @param  Metricas|null  $metricas
+     * @return list<'usuarios'|'convocatorias_activas'|'almacenamiento'>
+     */
+    public function limitesSuperados(Municipalidad $municipalidad, Plan $plan, ?array $metricas = null): array
+    {
+        $metricas ??= $this->porMunicipalidad($municipalidad);
+        $superados = [];
+
+        if ($metricas['usuarios'] > $plan->max_usuarios) {
+            $superados[] = 'usuarios';
+        }
+
+        if ($metricas['convocatorias_activas'] > $plan->max_convocatorias_activas) {
+            $superados[] = 'convocatorias_activas';
+        }
+
+        if ($metricas['almacenamiento_bytes'] > $plan->max_almacenamiento_mb * self::BYTES_POR_MB) {
+            $superados[] = 'almacenamiento';
+        }
+
+        return $superados;
     }
 }
