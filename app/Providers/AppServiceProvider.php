@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Auth\ProveedorDeUsuarios;
 use App\Contracts\ConvocatoriasPublicadasDeLaMunicipalidad;
 use App\Contracts\PostulacionesAbiertasDelPostulante;
+use App\Contracts\PostulacionesDelPeriodo;
 use App\Models\Passkey;
 use App\Policies\PostulantePolicy;
 use App\Services\MunicipalidadActual;
@@ -37,6 +38,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(MunicipalidadActual::class);
         $this->app->bind(ConvocatoriasPublicadasDeLaMunicipalidad::class, SinConvocatoriasPublicadas::class);
         $this->app->bind(PostulacionesAbiertasDelPostulante::class, SinPostulaciones::class);
+        $this->app->bind(PostulacionesDelPeriodo::class, SinPostulaciones::class);
     }
 
     /**
