@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\PeriodoContratado;
+use App\Models\Auditoria;
 use App\Models\Municipalidad;
 use App\Models\Plan;
 use App\Models\Postulante;
@@ -308,4 +309,14 @@ function solicitudReleida(SolicitudCambioPlan $solicitud): SolicitudCambioPlan
 function propsDeInertia(TestResponse $respuesta): array
 {
     return $respuesta->assertOk()->viewData('page')['props'];
+}
+
+/**
+ * Auditorías cuya acción empieza por `$prefijo`, leídas sin aislamiento y en orden de registro.
+ *
+ * @return list<Auditoria>
+ */
+function auditoriasDeCambioDePlan(string $prefijo = 'cambio_plan.'): array
+{
+    return consultarSinAislamiento(fn (): array => Auditoria::query()->where('accion', 'like', $prefijo.'%')->orderBy('id')->get()->all());
 }
