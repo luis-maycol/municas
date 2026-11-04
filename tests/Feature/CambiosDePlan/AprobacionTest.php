@@ -92,7 +92,7 @@ test('un precio esperado distinto del vigente responde 422 sin cambios', functio
     $this->actingAs(superAdminConDobleFactor())
         ->patchJson(route('admin.cambios-plan.update', $pendiente->id), ['decision' => 'aprobar', 'precio_esperado_centimos' => 580000])
         ->assertUnprocessable()
-        ->assertJsonValidationErrors(['precio_esperado_centimos' => 'El precio del plan cambió; revisa el nuevo monto antes de aprobar']);
+        ->assertJsonValidationErrors(['precio_esperado_centimos' => 'El precio del plan cambió desde la solicitud. Verificar el nuevo monto antes de aprobar.']);
 
     $releida = Municipalidad::query()->findOrFail($municipalidad->id);
 
