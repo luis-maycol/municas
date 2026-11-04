@@ -26,10 +26,13 @@ export default function TarjetaDePlan({
     plan,
     periodo,
     conDemo = true,
+    tratoNeutro = false,
 }: {
     plan: PlanPublico;
     periodo: PeriodoDePago;
     conDemo?: boolean;
+    /** En el panel («Mi plan») el ahorro se dice sin tutear (FR-038). */
+    tratoNeutro?: boolean;
 }) {
     const precio = plan.precios[periodo];
     const destacado = plan.recomendado;
@@ -73,8 +76,8 @@ export default function TarjetaDePlan({
                 <p className={cn('mt-1 text-ayuda', suave)}>incluye IGV</p>
                 {precio.ahorro_porcentaje !== null && (
                     <p className="mt-2 text-ayuda font-semibold">
-                        Ahorras {precio.ahorro_porcentaje} % frente al pago
-                        mensual
+                        {tratoNeutro ? 'Ahorro de' : 'Ahorras'}{' '}
+                        {precio.ahorro_porcentaje} % frente al pago mensual
                     </p>
                 )}
             </div>

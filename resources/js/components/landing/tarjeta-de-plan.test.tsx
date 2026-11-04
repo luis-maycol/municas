@@ -78,3 +78,18 @@ test('sin forma de pedir la demo la tarjeta no ofrece «Solicitar este plan»', 
     expect(sinDemo).not.toContain('Solicitar este plan');
     expect(sinDemo).not.toContain('#demo');
 });
+
+test('con trato neutro (panel) el ahorro no tutea', () => {
+    const html = renderToStaticMarkup(
+        <TarjetaDePlan
+            plan={estandar}
+            periodo="anual"
+            conDemo={false}
+            tratoNeutro
+        />,
+    );
+
+    expect(html).toContain('Ahorro de 16 % frente al pago mensual');
+    expect(html).not.toContain('Ahorras');
+    expect(html).not.toContain('Solicitar este plan');
+});

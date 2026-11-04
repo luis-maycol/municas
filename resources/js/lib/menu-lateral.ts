@@ -20,6 +20,7 @@ import { index as municipalidades } from '@/routes/admin/municipalidades';
 import { index as planes } from '@/routes/admin/planes';
 import { show as perfilDelPostulante } from '@/routes/postulante/perfil';
 import { index as auditoria } from '@/routes/rrhh/auditoria';
+import { show as miPlan } from '@/routes/rrhh/plan';
 import { index as usuarios } from '@/routes/rrhh/usuarios';
 import type { NavItem } from '@/types';
 import type { User } from '@/types/auth';
@@ -117,6 +118,11 @@ export function seccionesDelMenu(
     ];
 
     if (rol === 'rrhh' && municipalidadSlug) {
+        secciones[0].items.push({
+            title: 'Mi plan',
+            href: miPlan(municipalidadSlug),
+            icon: CreditCard,
+        });
         secciones.push(
             {
                 titulo: 'Personal',

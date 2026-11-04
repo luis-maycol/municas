@@ -44,7 +44,13 @@ test('el Súper Admin ve Plataforma, Solicitudes y Supervisión con las mismas r
 
 test('RRHH ve sus secciones dentro de su municipalidad', () => {
     expect(resumen(seccionesDelMenu('rrhh', 'huamanga'))).toEqual([
-        ['Municipalidad', [['Inicio', '/dashboard']]],
+        [
+            'Municipalidad',
+            [
+                ['Inicio', '/dashboard'],
+                ['Mi plan', '/huamanga/rrhh/plan'],
+            ],
+        ],
         ['Personal', [['Usuarios', '/huamanga/rrhh/usuarios']]],
         ['Supervisión', [['Auditoría', '/huamanga/rrhh/auditoria']]],
     ]);
