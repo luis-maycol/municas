@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\InvitacionController;
 use App\Http\Controllers\Admin\MetricasController;
 use App\Http\Controllers\Admin\MunicipalidadController;
 use App\Http\Controllers\Admin\PlanController;
+use App\Http\Controllers\Admin\ResumenController;
 use App\Http\Controllers\Admin\SolicitudDemoController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +24,8 @@ use Illuminate\Support\Facades\Route;
 | `rol:super_admin` y `contexto.global`, registrados en bootstrap/app.php.
 |
 */
+
+Route::get('/', ResumenController::class)->name('inicio');
 
 Route::resource('municipalidades', MunicipalidadController::class)
     ->parameters(['municipalidades' => 'municipalidad'])
