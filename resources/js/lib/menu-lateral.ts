@@ -1,4 +1,5 @@
 import {
+    ArrowLeftRight,
     Building2,
     CreditCard,
     FilePen,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 import { dashboard } from '@/routes';
 import { index as auditoriaDePlataforma } from '@/routes/admin/auditoria';
+import { index as cambiosDePlan } from '@/routes/admin/cambios-plan';
 import { index as correcciones } from '@/routes/admin/correcciones';
 import { index as demos } from '@/routes/admin/demos';
 import { index as eliminaciones } from '@/routes/admin/eliminaciones';
@@ -69,6 +71,11 @@ export function seccionesDelMenu(
                         title: 'Eliminaciones',
                         href: eliminaciones(),
                         icon: UserX,
+                    },
+                    {
+                        title: 'Cambios de plan',
+                        href: cambiosDePlan(),
+                        icon: ArrowLeftRight,
                     },
                     {
                         title: 'Solicitudes de demo',

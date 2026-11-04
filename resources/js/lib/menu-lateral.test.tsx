@@ -29,6 +29,7 @@ test('el Súper Admin ve Plataforma, Solicitudes y Supervisión con las mismas r
             [
                 ['Correcciones', '/admin/correcciones'],
                 ['Eliminaciones', '/admin/eliminaciones'],
+                ['Cambios de plan', '/admin/cambios-plan'],
                 ['Solicitudes de demo', '/admin/demos'],
             ],
         ],
