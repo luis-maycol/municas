@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AuditoriaController;
+use App\Http\Controllers\Admin\CambioPlanController;
 use App\Http\Controllers\Admin\CorreccionIdentidadController;
 use App\Http\Controllers\Admin\DobleFactorController;
 use App\Http\Controllers\Admin\EliminacionCuentaController;
@@ -52,6 +53,9 @@ Route::post('correcciones/{solicitud}/validacion', [CorreccionIdentidadControlle
 
 Route::get('eliminaciones', [EliminacionCuentaController::class, 'index'])->name('eliminaciones.index');
 Route::patch('eliminaciones/{solicitud}', [EliminacionCuentaController::class, 'update'])->name('eliminaciones.update');
+
+Route::get('cambios-plan', [CambioPlanController::class, 'index'])->name('cambios-plan.index');
+Route::patch('cambios-plan/{solicitud}', [CambioPlanController::class, 'update'])->name('cambios-plan.update');
 
 Route::get('demos', [SolicitudDemoController::class, 'index'])->name('demos.index');
 Route::patch('demos/{solicitud}', [SolicitudDemoController::class, 'update'])->name('demos.update');

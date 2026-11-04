@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\PeriodoContratado;
+use App\Enums\Rol;
 use App\Models\Auditoria;
 use App\Models\Municipalidad;
 use App\Models\Plan;
@@ -283,8 +284,12 @@ function crearSolicitudCambioPlan(Municipalidad $municipalidad, array $atributos
     return consultarSinAislamiento(function () use ($municipalidad, $atributos, $estado): SolicitudCambioPlan {
         $factory = SolicitudCambioPlan::factory();
 
+        // Sin `solicitada_por`, un RRHH que ya existe: la factory crearía otro y cambiaría el conteo de usuarios.
+        $rrhhExistente = User::query()->where('tenant_id', $municipalidad->id)->where('rol', Rol::Rrhh)->orderBy('id')->value('id');
+
         return ($estado === null ? $factory : $estado($factory))->create([
             'tenant_id' => $municipalidad->id,
+            ...($rrhhExistente === null ? [] : ['solicitada_por' => $rrhhExistente]),
             'plan_actual_id' => $municipalidad->plan_id,
             'periodo_actual' => $municipalidad->periodo,
             'precio_actual_centimos' => $municipalidad->precio_pactado_centimos,
