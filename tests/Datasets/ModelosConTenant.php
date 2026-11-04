@@ -4,7 +4,9 @@ use App\Enums\Rol;
 use App\Models\Auditoria;
 use App\Models\Invitacion;
 use App\Models\Municipalidad;
+use App\Models\SolicitudCambioPlan;
 use App\Models\User;
+use App\Services\MunicipalidadActual;
 
 /*
 | Todo modelo que use BelongsToTenant debe aparecer aquí (data-model.md §Aislamiento).
@@ -25,5 +27,16 @@ dataset('modelos_con_tenant', [
         Auditoria::class,
         fn (Municipalidad $municipalidad): Auditoria => Auditoria::factory()->create(['tenant_id' => $municipalidad->id]),
         fn (): Auditoria => Auditoria::factory()->make(['tenant_id' => null]),
+    ],
+    // La instancia nueva va retirada (la municipalidad ya tiene su pendiente, una sola por UNIQUE)
+    // y reutiliza una cuenta ya creada: crear un RRHH aquí fallaría cerrado sin contexto.
+    'SolicitudCambioPlan' => [
+        SolicitudCambioPlan::class,
+        fn (Municipalidad $municipalidad): SolicitudCambioPlan => SolicitudCambioPlan::factory()->create(['tenant_id' => $municipalidad->id]),
+        function (): SolicitudCambioPlan {
+            $cuenta = app(MunicipalidadActual::class)->sinAislamiento(fn (): User => User::query()->firstOrFail());
+
+            return SolicitudCambioPlan::factory()->retirada($cuenta)->make(['tenant_id' => null, 'solicitada_por' => $cuenta->id]);
+        },
     ],
 ]);
