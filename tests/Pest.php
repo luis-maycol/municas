@@ -1,8 +1,10 @@
 <?php
 
+use App\Enums\PeriodoContratado;
 use App\Models\Municipalidad;
 use App\Models\Plan;
 use App\Models\Postulante;
+use App\Models\SolicitudCambioPlan;
 use App\Models\User;
 use App\Services\MunicipalidadActual;
 use App\Services\RelojDeBaseDeDatos;
@@ -10,6 +12,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /*
@@ -236,4 +239,73 @@ function datosDeDemo(array $cambios = []): array
         'marca' => marcaDeDemo(),
         ...$cambios,
     ];
+}
+
+/**
+ * Plan con los precios del Básico de la carga inicial (29 000 / 83 000 / 290 000 céntimos)
+ * salvo que `$atributos` diga otra cosa (US4 de la 002).
+ *
+ * @param  array<string, mixed>  $atributos
+ */
+function planDeCambio(string $nombre, array $atributos = []): Plan
+{
+    return Plan::factory()->conPrecios(29000, 83000, 290000)->create(['nombre' => $nombre, ...$atributos]);
+}
+
+/**
+ * Municipalidad en `$plan` con `$periodo` y su precio pactado vigente, y un RRHH con doble
+ * factor (US4 de la 002).
+ *
+ * @param  array<string, mixed>  $atributos
+ * @return array{0: Municipalidad, 1: User}
+ */
+function municipalidadEnPlan(Plan $plan, PeriodoContratado $periodo = PeriodoContratado::Mensual, array $atributos = []): array
+{
+    $municipalidad = Municipalidad::factory()->for($plan)->create([
+        'periodo' => $periodo,
+        'precio_pactado_centimos' => $plan->precio($periodo),
+        ...$atributos,
+    ]);
+
+    return [$municipalidad, crearUsuarioGlobal(User::factory()->rrhh($municipalidad)->conDobleFactor())];
+}
+
+/**
+ * Solicitud de cambio de plan de `$municipalidad` creada en un contexto global declarado:
+ * sin municipalidad actual, BelongsToTenant falla cerrado (R-03). Por omisión, pendiente y
+ * con las copias del plan, periodo y precio actuales.
+ *
+ * @param  array<string, mixed>  $atributos
+ */
+function crearSolicitudCambioPlan(Municipalidad $municipalidad, array $atributos = [], ?Closure $estado = null): SolicitudCambioPlan
+{
+    return consultarSinAislamiento(function () use ($municipalidad, $atributos, $estado): SolicitudCambioPlan {
+        $factory = SolicitudCambioPlan::factory();
+
+        return ($estado === null ? $factory : $estado($factory))->create([
+            'tenant_id' => $municipalidad->id,
+            'plan_actual_id' => $municipalidad->plan_id,
+            'periodo_actual' => $municipalidad->periodo,
+            'precio_actual_centimos' => $municipalidad->precio_pactado_centimos,
+            ...$atributos,
+        ])->refresh();
+    });
+}
+
+/**
+ * Relee una solicitud de cambio de plan sin aislamiento, como al terminar una petición.
+ */
+function solicitudReleida(SolicitudCambioPlan $solicitud): SolicitudCambioPlan
+{
+    return consultarSinAislamiento(fn (): SolicitudCambioPlan => SolicitudCambioPlan::query()->findOrFail($solicitud->id));
+}
+
+/**
+ * Props de la página Inertia de una respuesta, sin exigir que exista el archivo de la página.
+ *
+ * @return array<string, mixed>
+ */
+function propsDeInertia(TestResponse $respuesta): array
+{
+    return $respuesta->assertOk()->viewData('page')['props'];
 }
