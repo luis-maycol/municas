@@ -4,7 +4,7 @@ use App\Http\Controllers\InvitacionAceptacionController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\PoliticaPrivacidadController;
 use App\Http\Controllers\SolicitudDemoController;
-use App\Http\Middleware\PostulanteAlPerfil;
+use App\Http\Middleware\InicioSegunRol;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class)->name('home');
@@ -20,7 +20,7 @@ Route::middleware(['guest', 'throttle:10,1'])->group(function () {
     Route::post('invitaciones/{token}', [InvitacionAceptacionController::class, 'store'])->name('invitaciones.store');
 });
 
-Route::middleware(['auth', PostulanteAlPerfil::class, 'verified'])->group(function () {
+Route::middleware(['auth', InicioSegunRol::class, 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
 });
 

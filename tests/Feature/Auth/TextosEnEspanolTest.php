@@ -179,7 +179,7 @@ function archivosDeTratoNeutro(): array
         'layouts/publico-layout.tsx',
         'components/aviso-cambio-correo.tsx', 'components/contador-del-tope.tsx',
         'components/experiencia-formulario.tsx', 'components/formacion-formulario.tsx',
-        'Postulante/', 'Postulantes/', 'CreateNewUser.php', 'PostulantePolicy.php', 'PostulanteAlPerfil.php',
+        'Postulante/', 'Postulantes/', 'CreateNewUser.php', 'PostulantePolicy.php', 'InicioSegunRol.php',
         'CorreccionIdentidadResuelta.php', 'CorreoAnteriorCambiado.php', 'EliminacionCuentaResuelta.php',
         'ValidacionCorreccionIdentidad.php', 'VerificarCorreoNuevo.php',
         // Solo hablan al postulante: el aviso de Mi perfil, y el registro y la verificación del correo.
