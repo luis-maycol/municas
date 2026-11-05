@@ -58,7 +58,8 @@ test('ninguna ruta de /{municipalidad}/rrhh muestra municipalidades ajenas, plan
             ->not->toContain($postulante->email);
 
         if ($nombre !== 'rrhh.plan.show') {
-            expect($respuesta->getContent())->not->toContain($planPropio->nombre, "{$uri} muestra el plan propio fuera de Mi plan");
+            // Con `not->toContain`, un segundo argumento sería otra aguja y la negación pasaría siempre.
+            expect(str_contains((string) $respuesta->getContent(), $planPropio->nombre))->toBeFalse("{$uri} muestra el plan propio fuera de Mi plan");
         }
     }
 });
