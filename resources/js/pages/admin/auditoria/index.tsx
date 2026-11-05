@@ -103,7 +103,8 @@ export default function AuditoriaDePlataforma({
                     <p className="max-w-[72ch] text-cuerpo text-muted-foreground">
                         Acciones de plataforma y las realizadas por un Súper
                         Admin sobre cualquier municipalidad. Solo lectura. Las
-                        fechas están en hora de Perú.
+                        fechas están en hora de Perú. Los montos en soles
+                        incluyen IGV.
                     </p>
                 </header>
 
