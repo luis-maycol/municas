@@ -63,7 +63,7 @@ const LAYOUT_DE_ACCESO = {
     'auth/login': AuthDosColumnasLayout,
     'auth/two-factor-challenge': AuthDosColumnasLayout,
     'auth/forgot-password': AuthDosColumnasLayout,
-    'auth/reset-password': AuthLayout,
+    'auth/reset-password': AuthDosColumnasLayout,
     'auth/confirm-password': AuthLayout,
     'auth/verify-email': AuthLayout,
     'auth/register': PublicoLayout,

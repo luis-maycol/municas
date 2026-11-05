@@ -11,6 +11,7 @@ const PANTALLAS_DE_DOS_COLUMNAS = [
     'auth/login',
     'auth/two-factor-challenge',
     'auth/forgot-password',
+    'auth/reset-password',
 ];
 
 type CuentaCompartida = { auth?: { user?: { rol?: string } | null } };
