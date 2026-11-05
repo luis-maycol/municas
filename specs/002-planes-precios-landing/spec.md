@@ -163,7 +163,7 @@ La pantalla de inicio de sesión adopta el diseño en dos columnas del prototipo
 
 - **FR-001**: Cada plan MUST tener nombre único, una descripción corta obligatoria («para quién es», máximo 120 caracteres), una marca de recomendado, los límites de la feature 001 (usuarios, convocatorias activas, almacenamiento), precio mensual, trimestral y anual en soles, una marca de visible al público y un orden de aparición. Los precios MUST guardarse como enteros en céntimos y mostrarse en soles con dos decimales, coma para miles y punto decimal, como el SIAF (S/ 2,900.00); en la landing se omite «.00» cuando los céntimos son 0 (S/ 2,900).
 - **FR-001a**: A lo sumo un plan MUST estar marcado como recomendado, y solo si es visible. Marcar otro plan MUST quitar la marca al anterior en la misma operación; ocultar el plan recomendado MUST quitarle la marca.
-- **FR-001b**: Los precios guardados (de lista y pactados) MUST ser montos finales que incluyen IGV. Todo lugar donde se muestre un precio (landing, «Mi plan», gestión de planes, aprobación de cambio de plan, resumen) MUST indicar «incluye IGV». El impuesto MUST NOT calcularse ni guardarse por separado.
+- **FR-001b**: Los precios guardados (de lista y pactados) MUST ser montos finales que incluyen IGV. Todo lugar donde se muestre un precio (landing, «Mi plan», gestión de planes, aprobación de cambio de plan, resumen) MUST indicar «incluye IGV» junto al precio. La auditoría de plataforma, registro histórico de antes y después, queda fuera de esta regla y lleva en su lugar una nota única «Los montos en soles incluyen IGV». El impuesto MUST NOT calcularse ni guardarse por separado.
 - **FR-002**: Solo el Súper Admin MUST poder crear y editar planes, sus límites, precios, visibilidad y orden; cualquier otro usuario MUST recibir «acceso denegado» (403, rol insuficiente, como en el contrato de la 001), sin cambios en los datos. El 404 queda reservado para el acceso cruzado entre municipalidades y los recursos ajenos.
 - **FR-003**: Los tres precios de un plan MUST ser obligatorios, mayores que cero y con a lo sumo dos decimales al ingresarse; el sistema MUST rechazar valores inválidos indicando el campo y el motivo.
 - **FR-004**: Un plan asignado a una municipalidad o referido por una solicitud MUST NOT poder eliminarse; solo puede ocultarse. Ocultar un plan MUST NOT cambiar el plan de ninguna municipalidad.
@@ -179,7 +179,7 @@ La pantalla de inicio de sesión adopta el diseño en dos columnas del prototipo
 
 **Landing comercial**
 
-- **FR-011**: La ruta «/» MUST mostrar la landing comercial según `docs/design.md` 1.2.0 (sección «Landing comercial») y el prototipo `docs/design/prototipo/v2/landing.html`, con las secciones de la historia 2 en ese orden, y reemplazar la portada actual.
+- **FR-011**: La ruta «/» MUST mostrar la landing comercial según `docs/design.md` 1.4.0 (sección «Landing comercial») y el prototipo `docs/design/prototipo/v2/landing.html`, con las secciones de la historia 2 en ese orden, y reemplazar la portada actual.
 - **FR-012**: La sección de planes MUST leer de la base de datos solo los planes visibles, en su orden, con un selector mensual / trimestral / anual (por defecto: anual) que cambia los precios mostrados sin recargar la página; cada tarjeta MUST mostrar los límites de uso del plan.
 - **FR-012a**: En los periodos trimestral y anual, cada tarjeta MUST mostrar el ahorro calculado a partir de los precios guardados: `N = piso((1 − precio del periodo ÷ (mensual × meses del periodo)) × 100)`, con 3 meses en trimestral y 12 en anual, como «Ahorras N % frente al pago mensual», y MUST omitirlo si N ≤ 0. En mensual no se muestra ahorro. No se guardan textos de ahorro fijos.
 - **FR-013**: La landing MUST NOT mostrar logos de clientes, testimonios ni cifras no verificables; las vistas del producto MUST marcarse como datos de ejemplo.
@@ -222,7 +222,7 @@ La pantalla de inicio de sesión adopta el diseño en dos columnas del prototipo
 
 **Inicio de sesión**
 
-- **FR-037**: La pantalla de inicio de sesión MUST adoptar el diseño de `docs/design/prototipo/v2/login-v2.html` sin cambiar campos, validaciones, limitación de intentos, flujo de doble factor y llave de acceso, ni los mensajes neutros de la feature 001.
+- **FR-037**: La pantalla de inicio de sesión MUST adoptar el diseño de `docs/design/prototipo/v2/login-v3.html` (reemplaza a `login-v2.html`, R-35) sin cambiar campos, validaciones, limitación de intentos, flujo de doble factor y llave de acceso, ni los mensajes neutros de la feature 001.
 
 **Transversales**
 

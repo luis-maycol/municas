@@ -99,4 +99,4 @@ Cada FR tiene al menos una prueba Pest sobre MySQL, salvo lo marcado como revisi
 
 ## Criterio de «terminado»
 
-`composer check` y `npm run check` sin errores; los 23 escenarios manuales cumplidos y anotados en la descripción del PR (incluidos los resultados de Lighthouse); cada tarea de `tasks.md` en su propio commit con ID y FR.
+`composer check` y `npm run check` sin errores; los 23 escenarios manuales cumplidos y anotados en [checklists/verificacion-manual.md](./checklists/verificacion-manual.md) (incluidos los resultados de Lighthouse y la medición de SC-001 y SC-006); cada tarea de `tasks.md` en su propio commit con ID y FR.
