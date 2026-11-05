@@ -1,5 +1,6 @@
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
+import AuthDosColumnasLayout from '@/layouts/auth/auth-dos-columnas-layout';
 import PostulanteLayout from '@/layouts/postulante-layout';
 import PublicoLayout from '@/layouts/publico-layout';
 import SettingsLayout from '@/layouts/settings/layout';
@@ -20,6 +21,9 @@ export function layoutDePagina(nombre: string, pagina?: { props: object }) {
         case nombre === 'landing':
         case nombre.startsWith('errors/'):
             return null;
+        // Solo el inicio de sesión usa las dos columnas (FR-037, R-30).
+        case nombre === 'auth/login':
+            return AuthDosColumnasLayout;
         case nombre === 'auth/register':
         case nombre.startsWith('legal/'):
             return PublicoLayout;

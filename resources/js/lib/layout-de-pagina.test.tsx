@@ -1,7 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vite-plus/test';
 import AppLayout from '@/layouts/app-layout';
+import AuthLayout from '@/layouts/auth-layout';
+import AuthDosColumnasLayout from '@/layouts/auth/auth-dos-columnas-layout';
 import PostulanteLayout from '@/layouts/postulante-layout';
+import PublicoLayout from '@/layouts/publico-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import PostulanteConfiguracionLayout from '@/layouts/settings/postulante-configuracion-layout';
 import { layoutDePagina } from '@/lib/layout-de-pagina';
@@ -50,4 +53,20 @@ test('la configuración del postulante no dibuja el menú lateral del panel', ()
     expect(html).toContain('Contraseña y seguridad');
     expect(html).not.toContain('data-sidebar');
     expect(html).not.toContain('data-slot="sidebar');
+});
+
+test('el inicio de sesión usa el layout de dos columnas y el resto del acceso conserva el suyo', () => {
+    expect(layoutDePagina('auth/login')).toBe(AuthDosColumnasLayout);
+
+    for (const nombre of [
+        'auth/forgot-password',
+        'auth/reset-password',
+        'auth/two-factor-challenge',
+        'auth/confirm-password',
+        'auth/verify-email',
+    ]) {
+        expect(layoutDePagina(nombre)).toBe(AuthLayout);
+    }
+
+    expect(layoutDePagina('auth/register')).toBe(PublicoLayout);
 });

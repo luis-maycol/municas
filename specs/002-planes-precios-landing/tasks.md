@@ -225,7 +225,7 @@ description: 'Lista de tareas de la feature 002: planes con precio, cambio de pl
 ### Implementation for User Story 6
 
 - [x] T211 [P] [US6] Layout `resources/js/layouts/auth/auth-dos-columnas-layout.tsx`: panel de marca (logo de MuniCAS, beneficios en texto, fondo con el verde de la marca `#22392F` y texto blanco) y columna del formulario; en móvil el formulario va primero y el panel se reduce a una franja con lo esencial; importa `@fontsource/instrument-serif/400-italic.css` (FR-037, `docs/design/prototipo/v2/login-v2.html`)
-- [ ] T212 [US6] Rediseñar `resources/js/pages/auth/login.tsx` con el nuevo layout sin cambiar campos, nombres, acción de Fortify, passkey, enlace de registro de postulante («¿Sin cuenta de postulante? Crear cuenta») ni mensajes, y **conservando los textos actuales en trato neutro**: «Olvidé mi contraseña» y «Recordarme»; añadir el aviso en trato neutro «El personal municipal entra por invitación»; el panel de marca de T211 también usa trato neutro (depende de T211) (FR-037, FR-038, US6 escenarios 1–3)
+- [x] T212 [US6] Rediseñar `resources/js/pages/auth/login.tsx` con el nuevo layout sin cambiar campos, nombres, acción de Fortify, passkey, enlace de registro de postulante («¿Sin cuenta de postulante? Crear cuenta») ni mensajes, y **conservando los textos actuales en trato neutro**: «Olvidé mi contraseña» y «Recordarme»; añadir el aviso en trato neutro «El personal municipal entra por invitación»; el panel de marca de T211 también usa trato neutro (depende de T211) (FR-037, FR-038, US6 escenarios 1–3)
 
 **Checkpoint**: T210 y las pruebas de autenticación de la 001 en verde; quickstart escenario 23.
 

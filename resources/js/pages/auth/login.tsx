@@ -25,93 +25,102 @@ export default function Login({ status, canResetPassword }: Props) {
 
             <PasskeyVerify />
 
-            <Form
-                {...store.form()}
-                resetOnSuccess={['password']}
-                className="flex flex-col gap-6"
-            >
-                {({ processing, errors }) => (
-                    <>
-                        <div className="grid gap-6">
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">
-                                    Correo electrónico
-                                </Label>
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    name="email"
-                                    required
-                                    autoFocus
-                                    tabIndex={1}
-                                    autoComplete="email"
-                                    placeholder="correo@ejemplo.pe"
-                                />
-                                <InputError message={errors.email} />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <div className="flex items-center">
-                                    <Label htmlFor="password">Contraseña</Label>
-                                    {canResetPassword && (
-                                        <TextLink
-                                            href={request()}
-                                            className="ml-auto text-celda"
-                                            tabIndex={5}
-                                        >
-                                            Olvidé mi contraseña
-                                        </TextLink>
-                                    )}
+            <div className="rounded-xl border bg-card p-5 sm:p-7">
+                <Form
+                    {...store.form()}
+                    resetOnSuccess={['password']}
+                    className="flex flex-col gap-6"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <div className="grid gap-6">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="email">
+                                        Correo electrónico
+                                    </Label>
+                                    <Input
+                                        id="email"
+                                        type="email"
+                                        name="email"
+                                        required
+                                        autoFocus
+                                        tabIndex={1}
+                                        autoComplete="email"
+                                        placeholder="correo@ejemplo.pe"
+                                    />
+                                    <InputError message={errors.email} />
                                 </div>
-                                <PasswordInput
-                                    id="password"
-                                    name="password"
-                                    required
-                                    tabIndex={2}
-                                    autoComplete="current-password"
-                                    placeholder="Contraseña"
-                                />
-                                <InputError message={errors.password} />
+
+                                <div className="grid gap-2">
+                                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                        <Label htmlFor="password">
+                                            Contraseña
+                                        </Label>
+                                        {canResetPassword && (
+                                            <TextLink
+                                                href={request()}
+                                                className="ml-auto text-celda"
+                                                tabIndex={5}
+                                            >
+                                                Olvidé mi contraseña
+                                            </TextLink>
+                                        )}
+                                    </div>
+                                    <PasswordInput
+                                        id="password"
+                                        name="password"
+                                        required
+                                        tabIndex={2}
+                                        autoComplete="current-password"
+                                        placeholder="Contraseña"
+                                    />
+                                    <InputError message={errors.password} />
+                                </div>
+
+                                <div className="flex items-center space-x-3">
+                                    <Checkbox
+                                        id="remember"
+                                        name="remember"
+                                        tabIndex={3}
+                                    />
+                                    <Label htmlFor="remember">Recordarme</Label>
+                                </div>
+
+                                <Button
+                                    type="submit"
+                                    className="mt-2 w-full"
+                                    tabIndex={4}
+                                    disabled={processing}
+                                    data-test="login-button"
+                                >
+                                    {processing && <Spinner />}
+                                    Iniciar sesión
+                                </Button>
                             </div>
-
-                            <div className="flex items-center space-x-3">
-                                <Checkbox
-                                    id="remember"
-                                    name="remember"
-                                    tabIndex={3}
-                                />
-                                <Label htmlFor="remember">Recordarme</Label>
-                            </div>
-
-                            <Button
-                                type="submit"
-                                className="mt-4 w-full"
-                                tabIndex={4}
-                                disabled={processing}
-                                data-test="login-button"
-                            >
-                                {processing && <Spinner />}
-                                Iniciar sesión
-                            </Button>
-                        </div>
-
-                        <div className="text-center text-ayuda text-muted-foreground">
-                            ¿Sin cuenta de postulante?{' '}
-                            <TextLink href={register()} tabIndex={5}>
-                                Crear cuenta
-                            </TextLink>
-                        </div>
-                    </>
-                )}
-            </Form>
+                        </>
+                    )}
+                </Form>
+            </div>
 
             {status && (
-                <Alert variant="warning" role="status" className="mt-4">
+                <Alert variant="warning" role="status">
                     <AlertDescription className="text-warning">
                         {status}
                     </AlertDescription>
                 </Alert>
             )}
+
+            <div className="flex flex-col gap-2 text-center">
+                <p className="text-cuerpo text-muted-foreground">
+                    ¿Sin cuenta de postulante?{' '}
+                    <TextLink href={register()} tabIndex={5}>
+                        Crear cuenta
+                    </TextLink>
+                </p>
+                <p className="text-ayuda text-muted-foreground">
+                    El personal municipal entra por invitación.
+                </p>
+            </div>
         </>
     );
 }
