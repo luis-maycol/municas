@@ -147,25 +147,6 @@ test('el nombre por defecto de la aplicación es MuniCAS y no Laravel', function
 });
 
 /**
- * Textos de un archivo sin comentarios: en PHP, solo las cadenas; en TS/TSX, el código sin
- * comentarios (incluye el texto de JSX); en JSON, los valores.
- */
-function textosDe(string $ruta): string
-{
-    $contenido = File::get($ruta);
-
-    return match (pathinfo($ruta, PATHINFO_EXTENSION)) {
-        'php' => collect(token_get_all($contenido))
-            ->filter(fn ($token) => is_array($token)
-                && in_array($token[0], [T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE, T_INLINE_HTML], true))
-            ->map(fn (array $token) => $token[1])
-            ->implode("\n"),
-        'json' => implode("\n", (array) json_decode($contenido, true)),
-        default => (string) preg_replace(['#/\*.*?\*/#s', '#^\s*//.*$#m'], '', $contenido),
-    };
-}
-
-/**
  * Archivos del panel (RRHH, evaluador, Súper Admin) y de las páginas compartidas (acceso,
  * errores, configuración de la cuenta, invitaciones), que usan trato neutro (docs/design.md).
  *

@@ -14,6 +14,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -324,4 +325,23 @@ function propsDeInertia(TestResponse $respuesta): array
 function auditoriasDeCambioDePlan(string $prefijo = 'cambio_plan.'): array
 {
     return consultarSinAislamiento(fn (): array => Auditoria::query()->where('accion', 'like', $prefijo.'%')->orderBy('id')->get()->all());
+}
+
+/**
+ * Textos de un archivo sin comentarios: en PHP, solo las cadenas; en TS/TSX, el código sin
+ * comentarios (incluye el texto de JSX); en JSON, los valores.
+ */
+function textosDe(string $ruta): string
+{
+    $contenido = File::get($ruta);
+
+    return match (pathinfo($ruta, PATHINFO_EXTENSION)) {
+        'php' => collect(token_get_all($contenido))
+            ->filter(fn ($token) => is_array($token)
+                && in_array($token[0], [T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE, T_INLINE_HTML], true))
+            ->map(fn (array $token) => $token[1])
+            ->implode("\n"),
+        'json' => implode("\n", (array) json_decode($contenido, true)),
+        default => (string) preg_replace(['#/\*.*?\*/#s', '#^\s*//.*$#m'], '', $contenido),
+    };
 }
