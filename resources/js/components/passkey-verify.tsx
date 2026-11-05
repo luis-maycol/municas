@@ -6,6 +6,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
+import { cn } from '@/lib/utils';
 
 type Props = {
     routes?: {
@@ -15,6 +16,11 @@ type Props = {
     label?: string;
     loadingLabel?: string;
     separator?: string;
+    /**
+     * Fondo sobre el que se dibuja el separador: `pagina` (por defecto, confirmar
+     * contraseña) o `tarjeta` (dentro de la tarjeta blanca del inicio de sesión).
+     */
+    fondo?: 'pagina' | 'tarjeta';
 };
 
 export default function PasskeyVerify({
@@ -22,6 +28,7 @@ export default function PasskeyVerify({
     label,
     loadingLabel,
     separator,
+    fondo = 'pagina',
 }: Props = {}) {
     const { verify, isLoading, error, isSupported } = usePasskeyVerify({
         ...(routes && {
@@ -64,7 +71,12 @@ export default function PasskeyVerify({
                     <Separator className="w-full" />
                 </div>
                 <div className="relative flex justify-center text-ayuda uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">
+                    <span
+                        className={cn(
+                            fondo === 'tarjeta' ? 'bg-card' : 'bg-background',
+                            'px-2 text-muted-foreground',
+                        )}
+                    >
                         {separator ?? 'O continuar con el correo'}
                     </span>
                 </div>

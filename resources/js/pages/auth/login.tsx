@@ -23,9 +23,8 @@ export default function Login({ status, canResetPassword }: Props) {
         <>
             <Head title="Iniciar sesión" />
 
-            <PasskeyVerify />
-
             <div className="rounded-xl border bg-card p-5 sm:p-7">
+                <PasskeyVerify fondo="tarjeta" />
                 <Form
                     {...store.form()}
                     resetOnSuccess={['password']}
