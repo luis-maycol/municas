@@ -125,6 +125,8 @@
     --color-danger-soft: var(--danger-soft);
     --color-warning: var(--warning);
     --color-warning-soft: var(--warning-soft);
+    --color-tinte-gris: var(--tinte-gris);
+    --color-tinte-ambar: var(--tinte-ambar);
 
     --color-border: var(--border);
     --color-input: var(--input);
@@ -179,6 +181,9 @@
     --danger-soft: #fdecea;
     --warning: #7a5200;
     --warning-soft: #fff3d6;
+    /* Tintes de tarjeta de indicadores del panel (docs/design.md): agrupan, no comunican estado. */
+    --tinte-gris: #eef2f7;
+    --tinte-ambar: #fff8e8;
     --border: #e2e6ec;
     --input: #bac3cf;
     --ring: var(--primary);

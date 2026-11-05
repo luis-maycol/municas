@@ -19,7 +19,7 @@ test('el Súper Admin ve Plataforma, Solicitudes y Supervisión con las mismas r
         [
             'Plataforma',
             [
-                ['Resumen', '/dashboard'],
+                ['Resumen', '/admin'],
                 ['Municipalidades', '/admin/municipalidades'],
                 ['Planes y precios', '/admin/planes'],
             ],

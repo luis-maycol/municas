@@ -12,6 +12,7 @@ import {
     Users,
 } from 'lucide-react';
 import { dashboard } from '@/routes';
+import { inicio as resumen } from '@/routes/admin';
 import { index as auditoriaDePlataforma } from '@/routes/admin/auditoria';
 import { index as cambiosDePlan } from '@/routes/admin/cambios-plan';
 import { index as correcciones } from '@/routes/admin/correcciones';
@@ -46,7 +47,7 @@ export function seccionesDelMenu(
             {
                 titulo: 'Plataforma',
                 items: [
-                    { title: 'Resumen', href: dashboard(), icon: LayoutGrid },
+                    { title: 'Resumen', href: resumen(), icon: LayoutGrid },
                     {
                         title: 'Municipalidades',
                         href: municipalidades(),
