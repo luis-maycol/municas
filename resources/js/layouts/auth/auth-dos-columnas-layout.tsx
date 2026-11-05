@@ -105,7 +105,7 @@ export default function AuthDosColumnasLayout({
                     </ul>
                 </div>
 
-                <div className="relative hidden flex-wrap gap-2.5 text-ayuda text-primary-foreground/70 lg:flex">
+                <div className="relative hidden w-full max-w-[540px] flex-wrap gap-2.5 text-ayuda text-primary-foreground/70 lg:mx-auto lg:flex">
                     {ETIQUETAS_DEL_PIE.map((etiqueta) => (
                         <span
                             key={etiqueta}
