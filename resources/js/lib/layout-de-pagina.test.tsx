@@ -62,7 +62,7 @@ test('la configuración del postulante no dibuja el menú lateral del panel', ()
 const LAYOUT_DE_ACCESO = {
     'auth/login': AuthDosColumnasLayout,
     'auth/two-factor-challenge': AuthDosColumnasLayout,
-    'auth/forgot-password': AuthLayout,
+    'auth/forgot-password': AuthDosColumnasLayout,
     'auth/reset-password': AuthLayout,
     'auth/confirm-password': AuthLayout,
     'auth/verify-email': AuthLayout,

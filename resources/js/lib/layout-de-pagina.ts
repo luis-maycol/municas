@@ -7,7 +7,11 @@ import SettingsLayout from '@/layouts/settings/layout';
 import PostulanteConfiguracionLayout from '@/layouts/settings/postulante-configuracion-layout';
 
 /** El inicio de sesión y su continuación usan las dos columnas (FR-037, R-30, R-34). */
-const PANTALLAS_DE_DOS_COLUMNAS = ['auth/login', 'auth/two-factor-challenge'];
+const PANTALLAS_DE_DOS_COLUMNAS = [
+    'auth/login',
+    'auth/two-factor-challenge',
+    'auth/forgot-password',
+];
 
 type CuentaCompartida = { auth?: { user?: { rol?: string } | null } };
 
