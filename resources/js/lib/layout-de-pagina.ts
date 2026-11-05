@@ -6,6 +6,9 @@ import PublicoLayout from '@/layouts/publico-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import PostulanteConfiguracionLayout from '@/layouts/settings/postulante-configuracion-layout';
 
+/** El inicio de sesión y su continuación usan las dos columnas (FR-037, R-30, R-34). */
+const PANTALLAS_DE_DOS_COLUMNAS = ['auth/login', 'auth/two-factor-challenge'];
+
 type CuentaCompartida = { auth?: { user?: { rol?: string } | null } };
 
 /**
@@ -21,8 +24,7 @@ export function layoutDePagina(nombre: string, pagina?: { props: object }) {
         case nombre === 'landing':
         case nombre.startsWith('errors/'):
             return null;
-        // Solo el inicio de sesión usa las dos columnas (FR-037, R-30).
-        case nombre === 'auth/login':
+        case PANTALLAS_DE_DOS_COLUMNAS.includes(nombre):
             return AuthDosColumnasLayout;
         case nombre === 'auth/register':
         case nombre.startsWith('legal/'):

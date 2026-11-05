@@ -55,18 +55,23 @@ test('la configuración del postulante no dibuja el menú lateral del panel', ()
     expect(html).not.toContain('data-slot="sidebar');
 });
 
-test('el inicio de sesión usa el layout de dos columnas y el resto del acceso conserva el suyo', () => {
-    expect(layoutDePagina('auth/login')).toBe(AuthDosColumnasLayout);
+/**
+ * Layout de cada pantalla de acceso (R-30, R-34): el login y su continuación usan las
+ * dos columnas; registro y confirmar contraseña conservan el suyo.
+ */
+const LAYOUT_DE_ACCESO = {
+    'auth/login': AuthDosColumnasLayout,
+    'auth/two-factor-challenge': AuthDosColumnasLayout,
+    'auth/forgot-password': AuthLayout,
+    'auth/reset-password': AuthLayout,
+    'auth/confirm-password': AuthLayout,
+    'auth/verify-email': AuthLayout,
+    'auth/register': PublicoLayout,
+};
 
-    for (const nombre of [
-        'auth/forgot-password',
-        'auth/reset-password',
-        'auth/two-factor-challenge',
-        'auth/confirm-password',
-        'auth/verify-email',
-    ]) {
-        expect(layoutDePagina(nombre)).toBe(AuthLayout);
-    }
-
-    expect(layoutDePagina('auth/register')).toBe(PublicoLayout);
-});
+test.each(Object.entries(LAYOUT_DE_ACCESO))(
+    '%s usa el layout que le corresponde',
+    (nombre, layout) => {
+        expect(layoutDePagina(nombre)).toBe(layout);
+    },
+);
