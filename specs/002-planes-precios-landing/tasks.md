@@ -220,7 +220,7 @@ description: 'Lista de tareas de la feature 002: planes con precio, cambio de pl
 
 ### Tests for User Story 6 ⚠️
 
-- [ ] T210 [P] [US6] Prueba `tests/Feature/Auth/PaginaDeLoginTest.php` (verde desde el inicio; vigila T212): `GET /login` renderiza `auth/login` con los mismos props que antes del rediseño (`canResetPassword`, `canRegister`, `status` y los de passkeys que ya envía Fortify); `tests/Feature/Auth/*` y `tests/Feature/Acceso/*` de la 001 se ejecutan **sin modificarlos**, con **una única excepción declarada**: `tests/Feature/Auth/TextosEnEspanolTest.php`, que no verifica el comportamiento del inicio de sesión y solo cambia por el renombre de T208 y la ampliación de T214; `auth/login.tsx` sigue sujeto al control de trato neutro (FR-037, FR-038, SC-009)
+- [x] T210 [P] [US6] Prueba `tests/Feature/Auth/PaginaDeLoginTest.php` (verde desde el inicio; vigila T212): `GET /login` renderiza `auth/login` con los mismos props que antes del rediseño (`canResetPassword`, `canRegister`, `status` y los de passkeys que ya envía Fortify); `tests/Feature/Auth/*` y `tests/Feature/Acceso/*` de la 001 se ejecutan **sin modificarlos**, con **una única excepción declarada**: `tests/Feature/Auth/TextosEnEspanolTest.php`, que no verifica el comportamiento del inicio de sesión y solo cambia por el renombre de T208 y la ampliación de T214; `auth/login.tsx` sigue sujeto al control de trato neutro (FR-037, FR-038, SC-009)
 
 ### Implementation for User Story 6
 
