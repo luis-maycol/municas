@@ -52,7 +52,11 @@ export default function PasskeyVerify({
                 <Button
                     type="button"
                     variant="outline"
-                    className="w-full"
+                    className={cn(
+                        'w-full',
+                        fondo === 'tarjeta' &&
+                            'h-auto min-h-12 py-2.5 whitespace-normal',
+                    )}
                     onClick={verify}
                     disabled={isLoading}
                 >

@@ -20,6 +20,7 @@ const twMerge = extendTailwindMerge({
                 'ayuda',
                 'titular',
                 'titulo-seccion',
+                'saludo',
             ],
         },
     },

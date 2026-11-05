@@ -18,7 +18,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
         <>
             <Head title="Restablecer contraseña" />
 
-            <div className="rounded-xl border bg-card p-5 sm:p-7">
+            <div>
                 <Form
                     {...update.form()}
                     transform={(data) => ({ ...data, token, email })}

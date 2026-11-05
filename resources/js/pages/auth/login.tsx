@@ -1,4 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
+import { LockKeyhole } from 'lucide-react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -23,7 +24,15 @@ export default function Login({ status, canResetPassword }: Props) {
         <>
             <Head title="Iniciar sesión" />
 
-            <div className="rounded-xl border bg-card p-5 sm:p-7">
+            {status && (
+                <Alert variant="warning" role="status">
+                    <AlertDescription className="text-warning">
+                        {status}
+                    </AlertDescription>
+                </Alert>
+            )}
+
+            <div>
                 <PasskeyVerify fondo="tarjeta" />
                 <Form
                     {...store.form()}
@@ -46,6 +55,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                         tabIndex={1}
                                         autoComplete="email"
                                         placeholder="correo@ejemplo.pe"
+                                        className="h-12"
                                     />
                                     <InputError message={errors.email} />
                                 </div>
@@ -72,6 +82,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                         tabIndex={2}
                                         autoComplete="current-password"
                                         placeholder="Contraseña"
+                                        className="h-12"
                                     />
                                     <InputError message={errors.password} />
                                 </div>
@@ -87,7 +98,7 @@ export default function Login({ status, canResetPassword }: Props) {
 
                                 <Button
                                     type="submit"
-                                    className="mt-2 w-full"
+                                    className="mt-2 h-12 w-full shadow-boton-primario"
                                     tabIndex={4}
                                     disabled={processing}
                                     data-test="login-button"
@@ -101,30 +112,37 @@ export default function Login({ status, canResetPassword }: Props) {
                 </Form>
             </div>
 
-            {status && (
-                <Alert variant="warning" role="status">
-                    <AlertDescription className="text-warning">
-                        {status}
-                    </AlertDescription>
-                </Alert>
-            )}
-
-            <div className="flex flex-col gap-2 text-center">
-                <p className="text-cuerpo text-muted-foreground">
-                    ¿Sin cuenta de postulante?{' '}
-                    <TextLink href={register()} tabIndex={5}>
-                        Crear cuenta
-                    </TextLink>
-                </p>
-                <p className="text-ayuda text-muted-foreground">
-                    El personal municipal entra por invitación.
-                </p>
-            </div>
+            <p className="text-center text-ayuda text-balance text-muted-foreground">
+                <LockKeyhole
+                    aria-hidden="true"
+                    className="mr-1.5 inline size-3.5 align-[-0.125em]"
+                />
+                Conexión cifrada · el personal confirma con doble factor
+            </p>
         </>
+    );
+}
+
+/** Bajo la tarjeta: registro del postulante y aviso para el personal. */
+function PieDelLogin() {
+    return (
+        <div className="flex flex-col gap-2 text-center">
+            <p className="text-cuerpo text-muted-foreground">
+                ¿Sin cuenta de postulante?{' '}
+                <TextLink href={register()} tabIndex={5}>
+                    Crear cuenta
+                </TextLink>
+            </p>
+            <p className="text-ayuda text-muted-foreground">
+                El personal municipal entra por invitación.
+            </p>
+        </div>
     );
 }
 
 Login.layout = {
     title: 'Iniciar sesión',
     description: 'Correo electrónico y contraseña de la cuenta',
+    saludo: 'Hola de nuevo',
+    pie: <PieDelLogin />,
 };

@@ -90,6 +90,9 @@
     --text-titular--line-height: 1.05;
     --text-titulo-seccion: clamp(1.875rem, 1.2rem + 2.6vw, 2.75rem);
     --text-titulo-seccion--line-height: 1.12;
+    /* Saludo en Instrument Serif del inicio de sesión (1.4.0): 24 px, texto grande para AA del salvia. */
+    --text-saludo: 1.5rem;
+    --text-saludo--line-height: 1.2;
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -161,6 +164,14 @@
         0 0 0 5px color-mix(in srgb, var(--logo-dorado) 45%, transparent),
         0 0 0 12px color-mix(in srgb, var(--logo-dorado) 12%, transparent),
         0 12px 32px color-mix(in srgb, var(--foreground) 30%, transparent);
+
+    /* Tarjeta y botón principal del inicio de sesión (docs/design.md 1.4.0, login-v3): única
+       pantalla con sombras. */
+    --shadow-tarjeta-acceso:
+        0 1px 2px color-mix(in srgb, var(--foreground) 4%, transparent),
+        0 20px 48px -20px color-mix(in srgb, var(--foreground) 18%, transparent);
+    --shadow-boton-primario: 0 8px 20px -8px
+        color-mix(in srgb, var(--primary) 60%, transparent);
 }
 
 :root {

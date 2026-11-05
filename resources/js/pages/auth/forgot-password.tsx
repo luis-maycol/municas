@@ -23,7 +23,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                 </Alert>
             )}
 
-            <div className="rounded-xl border bg-card p-5 sm:p-7">
+            <div>
                 <Form {...email.form()}>
                     {({ processing, errors }) => (
                         <>

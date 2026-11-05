@@ -5,8 +5,20 @@ test('el inicio de sesión avisa en trato neutro que el personal municipal entra
     expect(fuente).toContain('El personal municipal entra por invitación');
 });
 
-test('la llave de acceso y el formulario van en la misma tarjeta blanca, la llave arriba', () => {
+test('la llave de acceso va dentro de la tarjeta del layout, arriba del formulario', () => {
+    expect(fuente).toMatch(/<PasskeyVerify fondo="tarjeta" \/>\s*<Form/);
+    expect(fuente).not.toContain('rounded-xl border bg-card');
+});
+
+test('el login agrega el saludo, campos y botón de 48 px, sombra en el botón y la línea de conexión cifrada', () => {
+    expect(fuente).toContain("saludo: 'Hola de nuevo'");
+    expect(fuente.match(/className="h-12"/g)).toHaveLength(2);
+    expect(fuente).toMatch(/data-test="login-button"/);
     expect(fuente).toMatch(
-        /<div className="[^"]*rounded-xl border bg-card[^"]*">\s*<PasskeyVerify fondo="tarjeta" \/>\s*<Form/,
+        /className="[^"]*\bh-12\b[^"]*\bshadow-boton-primario\b/,
     );
+    expect(fuente).toContain(
+        'Conexión cifrada · el personal confirma con doble factor',
+    );
+    expect(fuente).toContain('pie: <PieDelLogin />');
 });

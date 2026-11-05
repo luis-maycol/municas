@@ -38,6 +38,8 @@ export default function AuthDosColumnasLayout({
     children,
     title,
     description,
+    saludo,
+    pie,
 }: AuthLayoutProps) {
     return (
         <div className="flex min-h-svh flex-col bg-background lg:flex-row">
@@ -115,17 +117,27 @@ export default function AuthDosColumnasLayout({
                 </div>
             </aside>
 
-            <main className="flex flex-1 items-center justify-center px-6 py-10 md:px-10 lg:py-12">
-                <div className="flex w-full max-w-md flex-col gap-6">
-                    <div className="flex flex-col gap-1.5">
-                        <h1 className="text-titulo-pagina font-bold">
-                            {title}
-                        </h1>
-                        <p className="text-cuerpo text-muted-foreground">
-                            {description}
-                        </p>
+            <main className="flex flex-1 items-center justify-center px-4 pt-6 pb-10 sm:px-8 lg:py-12">
+                <div className="flex w-full max-w-[440px] flex-col gap-6">
+                    <div className="flex flex-col gap-6 rounded-2xl border bg-card px-5 py-7 shadow-tarjeta-acceso sm:px-9 sm:py-10">
+                        <div className="flex flex-col gap-2">
+                            {saludo && (
+                                <p className="font-acento text-saludo text-logo-cas italic">
+                                    {saludo}
+                                </p>
+                            )}
+                            <h1 className="text-titulo-pagina font-extrabold tracking-[-0.02em]">
+                                {title}
+                            </h1>
+                            {description && (
+                                <p className="text-cuerpo text-muted-foreground">
+                                    {description}
+                                </p>
+                            )}
+                        </div>
+                        {children}
                     </div>
-                    {children}
+                    {pie}
                 </div>
             </main>
         </div>

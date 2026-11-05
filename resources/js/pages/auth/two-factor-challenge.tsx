@@ -53,7 +53,7 @@ export default function TwoFactorChallenge() {
         <>
             <Head title="Autenticación en dos pasos" />
 
-            <div className="rounded-xl border bg-card p-5 sm:p-7">
+            <div>
                 <Form
                     {...store.form()}
                     className="space-y-4"
