@@ -25,3 +25,7 @@ Route::middleware(['auth', InicioSegunRol::class, 'verified'])->group(function (
 });
 
 require __DIR__.'/settings.php';
+
+// Una dirección inexistente pasa por el grupo `web` para que su 404 conozca la sesión y
+// «Volver al inicio» lleve al inicio de la cuenta. Laravel la evalúa siempre al final.
+Route::fallback(fn () => abort(404));

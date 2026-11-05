@@ -21,7 +21,11 @@
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>
-            <title>{{ config('app.name', 'MuniCAS') }}</title>
+            {{-- Sin SSR, las páginas de error llevan su título y su explicación desde el servidor --}}
+            <title>{{ $page['props']['paginaDeError']['titulo'] ?? config('app.name', 'MuniCAS') }}</title>
+            @isset($page['props']['paginaDeError']['explicacion'])
+                <meta name="description" content="{{ $page['props']['paginaDeError']['explicacion'] }}">
+            @endisset
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">
