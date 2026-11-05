@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Builder;
  * Son lecturas que no deciden estado: van a la réplica (Regla 6). La hora solo se pide al
  * Primary para fijar los límites del mes (FR-036).
  *
- * @phpstan-type Indicadores array{activas: int, postulaciones_mes: int, pendientes: array{correcciones: int, eliminaciones: int, cambios_plan: int, demos: int}, ingreso_anual_estimado_centimos: int, distribucion: list<array{plan: string, municipalidades: int}>}
+ * @phpstan-type Indicadores array{activas: int, suspendidas: int, de_baja: int, postulaciones_mes: int, pendientes: array{correcciones: int, eliminaciones: int, cambios_plan: int, demos: int}, ingreso_anual_estimado_centimos: int, distribucion: list<array{plan: string, municipalidades: int}>}
  */
 class ResumenDePlataforma
 {
@@ -42,8 +42,12 @@ class ResumenDePlataforma
      */
     public function indicadores(): array
     {
+        $porEstado = $this->conteosPorEstado();
+
         return [
-            'activas' => $this->activas()->count(),
+            'activas' => $porEstado[EstadoMunicipalidad::Activa->value] ?? 0,
+            'suspendidas' => $porEstado[EstadoMunicipalidad::Suspendida->value] ?? 0,
+            'de_baja' => $porEstado[EstadoMunicipalidad::DeBaja->value] ?? 0,
             'postulaciones_mes' => $this->postulacionesDelMes(),
             'pendientes' => [
                 'correcciones' => SolicitudCorreccionIdentidad::query()->where('estado', EstadoSolicitud::Pendiente)->count(),
@@ -54,6 +58,21 @@ class ResumenDePlataforma
             'ingreso_anual_estimado_centimos' => $this->ingresoAnualEstimado(),
             'distribucion' => $this->distribucion(),
         ];
+    }
+
+    /**
+     * Municipalidades por estado con una sola consulta de la columna `estado` (sin SQL crudo;
+     * son cientos de filas como máximo).
+     *
+     * @return array<string, int>
+     */
+    private function conteosPorEstado(): array
+    {
+        return Municipalidad::query()
+            ->toBase()
+            ->pluck('estado')
+            ->countBy(fn (mixed $estado): string => (string) $estado)
+            ->all();
     }
 
     /**

@@ -18,6 +18,8 @@ import type { RouteDefinition } from '@/wayfinder';
 
 type Indicadores = {
     activas: number;
+    suspendidas: number;
+    de_baja: number;
     postulaciones_mes: number;
     pendientes: {
         correcciones: number;
@@ -372,7 +374,15 @@ export default function Resumen({ indicadores, municipalidades }: Props) {
                         titulo="Municipalidades activas"
                         cifra={indicadores.activas}
                         tinte="bg-primary-soft"
-                    />
+                    >
+                        <p className="text-ayuda">
+                            {indicadores.suspendidas}{' '}
+                            {indicadores.suspendidas === 1
+                                ? 'suspendida'
+                                : 'suspendidas'}{' '}
+                            · {indicadores.de_baja} de baja
+                        </p>
+                    </TarjetaDeIndicador>
                     <TarjetaDeIndicador
                         titulo="Postulaciones del mes"
                         cifra={indicadores.postulaciones_mes}

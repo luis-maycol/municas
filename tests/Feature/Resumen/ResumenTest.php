@@ -113,6 +113,8 @@ test('el resumen envía los indicadores calculados a mano', function () {
 
     expect($props['indicadores'])->toBe([
         'activas' => 3,
+        'suspendidas' => 1,
+        'de_baja' => 1,
         'postulaciones_mes' => 0,
         'pendientes' => [
             'correcciones' => 2,
@@ -129,6 +131,13 @@ test('el resumen envía los indicadores calculados a mano', function () {
     ]);
 });
 
+test('la tarjeta de municipalidades activas muestra debajo las suspendidas y las de baja', function () {
+    $codigo = File::get(resource_path('js/pages/admin/inicio.tsx'));
+
+    expect($codigo)->toContain('indicadores.suspendidas')
+        ->and($codigo)->toContain('indicadores.de_baja');
+});
+
 test('las suspendidas y las de baja no suman al ingreso anual estimado', function () {
     $plan = Plan::factory()->conPrecios(29000, 83000, 290000)->create();
     Municipalidad::factory()->suspendida()->for($plan)->create(['periodo' => PeriodoContratado::Mensual, 'precio_pactado_centimos' => 29000]);
@@ -137,6 +146,8 @@ test('las suspendidas y las de baja no suman al ingreso anual estimado', functio
     $props = propsDeInertia($this->actingAs(superAdminConDobleFactor())->get(route('admin.inicio')));
 
     expect($props['indicadores']['activas'])->toBe(0)
+        ->and($props['indicadores']['suspendidas'])->toBe(1)
+        ->and($props['indicadores']['de_baja'])->toBe(1)
         ->and($props['indicadores']['ingreso_anual_estimado_centimos'])->toBe(0)
         ->and($props['indicadores']['distribucion'])->toBe([['plan' => $plan->nombre, 'municipalidades' => 0]]);
 });
