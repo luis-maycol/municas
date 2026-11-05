@@ -271,3 +271,36 @@
         @apply bg-background text-cuerpo text-foreground;
     }
 }
+
+/* Panel de marca del inicio de sesión (docs/design.md 1.4.0, login-v3): verde de la marca con dos
+   degradados suaves (dorado arriba a la izquierda, salvia abajo a la derecha). Solo en esa pantalla. */
+@utility fondo-panel-marca {
+    background:
+        radial-gradient(
+            900px 600px at 0% 0%,
+            color-mix(in srgb, var(--logo-dorado) 16%, transparent),
+            transparent 60%
+        ),
+        radial-gradient(
+            700px 700px at 100% 100%,
+            color-mix(in srgb, var(--logo-cas) 35%, transparent),
+            transparent 60%
+        ),
+        var(--primary);
+}
+
+/* Cuadrícula tenue de 48 px que se desvanece desde el texto del panel. */
+@utility cuadricula-panel-marca {
+    background-image:
+        linear-gradient(
+            color-mix(in srgb, var(--primary-foreground) 3.5%, transparent) 1px,
+            transparent 1px
+        ),
+        linear-gradient(
+            90deg,
+            color-mix(in srgb, var(--primary-foreground) 3.5%, transparent) 1px,
+            transparent 1px
+        );
+    background-size: 48px 48px;
+    mask-image: radial-gradient(circle at 30% 40%, black 0, transparent 70%);
+}
