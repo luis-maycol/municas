@@ -1,5 +1,5 @@
 ---
-version: '1.3.1'
+version: '1.4.0'
 name: 'MuniCAS'
 description: 'Sistema de diseño de MuniCAS: interfaz institucional, sobria y accesible para la contratación CAS municipal.'
 colors:
@@ -16,6 +16,7 @@ colors:
     surface: '#FFFFFF'
     brand-green: '#22392F'
     brand-gold: '#C29A3E'
+    brand-gold-light: '#E2C17A'
     brand-sage: '#5F806E'
     success: '#17714A'
     success-soft: '#E6F4EC'
@@ -96,20 +97,21 @@ MuniCAS lo usan dos públicos: personal municipal que trabaja con listas y formu
 - **Colores de marca:** el logo de MuniCAS usa verde `#22392F` (emblema, círculo del favicon y «Muni»), dorado `#C29A3E` (sol y punto del emblema) y verde salvia `#5F806E` («CAS»). El verde coincide con el primario de la interfaz. El dorado tiene un único uso fuera del logo: el fondo de la insignia «Recomendado» de los planes en la landing, siempre con texto en tinta `#111827` (6,75:1; el blanco sobre dorado no cumple AA, 2,6:1). El salvia no se usa en la interfaz. Los tres viven como `--logo-muni`, `--logo-dorado` y `--logo-cas` en `resources/css/app.css`.
 - **Logo:** `resources/images/logo-municas-simbolo.svg` (emblema circular) y `logo-municas-completo.svg` (emblema + nombre); `public/favicon.svg` es la versión simplificada (círculo + «M»). En la interfaz, el componente `LogoMuniCAS` dibuja el símbolo y escribe «Muni» + «CAS» en HTML con Public Sans 800. Variante `completo` (símbolo decorativo + nombre) y `simbolo` (solo símbolo, `alt="MuniCAS"`).
     - **Regla de tamaño (única):** si el símbolo mide **menos de 48 px** se usa `favicon.svg`; **desde 48 px**, el emblema completo. Por debajo de 48 px los detalles del emblema (hojas, sol) se empastan.
-    - **Tamaños en uso:** menú lateral 36 px + nombre de 20 px (simplificado; contraído, solo el símbolo a 32 px); registro, páginas públicas y área del postulante 40 px + nombre de 24 px (simplificado); login y portada 64 px + nombre de 36 px (emblema).
+    - **Tamaños en uso:** menú lateral 36 px + nombre de 20 px (simplificado; contraído, solo el símbolo a 32 px); registro, páginas públicas y área del postulante 40 px + nombre de 24 px (simplificado); portada 64 px + nombre de 36 px (emblema).
+    - **Variante `sobre-oscuro` (1.4.0):** solo en el panel de marca verde del inicio de sesión. Centrada y sin recuadro: emblema de 88 px dentro de un círculo blanco de 104 px con doble aro dorado (sombra `--shadow-aro-dorado`) y debajo el nombre de 40 px / 800, «Muni» en blanco y «CAS» en dorado claro `#E2C17A` (`--logo-dorado-claro`; 7,2:1 sobre el verde y 5,6:1 en el punto más claro del degradado). En celular: emblema de 64 px en círculo de 76 px y nombre de 30 px. Siempre usa el emblema completo (≥ 48 px).
     - **Íconos del sitio en `public/`:** `favicon.ico` (16 y 32 px) y `apple-touch-icon.png` (180 px, fondo blanco) salen de `favicon.svg`; `icon-512.png` sale del emblema, centrado por su caja real de dibujo con el mismo margen en los cuatro lados, sobre fondo blanco.
 - **Tinta `#111827`:** texto principal. Nunca negro puro. **Tinta suave `#3B4656`** para texto secundario y **apagado `#5B6574`** para ayudas y metadatos (≥ 4,5:1 sobre blanco).
 - **Lienzo `#F5F7FA`** como fondo de página; **superficie `#FFFFFF`** para tarjetas, tablas y formularios.
 - **Línea `#E2E6EC`** para bordes de tarjeta y divisores; **línea fuerte `#BAC3CF`** para bordes de campos.
 - **Semánticos:** éxito `#17714A`, advertencia `#7A5200`, peligro `#B42318`, cada uno con su fondo suave. Se usan solo para estado, nunca para decorar.
-- Prohibido: degradados decorativos, sombras de color, más de un acento por pantalla.
+- Prohibido: degradados decorativos, sombras de color, más de un acento por pantalla. Única excepción: el panel de marca del inicio de sesión (ver «Inicio de sesión»).
 - **Tintes de tarjeta del panel:** las tarjetas de indicadores pueden usar un fondo suave (`primary-soft` `#E8EEEB`, gris azulado `#EEF2F7` o ámbar suave `#FFF8E8`) con el texto en `ink`; el tinte agrupa, no comunica estado por sí solo.
 
 ## Tipografía
 
 - **Public Sans** (Google Fonts; pesos 400, 500, 600, 700; 800 solo para el nombre del logo y titulares de la landing) para toda la interfaz. Es la familia usada en sistemas de diseño de gobierno y tiene buena lectura en español.
 - **JetBrains Mono** solo para valores técnicos: DNI, RUC, identificador (`slug`), códigos.
-- **Instrument Serif cursiva** (Google Fonts, peso 400) solo como acento en títulos de páginas públicas (landing, planes): una o dos palabras por título, nunca en párrafos, botones, formularios ni en el panel.
+- **Instrument Serif cursiva** (Google Fonts, peso 400) solo como acento en títulos de páginas públicas (landing, planes): una o dos palabras por título, nunca en párrafos, botones, formularios ni en el panel. Excepción (1.4.0): en el inicio de sesión, «al resultado» del titular del panel (en dorado claro) y el saludo «Hola de nuevo» sobre el título de la tarjeta.
 - Escala (1.3.0, pensada para lectura cómoda en el panel y en celular):
     - título de página 26–28 px / 700;
     - título de tarjeta o de grupo de campos 18 px / 600;
@@ -118,7 +120,8 @@ MuniCAS lo usan dos públicos: personal municipal que trabaja con listas y formu
     - etiquetas de campo 14–15 px / 600;
     - ayudas, descripciones y mensajes de error 14 px;
     - menú lateral 16 px;
-    - botones 15 px / 600.
+    - botones 15 px / 600;
+    - saludo del inicio de sesión 24 px en Instrument Serif (`text-saludo`; a 24 px el salvia `#5F806E` sobre blanco, 4,4:1, cumple AA como texto grande).
 - Ningún texto de la interfaz baja de 12 px (solo insignias y títulos de sección del menú, en mayúsculas).
 - Máximo 72 caracteres por línea en texto corrido.
 
@@ -134,7 +137,7 @@ MuniCAS lo usan dos públicos: personal municipal que trabaja con listas y formu
 
 ## Componentes
 
-- **Botón primario:** alto 44 px en el área del postulante y en las páginas públicas, 40 px en el panel (el contenido del panel lleva `data-densidad="panel"`); radio 8 px, fondo primario, texto blanco 15 px / 600 (`text-etiqueta`). Hover: `primary-hover`. Sin sombras.
+- **Botón primario:** alto 44 px en el área del postulante y en las páginas públicas, 40 px en el panel (el contenido del panel lleva `data-densidad="panel"`); radio 8 px, fondo primario, texto blanco 15 px / 600 (`text-etiqueta`). Hover: `primary-hover`. Sin sombras (salvo el botón del inicio de sesión, 1.4.0).
 - **Botón secundario:** fondo blanco, borde `line-strong`, texto `ink`. **Peligro:** fondo blanco, borde y texto `danger`; solo para acciones destructivas.
 - **Campos:** etiqueta siempre visible encima, nunca etiqueta flotante. Alto 44 px, borde `line-strong`, radio 8 px. Los campos de solo lectura usan fondo `#F1F4F8` y se explica por qué (por ejemplo, DNI inmutable).
 - **Foco:** anillo de 2 px `primary` con desplazamiento de 2 px, visible siempre con teclado.
@@ -179,6 +182,14 @@ MuniCAS lo usan dos públicos: personal municipal que trabaja con listas y formu
 - Sin efecto vidrio (fondos translúcidos con desenfoque).
 - No más de un color de acento por pantalla.
 - No ilustraciones genéricas de IA ni imágenes de stock. Las vistas del producto en la landing se dibujan con componentes reales de la interfaz y datos de ejemplo marcados.
+
+## Inicio de sesión (1.4.0)
+
+- Referencia: `docs/design/prototipo/v2/login-v3.html` (reemplaza a `login-v2.html`). Lo usan el login, el desafío de doble factor, «Olvidé mi contraseña» y restablecer contraseña (`auth-dos-columnas-layout.tsx`); registro y confirmar contraseña conservan su layout.
+- **Panel de marca** (columna izquierda desde `lg`, 46 % con mínimo 440 px): verde de la marca con dos degradados suaves (dorado arriba a la izquierda, salvia abajo a la derecha; utilidad `fondo-panel-marca`) y una cuadrícula tenue de 48 px (`cuadricula-panel-marca`); emblema de 560 px como marca de agua al 4 % (`aria-hidden`). Única excepción a «sin degradados decorativos». Solo el logo (variante `sobre-oscuro`) va centrado; el resto se alinea a la izquierda: etiqueta en píldora «Contratación CAS · D. Leg. 1057» (dorado claro), titular de `text-titulo-seccion` / 800 con «al resultado» en Instrument Serif dorada, bajada en blanco al 80 %, los tres beneficios en tarjetas translúcidas con ícono en dorado claro y título en negrita, y al pie dos etiquetas en blanco al 70 % (al 60 % del prototipo no llegan a 4,5:1 sobre la zona salvia).
+- **En celular** el panel es una cabecera compacta arriba del formulario: logo, etiqueta y titular; sin bajada, beneficios, pie ni marca de agua.
+- **Tarjeta del formulario**: superficie blanca, borde `line`, radio 16 px, sombra suave (`--shadow-tarjeta-acceso`), relleno 40 × 36 px (28 × 20 px en celular), ancho máximo 440 px. Dentro: saludo opcional, título (`text-titulo-pagina` / 800), descripción, y el formulario. En el login: llave de acceso arriba con su separador, campos y botón de 48 px, botón principal con sombra (`--shadow-boton-primario`; única excepción a «sin sombras») y la línea «Conexión cifrada · el personal confirma con doble factor». Bajo la tarjeta, el enlace de registro y el aviso del personal.
+- Textos en trato neutro (FR-038); el separador de la llave conserva «O continuar con el correo».
 
 ## Landing comercial
 
