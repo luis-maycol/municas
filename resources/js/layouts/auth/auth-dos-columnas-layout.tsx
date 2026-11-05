@@ -41,9 +41,9 @@ export default function AuthDosColumnasLayout({
             <aside className="flex flex-col gap-5 bg-primary px-6 py-8 text-primary-foreground md:px-10 lg:w-5/12 lg:max-w-xl lg:shrink-0 lg:justify-between lg:gap-10 lg:p-12">
                 <Link
                     href={home()}
-                    className="w-fit rounded-lg bg-card px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
+                    className="self-center rounded-lg p-2 outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
                 >
-                    <LogoMuniCAS tamano="grande" />
+                    <LogoMuniCAS variante="sobre-oscuro" />
                 </Link>
 
                 <div className="flex max-w-lg flex-col gap-5">

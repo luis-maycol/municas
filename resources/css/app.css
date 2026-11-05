@@ -154,6 +154,13 @@
     --color-logo-muni: var(--logo-muni);
     --color-logo-cas: var(--logo-cas);
     --color-logo-dorado: var(--logo-dorado);
+    --color-logo-dorado-claro: var(--logo-dorado-claro);
+
+    /* Doble aro dorado del logo sobre fondo oscuro (docs/design.md 1.4.0, login-v3). */
+    --shadow-aro-dorado:
+        0 0 0 5px color-mix(in srgb, var(--logo-dorado) 45%, transparent),
+        0 0 0 12px color-mix(in srgb, var(--logo-dorado) 12%, transparent),
+        0 12px 32px color-mix(in srgb, var(--foreground) 30%, transparent);
 }
 
 :root {
@@ -210,6 +217,8 @@
     --logo-muni: #22392f;
     --logo-cas: #5f806e;
     --logo-dorado: #c29a3e;
+    /* «CAS» del logo sobre el verde de la marca: 7,2:1 (5,6:1 donde lo aclara el degradado dorado). */
+    --logo-dorado-claro: #e2c17a;
 }
 
 .dark {

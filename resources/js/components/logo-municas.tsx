@@ -1,7 +1,7 @@
 import emblemaMuniCAS from '../../images/logo-municas-simbolo.svg';
 import { cn } from '@/lib/utils';
 
-type Variante = 'completo' | 'simbolo';
+type Variante = 'completo' | 'simbolo' | 'sobre-oscuro';
 
 type Tamano = 'menu' | 'cabecera' | 'grande';
 
@@ -36,6 +36,10 @@ const EMBLEMA = { src: emblemaMuniCAS, lado: 690 };
  * - `completo`: símbolo + nombre. El símbolo es decorativo (alt vacío) y el
  *   nombre lo lee el lector de pantalla como una sola palabra.
  * - `simbolo`: solo el símbolo, con «MuniCAS» como texto alternativo.
+ * - `sobre-oscuro`: para el panel de marca verde del inicio de sesión. Centrado, sin recuadro:
+ *   emblema de 88 px en un círculo blanco de 104 px con doble aro dorado y el nombre de 40 px
+ *   debajo, «Muni» en blanco y «CAS» en dorado claro; en celular, 64 px en 76 px y 30 px.
+ *   Ignora `tamano`: siempre usa el emblema completo (≥ 48 px).
  *
  * `contraibleEnElMenu`: con el menú lateral contraído el símbolo baja a
  * 32 px y el nombre se oculta solo a la vista, sin perder el nombre accesible.
@@ -51,6 +55,10 @@ export default function LogoMuniCAS({
     contraibleEnElMenu?: boolean;
     className?: string;
 }) {
+    if (variante === 'sobre-oscuro') {
+        return <LogoSobreOscuro className={className} />;
+    }
+
     const medidas = TAMANOS[tamano];
     const esCompleto = variante === 'completo';
     const simbolo =
@@ -92,6 +100,34 @@ export default function LogoMuniCAS({
                     </span>
                 </span>
             )}
+        </span>
+    );
+}
+
+function LogoSobreOscuro({ className }: { className?: string }) {
+    return (
+        <span
+            className={cn(
+                'inline-flex flex-col items-center gap-3 leading-none lg:gap-4',
+                className,
+            )}
+        >
+            <span className="grid size-[76px] shrink-0 place-items-center rounded-full bg-card shadow-aro-dorado lg:size-[104px]">
+                <img
+                    src={EMBLEMA.src}
+                    alt=""
+                    width={EMBLEMA.lado}
+                    height={EMBLEMA.lado}
+                    className="size-16 lg:size-[88px]"
+                />
+            </span>
+            <span className="font-sans text-[30px] font-extrabold tracking-[-0.025em] whitespace-nowrap lg:text-[40px]">
+                <span className="sr-only">MuniCAS</span>
+                <span aria-hidden="true">
+                    <span className="text-primary-foreground">Muni</span>
+                    <span className="text-logo-dorado-claro">CAS</span>
+                </span>
+            </span>
         </span>
     );
 }

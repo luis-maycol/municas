@@ -50,3 +50,32 @@ test('en el menú lateral, abierto o contraído, se usa el símbolo simplificado
         /class="[^"]*text-\[20px\][^"]*group-data-\[collapsible=icon\]:sr-only/,
     );
 });
+
+/** Clases del primer elemento cuyo `class` contiene la clase dada. */
+const clasesCon = (html: string, clase: string): string[] =>
+    [...html.matchAll(/class="([^"]*)"/g)]
+        .map((m) => m[1].split(' '))
+        .find((clases) => clases.includes(clase)) ?? [];
+
+test('la variante sobre-oscuro centra el emblema en un círculo blanco con doble aro dorado y el nombre debajo', () => {
+    const html = renderToStaticMarkup(<LogoMuniCAS variante="sobre-oscuro" />);
+
+    expect(html).toMatch(EMBLEMA);
+    expect(html).not.toMatch(SIMPLIFICADO);
+    expect(clasesCon(html, 'flex-col')).toContain('items-center');
+    expect(clasesCon(html, 'size-[76px]')).toEqual(
+        expect.arrayContaining([
+            'lg:size-[104px]',
+            'rounded-full',
+            'bg-card',
+            'shadow-aro-dorado',
+        ]),
+    );
+    expect(clasesCon(html, 'size-16')).toContain('lg:size-[88px]');
+    expect(clasesCon(html, 'text-[30px]')).toContain('lg:text-[40px]');
+    expect(html).toContain('<span class="sr-only">MuniCAS</span>');
+    expect(html).toContain(
+        '<span aria-hidden="true"><span class="text-primary-foreground">Muni</span><span class="text-logo-dorado-claro">CAS</span></span>',
+    );
+    expect(html).not.toContain('text-logo-muni');
+});

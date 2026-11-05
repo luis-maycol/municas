@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Iniciar sesión · MuniCAS</title>
+        <!-- Prototipo login v3: referencia visual para la US6 (reemplaza a login-v2.html). Datos de ejemplo. -->
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Public+Sans:wght@400;500;600;700;800&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            :root {
+                --verde: #22392f;
+                --verde-2: #2d4a3d;
+                --verde-3: #3a5c4c;
+                --dorado: #c29a3e;
+                --dorado-claro: #e2c17a;
+                --salvia: #5f806e;
+                --tinta: #14201b;
+                --tinta-suave: #4b5a53;
+                --borde: #dce3df;
+                --fondo: #f5f7f6;
+                --blanco: #fff;
+            }
+            * {
+                box-sizing: border-box;
+                margin: 0;
+            }
+            body {
+                font-family: 'Public Sans', system-ui, sans-serif;
+                color: var(--tinta);
+                background: var(--fondo);
+                min-height: 100vh;
+            }
+            .marco {
+                display: grid;
+                grid-template-columns: minmax(440px, 46%) 1fr;
+                min-height: 100vh;
+            }
+
+            /* Panel de marca */
+            .panel {
+                position: relative;
+                overflow: hidden;
+                color: #fff;
+                padding: 40px 56px 32px;
+                display: flex;
+                flex-direction: column;
+                background:
+                    radial-gradient(
+                        900px 600px at 0% 0%,
+                        rgba(194, 154, 62, 0.16),
+                        transparent 60%
+                    ),
+                    radial-gradient(
+                        700px 700px at 100% 100%,
+                        rgba(95, 128, 110, 0.35),
+                        transparent 60%
+                    ),
+                    var(--verde);
+            }
+            .panel::after {
+                content: '';
+                position: absolute;
+                right: -160px;
+                bottom: -160px;
+                width: 560px;
+                height: 560px;
+                background: url(../../../../resources/images/logo-municas-simbolo.svg)
+                    center/contain no-repeat;
+                filter: brightness(0) invert(1);
+                opacity: 0.04;
+                pointer-events: none;
+            }
+            .panel::before {
+                content: '';
+                position: absolute;
+                inset: 0;
+                pointer-events: none;
+                background-image:
+                    linear-gradient(
+                        rgba(255, 255, 255, 0.035) 1px,
+                        transparent 1px
+                    ),
+                    linear-gradient(
+                        90deg,
+                        rgba(255, 255, 255, 0.035) 1px,
+                        transparent 1px
+                    );
+                background-size: 48px 48px;
+                mask-image: radial-gradient(
+                    circle at 30% 40%,
+                    #000 0,
+                    transparent 70%
+                );
+            }
+            .marca {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 16px;
+                position: relative;
+                z-index: 1;
+                margin-top: 8px;
+            }
+            .emblema {
+                width: 104px;
+                height: 104px;
+                border-radius: 50%;
+                background: #fff;
+                display: grid;
+                place-items: center;
+                box-shadow:
+                    0 0 0 5px rgba(194, 154, 62, 0.45),
+                    0 0 0 12px rgba(194, 154, 62, 0.12),
+                    0 12px 32px rgba(0, 0, 0, 0.3);
+            }
+            .emblema img {
+                width: 88px;
+                height: 88px;
+            }
+            .palabra {
+                font-weight: 800;
+                font-size: 40px;
+                letter-spacing: -0.025em;
+                line-height: 1;
+            }
+            .palabra span {
+                color: var(--dorado-claro);
+            }
+            .contenido {
+                margin: auto;
+                position: relative;
+                z-index: 1;
+                max-width: 540px;
+                padding: 28px 0;
+                text-align: center;
+            }
+            .etiqueta {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                font-size: 14px;
+                font-weight: 600;
+                color: var(--dorado-claro);
+                border: 1px solid rgba(226, 193, 122, 0.4);
+                background: rgba(226, 193, 122, 0.08);
+                padding: 6px 14px;
+                border-radius: 999px;
+                margin-bottom: 22px;
+            }
+            .etiqueta i {
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: var(--dorado-claro);
+                display: block;
+            }
+            h1 {
+                font-size: 42px;
+                line-height: 1.08;
+                font-weight: 800;
+                letter-spacing: -0.025em;
+                margin-bottom: 20px;
+            }
+            h1 em {
+                font-family: 'Instrument Serif', serif;
+                font-style: italic;
+                font-weight: 400;
+                font-size: 1.15em;
+                color: var(--dorado-claro);
+                letter-spacing: 0;
+            }
+            .bajada {
+                font-size: 17px;
+                line-height: 1.6;
+                color: rgba(255, 255, 255, 0.78);
+                margin-bottom: 28px;
+            }
+            .beneficios {
+                list-style: none;
+                padding: 0;
+                display: grid;
+                gap: 10px;
+                text-align: left;
+            }
+            .beneficios li {
+                display: flex;
+                gap: 14px;
+                align-items: flex-start;
+                font-size: 16px;
+                line-height: 1.5;
+                color: rgba(255, 255, 255, 0.92);
+                background: rgba(255, 255, 255, 0.04);
+                border: 1px solid rgba(255, 255, 255, 0.08);
+                border-radius: 14px;
+                padding: 12px 16px;
+            }
+            .ico {
+                flex: none;
+                width: 32px;
+                height: 32px;
+                border-radius: 10px;
+                background: rgba(226, 193, 122, 0.14);
+                display: grid;
+                place-items: center;
+                color: var(--dorado-claro);
+            }
+            .beneficios b {
+                display: block;
+                font-weight: 700;
+                color: #fff;
+                margin-bottom: 2px;
+            }
+            .pie-panel {
+                position: relative;
+                z-index: 1;
+                display: flex;
+                justify-content: center;
+                gap: 10px;
+                flex-wrap: wrap;
+                font-size: 13px;
+                color: rgba(255, 255, 255, 0.6);
+            }
+            .pie-panel span {
+                border: 1px solid rgba(255, 255, 255, 0.14);
+                border-radius: 999px;
+                padding: 5px 12px;
+            }
+
+            /* Formulario */
+            .lado {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                padding: 48px 32px;
+                position: relative;
+            }
+            .caja {
+                width: 100%;
+                max-width: 440px;
+            }
+            .tarjeta {
+                background: #fff;
+                border: 1px solid var(--borde);
+                border-radius: 20px;
+                padding: 40px 36px;
+                box-shadow:
+                    0 1px 2px rgba(20, 32, 27, 0.04),
+                    0 20px 48px -20px rgba(20, 32, 27, 0.18);
+            }
+            .saludo {
+                font-family: 'Instrument Serif', serif;
+                font-style: italic;
+                font-size: 22px;
+                color: var(--salvia);
+                margin-bottom: 4px;
+            }
+            h2 {
+                font-size: 30px;
+                font-weight: 800;
+                letter-spacing: -0.02em;
+                margin-bottom: 8px;
+            }
+            .sub {
+                font-size: 15px;
+                color: var(--tinta-suave);
+                margin-bottom: 28px;
+            }
+            .boton {
+                width: 100%;
+                height: 48px;
+                border-radius: 12px;
+                font: 600 15px 'Public Sans';
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 10px;
+                cursor: pointer;
+            }
+            .sec {
+                background: #fff;
+                border: 1px solid var(--borde);
+                color: var(--tinta);
+            }
+            .pri {
+                background: var(--verde);
+                border: 0;
+                color: #fff;
+                margin-top: 8px;
+                box-shadow: 0 8px 20px -8px rgba(34, 57, 47, 0.6);
+            }
+            .sep {
+                display: flex;
+                align-items: center;
+                gap: 14px;
+                margin: 24px 0;
+                font-size: 13px;
+                color: var(--tinta-suave);
+            }
+            .sep::before,
+            .sep::after {
+                content: '';
+                flex: 1;
+                height: 1px;
+                background: var(--borde);
+            }
+            label {
+                display: flex;
+                justify-content: space-between;
+                font-size: 15px;
+                font-weight: 600;
+                margin-bottom: 8px;
+            }
+            label a {
+                font-weight: 500;
+                color: var(--verde);
+                text-decoration: underline;
+                text-underline-offset: 3px;
+                text-decoration-color: rgba(34, 57, 47, 0.3);
+            }
+            .campo {
+                position: relative;
+                margin-bottom: 20px;
+            }
+            input[type='email'],
+            input[type='password'] {
+                width: 100%;
+                height: 48px;
+                border: 1px solid var(--borde);
+                border-radius: 12px;
+                padding: 0 44px 0 16px;
+                font: 16px 'Public Sans';
+                color: var(--tinta);
+                background: #fff;
+            }
+            input:focus {
+                outline: none;
+                border-color: var(--verde);
+                box-shadow: 0 0 0 4px rgba(34, 57, 47, 0.12);
+            }
+            .ojo {
+                position: absolute;
+                right: 14px;
+                bottom: 14px;
+                color: var(--tinta-suave);
+            }
+            .recordar {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                font-size: 15px;
+                margin: 4px 0 20px;
+            }
+            .recordar input {
+                width: 18px;
+                height: 18px;
+                accent-color: var(--verde);
+            }
+            .debajo {
+                text-align: center;
+                margin-top: 24px;
+                font-size: 15px;
+                color: var(--tinta-suave);
+                line-height: 1.7;
+            }
+            .debajo a {
+                color: var(--verde);
+                font-weight: 600;
+                text-decoration: underline;
+                text-underline-offset: 3px;
+            }
+            .debajo small {
+                display: block;
+                font-size: 14px;
+            }
+            .seguro {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                margin-top: 20px;
+                font-size: 13px;
+                color: var(--tinta-suave);
+            }
+
+            @media (max-width: 900px) {
+                .marco {
+                    grid-template-columns: 1fr;
+                }
+                .panel {
+                    padding: 28px 24px 32px;
+                    order: 0;
+                }
+                .emblema {
+                    width: 76px;
+                    height: 76px;
+                }
+                .emblema img {
+                    width: 64px;
+                    height: 64px;
+                }
+                .palabra {
+                    font-size: 30px;
+                }
+                .contenido {
+                    padding: 28px 0 0;
+                }
+                h1 {
+                    font-size: 32px;
+                }
+                .beneficios,
+                .bajada,
+                .pie-panel {
+                    display: none;
+                }
+                .lado {
+                    padding: 24px 16px 40px;
+                }
+                .tarjeta {
+                    padding: 28px 20px;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="marco">
+            <aside class="panel">
+                <div class="marca">
+                    <div class="emblema">
+                        <img
+                            src="../../../../resources/images/logo-municas-simbolo.svg"
+                            alt=""
+                        />
+                    </div>
+                    <div class="palabra">Muni<span>CAS</span></div>
+                </div>
+                <div class="contenido">
+                    <div class="etiqueta">
+                        <i></i>Contratación CAS · D. Leg. 1057
+                    </div>
+                    <h1>
+                        Convocatorias CAS municipales, de la publicación
+                        <em>al resultado</em>
+                    </h1>
+                    <p class="bajada">
+                        Una plataforma para que cada municipalidad publique,
+                        reciba expedientes y evalúe con trazabilidad.
+                    </p>
+                    <ul class="beneficios">
+                        <li>
+                            <span class="ico"
+                                ><svg
+                                    width="18"
+                                    height="18"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <circle cx="12" cy="8" r="4" />
+                                    <path
+                                        d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"
+                                    /></svg
+                            ></span>
+                            <div>
+                                <b>Postulantes</b>Una sola cuenta para todas las
+                                municipalidades.
+                            </div>
+                        </li>
+                        <li>
+                            <span class="ico"
+                                ><svg
+                                    width="18"
+                                    height="18"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <rect
+                                        x="4"
+                                        y="10"
+                                        width="16"
+                                        height="11"
+                                        rx="2"
+                                    />
+                                    <path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg
+                            ></span>
+                            <div>
+                                <b>Personal municipal</b>Doble factor y datos
+                                aislados por municipalidad.
+                            </div>
+                        </li>
+                        <li>
+                            <span class="ico"
+                                ><svg
+                                    width="18"
+                                    height="18"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <path d="M3 12a9 9 0 1 0 3-6.7" />
+                                    <path d="M3 4v5h5" />
+                                    <path d="M12 8v4l3 2" /></svg
+                            ></span>
+                            <div>
+                                <b>Auditoría</b>Cada acción queda registrada con
+                                fecha y hora.
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+                <div class="pie-panel">
+                    <span>Ley 29733 · Datos personales</span
+                    ><span>WCAG 2.1 AA</span>
+                </div>
+            </aside>
+
+            <main class="lado">
+                <div class="caja">
+                    <div class="tarjeta">
+                        <p class="saludo">Hola de nuevo</p>
+                        <h2>Iniciar sesión</h2>
+                        <p class="sub">
+                            Correo electrónico y contraseña de la cuenta.
+                        </p>
+                        <button class="boton sec">
+                            <svg
+                                width="18"
+                                height="18"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                            >
+                                <circle cx="8" cy="15" r="4" />
+                                <path
+                                    d="m10.8 12.2 8.2-8.2M17 6l2 2M15 8l2 2"
+                                /></svg
+                            >Iniciar sesión con llave de acceso
+                        </button>
+                        <div class="sep">o continúa con el correo</div>
+                        <div class="campo">
+                            <label>Correo electrónico</label
+                            ><input type="email" value="rrhh1@municas.test" />
+                        </div>
+                        <div class="campo">
+                            <label
+                                >Contraseña
+                                <a href="#">Olvidé mi contraseña</a></label
+                            ><input
+                                type="password"
+                                value="contrasena-de-prueba"
+                            /><svg
+                                class="ojo"
+                                width="20"
+                                height="20"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                            >
+                                <path
+                                    d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"
+                                />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+                        </div>
+                        <label class="recordar"
+                            ><span
+                                style="
+                                    display: flex;
+                                    gap: 10px;
+                                    align-items: center;
+                                    font-weight: 500;
+                                "
+                                ><input type="checkbox" />Recordarme</span
+                            ></label
+                        >
+                        <button class="boton pri">Iniciar sesión</button>
+                        <div class="seguro">
+                            <svg
+                                width="14"
+                                height="14"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                            >
+                                <rect
+                                    x="4"
+                                    y="10"
+                                    width="16"
+                                    height="11"
+                                    rx="2"
+                                />
+                                <path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg
+                            >Conexión cifrada · el personal confirma con doble
+                            factor
+                        </div>
+                    </div>
+                    <p class="debajo">
+                        ¿Sin cuenta de postulante? <a href="#">Crear cuenta</a
+                        ><small
+                            >El personal municipal entra por invitación.</small
+                        >
+                    </p>
+                </div>
+            </main>
+        </div>
+    </body>
+</html>
