@@ -2,9 +2,11 @@
 
 Cierre de T215 y T216 de [tasks.md](../tasks.md), siguiendo [quickstart.md](../quickstart.md). Las revisiones manuales se hicieron por historia, entre el 31 de octubre y el 4 de noviembre de 2026, a cargo del responsable del proyecto (usuario de git `BALBIN`); cada hallazgo se corrigió en su propio commit (sección 5).
 
-> **Revisión manual del 5 de noviembre de 2026 (parte 1):** registrados los resultados de los escenarios 1, 2 y 5 a 23 y las mediciones de SC-001 y SC-006. Siguen pendientes los escenarios 3 y 4, la tabla de T215 (sección 2) y las capturas.
+> **Revisión manual del 5 de noviembre de 2026 (parte 1):** registrados los resultados de los escenarios 1, 2 y 5 a 23 y las mediciones de SC-001 y SC-006.
 >
-> **Pendiente de completar por quien revisó:** el resto de la columna «Resultado» y las capturas. Este documento se armó a partir del historial de commits: registra qué se revisó y qué se corrigió, pero no da por cumplido ningún escenario sin su confirmación. Las capturas no van en el repositorio: van como anexo del informe y aquí solo se citan por nombre (`.png`).
+> **Revisión manual del 5 de noviembre de 2026 (parte 2):** registrados los escenarios 3 y 4, la tabla de T215 (sección 2), las páginas de error y Lighthouse.
+>
+> Las capturas no van en el repositorio: van como anexo del informe y aquí solo se citan por nombre (`.png`).
 
 ## 1. Escenarios del quickstart (T216)
 
@@ -12,7 +14,7 @@ Cierre de T215 y T216 de [tasks.md](../tasks.md), siguiendo [quickstart.md](../q
 | --- | ------------------------------------------------------------------------------ | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------- |
 | 1   | `/` sin sesión a 390 px, de arriba abajo                                       | US2, FR-011, 013, 015        | Cumple                                                                                                                                                                           |          | `9b4a3fe`, `54355ed`, `b6a5dba`                                             |
 | 2   | Selector Mensual / Trimestral / Anual en la sección de planes                  | US2, FR-007, 012, 012a, 001b | Cumple                                                                                                                                                                           |          | `37ecfaa`, `b6a5dba`                                                        |
-| 3   | Landing solo con teclado y con NVDA o Narrador                                 | US2-5, FR-015                | Por confirmar                                                                                                                                                                    |          | — (parte de T215)                                                           |
+| 3   | Landing solo con teclado y con NVDA o Narrador                                 | US2-5, FR-015                | Cumple (teclado y Narrador)                                                                                                                                                      |          | —                                                                           |
 | 4   | Lighthouse móvil «Slow 3G» a 390 px; accesibilidad a 768 y 1024 px             | SC-002, SC-003               | Accesibilidad 100 en móvil y escritorio: cumple SC-003. Rendimiento: no cumple en local (sin SSR ni compresión); se vuelve a medir en el despliegue con SSR y Brotli (sección 2) |          | `ff44739`, `c565efb`                                                        |
 | 5   | Editar el precio anual del Estándar a 6 200 y recargar `/`                     | US1, FR-005, SC-004          | Cumple                                                                                                                                                                           |          | `f647caf`, `ae94041`                                                        |
 | 6   | Mismo plan en dos pestañas: la segunda recibe el aviso                         | FR-008                       | Cumple                                                                                                                                                                           |          | `3beb482`                                                                   |
@@ -38,18 +40,30 @@ Confirmación de FR-039 (T216): no existe ruta ni dependencia de pagos, facturac
 
 ## 2. Revisión de accesibilidad y rendimiento (T215)
 
-Leyenda: ✔ verificado sin hallazgos pendientes; N/A no aplica; vacío: por revisar.
+Revisión manual del 5 de noviembre de 2026. Leyenda: ✔ verificado sin hallazgos pendientes; N/A no aplica. Lector de pantalla: Narrador de Windows.
 
 | Página                           | Teclado | Foco visible | Errores anunciados    | 390 px | 768 px | 1024 px | Zoom 200 % | Lector de pantalla |
 | -------------------------------- | ------- | ------------ | --------------------- | ------ | ------ | ------- | ---------- | ------------------ |
-| Landing (con formulario de demo) |         |              |                       |        |        |         |            |                    |
-| Inicio de sesión (dos columnas)  |         |              |                       |        |        |         |            |                    |
-| Planes del Súper Admin           |         |              |                       |        |        |         |            |                    |
-| Solicitudes de demo              |         |              |                       |        |        |         |            |                    |
-| Cambios de plan                  |         |              |                       |        |        |         |            |                    |
-| Mi plan (RRHH)                   |         |              |                       |        |        |         |            |                    |
-| Resumen del Súper Admin          |         |              | N/A (sin formularios) |        |        |         |            |                    |
-| Páginas de error                 |         |              | N/A (sin formularios) |        |        |         |            |                    |
+| Landing (con formulario de demo) | ✔       | ✔            | ✔                     | ✔      | ✔      | ✔       | ✔          | ✔ (Narrador)       |
+| Inicio de sesión (dos columnas)  | ✔       | ✔            | ✔                     | ✔      | ✔      | ✔       | ✔          | ✔ (Narrador)       |
+| Planes del Súper Admin           | ✔       | ✔            | ✔                     | ✔      | ✔      | ✔       | ✔          | ✔ (Narrador)       |
+| Solicitudes de demo              | ✔       | ✔            | ✔                     | ✔      | ✔      | ✔       | ✔          | ✔ (Narrador)       |
+| Cambios de plan                  | ✔       | ✔            | ✔                     | ✔      | ✔      | ✔       | ✔          | ✔ (Narrador)       |
+| Mi plan (RRHH)                   | ✔       | ✔            | ✔                     | ✔      | ✔      | ✔       | ✔          | ✔ (Narrador)       |
+| Resumen del Súper Admin          | ✔       | ✔            | N/A (sin formularios) | ✔      | ✔      | ✔       | ✔          | ✔ (Narrador)       |
+| Páginas de error                 | ✔       | ✔            | N/A (sin formularios) | ✔      | ✔      | ✔       | ✔          | ✔ (Narrador)       |
+
+### Páginas de error
+
+| Código | Revisión                               | Resultado                                                        |
+| ------ | -------------------------------------- | ---------------------------------------------------------------- |
+| 403    | A mano, con sesión y sin sesión        | Cumple                                                           |
+| 404    | A mano, con sesión y sin sesión        | Cumple                                                           |
+| 419    | Prueba con la verificación CSRF activa | Cubierto por prueba automática (`ProteccionCsrfTest`, `b3867c9`) |
+
+Nota sobre el 419: borrar las cookies en la página de login y enviar el formulario no da 419. Laravel 13 (`PreventRequestForgery`) acepta sin token la petición que el navegador marca con `Sec-Fetch-Site: same-origin`, cabecera que otro sitio no puede falsificar. Una petición desde otro sitio (`cross-site`), o sin esa cabecera, sí exige el token y responde 419. Para verlo a mano: enviar un formulario a `/login` desde un archivo HTML abierto con `file://`.
+
+### Lighthouse
 
 Lighthouse sobre `/` con el build de producción servido por `php artisan serve` (sin SSR ni compresión). La primera fila es la revisión manual (móvil 3G); las otras dos se midieron con Lighthouse 12 en Chrome headless en la misma máquina, antes y después de las correcciones `ff44739` y `c565efb` (sección 5). Hay variación entre corridas: `php artisan serve` atiende una petición a la vez.
 
