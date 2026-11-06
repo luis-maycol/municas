@@ -68,9 +68,9 @@ La segunda parte de SC-006 (los nuevos límites rigen en la siguiente operación
 
 ## 4. Hallazgos pendientes
 
-| Hallazgo                                                                                                                                                    | Detectado                                  | Estado       |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------ |
-| Al ir a `#demo` (botón «Solicitar demo»), la barra flotante tapa el título de la sección: falta un margen superior en las secciones destino de los anclajes | Revisión manual del 5 de noviembre de 2026 | Sin corregir |
+Ninguno.
+
+> **Descartado:** «Al ir a `#demo` (botón «Solicitar demo»), la barra flotante tapa el título de la sección» (revisión manual del 5 de noviembre de 2026). La captura correspondía a la página desplazada tras el aviso del límite de demos, no a la navegación por un ancla. Los anclajes de la barra (`#producto`, `#como-funciona`, `#planes`, `#preguntas` y `#demo`) se midieron en Chrome headless en 7 anchos (320–1440 px), con texto ampliado, desde el menú del celular y con carga directa de `/#demo`: el título queda siempre visible bajo la barra gracias a `scroll-mt-24` en las secciones destino.
 
 ## 5. Hallazgos corregidos
 
