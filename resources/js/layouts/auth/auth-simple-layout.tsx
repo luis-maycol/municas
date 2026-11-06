@@ -17,13 +17,14 @@ export default function AuthSimpleLayout({
                             href={home()}
                             className="flex flex-col items-center gap-2 font-medium"
                         >
-                            <LogoMuniCAS className="mb-1 h-28 w-auto" />
-                            <span className="sr-only">{title}</span>
+                            <LogoMuniCAS tamano="grande" className="mb-1" />
                         </Link>
 
                         <div className="space-y-2 text-center">
-                            <h1 className="text-xl font-medium">{title}</h1>
-                            <p className="text-center text-sm text-muted-foreground">
+                            <h1 className="text-titulo-pagina font-bold">
+                                {title}
+                            </h1>
+                            <p className="text-center text-cuerpo text-muted-foreground">
                                 {description}
                             </p>
                         </div>

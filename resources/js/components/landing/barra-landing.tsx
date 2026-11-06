@@ -1,0 +1,162 @@
+import { Link } from '@inertiajs/react';
+import { ArrowRight, Menu } from 'lucide-react';
+import { useState } from 'react';
+import LogoMuniCAS from '@/components/logo-municas';
+import { Button } from '@/components/ui/button';
+import {
+    Sheet,
+    SheetClose,
+    SheetContent,
+    SheetDescription,
+    SheetHeader,
+    SheetTitle,
+    SheetTrigger,
+} from '@/components/ui/sheet';
+import { dashboard, home, login } from '@/routes';
+import { show as perfilDelPostulante } from '@/routes/postulante/perfil';
+
+export type InicioDeCuenta = 'postulante' | 'panel' | null;
+
+const SECCIONES = [
+    { ancla: '#producto', texto: 'Producto' },
+    { ancla: '#como-funciona', texto: 'Cómo funciona' },
+    { ancla: '#planes', texto: 'Planes' },
+    { ancla: '#preguntas', texto: 'Preguntas' },
+] as const;
+
+const ENLACE =
+    'rounded-full px-3 py-2 text-etiqueta font-medium text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none';
+
+/**
+ * Acceso de la cuenta (FR-014): «Iniciar sesión» sin sesión; con sesión, «Ir a mi panel»
+ * hacia el inicio de su tipo de cuenta (contracts/rutas-http.md §Destino).
+ */
+function accesoDeCuenta(inicio: InicioDeCuenta) {
+    if (inicio === 'postulante') {
+        return { texto: 'Ir a mi panel', href: perfilDelPostulante() };
+    }
+
+    if (inicio === 'panel') {
+        return { texto: 'Ir a mi panel', href: dashboard() };
+    }
+
+    return { texto: 'Iniciar sesión', href: login() };
+}
+
+/**
+ * Barra flotante en píldora de la landing: logo, anclas de sección, acceso de la cuenta y
+ * «Solicitar demo». En celular, las anclas, el acceso y «Solicitar demo» pasan a un menú
+ * compacto (Sheet), para que la barra quepa aunque el texto esté ampliado. Sin forma de pedir
+ * la demo (`conDemo` falso: sin correo de contacto y sin formulario), el botón no se muestra.
+ */
+export default function BarraLanding({
+    inicio,
+    conDemo,
+}: {
+    inicio: InicioDeCuenta;
+    conDemo: boolean;
+}) {
+    const [menuAbierto, setMenuAbierto] = useState(false);
+    const acceso = accesoDeCuenta(inicio);
+
+    return (
+        <header className="sticky top-3 z-40 px-3 pt-3 sm:px-6">
+            <nav
+                aria-label="Principal"
+                className="mx-auto flex max-w-[1080px] items-center justify-between gap-2 rounded-full border border-border bg-card py-2 pr-2 pl-4"
+            >
+                <Link
+                    href={home()}
+                    className="rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                >
+                    <LogoMuniCAS />
+                </Link>
+
+                <ul className="hidden items-center gap-1 lg:flex">
+                    {SECCIONES.map((seccion) => (
+                        <li key={seccion.ancla}>
+                            <a href={seccion.ancla} className={ENLACE}>
+                                {seccion.texto}
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+
+                <div className="flex items-center gap-1">
+                    <Link
+                        href={acceso.href}
+                        className={`${ENLACE} hidden font-semibold lg:inline-flex`}
+                    >
+                        {acceso.texto}
+                    </Link>
+
+                    {conDemo && (
+                        <Button
+                            asChild
+                            className="hidden h-11 rounded-full px-5 sm:inline-flex"
+                        >
+                            <a href="#demo">
+                                Solicitar demo
+                                <ArrowRight aria-hidden="true" />
+                            </a>
+                        </Button>
+                    )}
+
+                    <Sheet open={menuAbierto} onOpenChange={setMenuAbierto}>
+                        <SheetTrigger asChild>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="rounded-full lg:hidden"
+                                aria-label="Abrir el menú"
+                                aria-expanded={menuAbierto}
+                            >
+                                <Menu aria-hidden="true" className="size-5" />
+                            </Button>
+                        </SheetTrigger>
+
+                        <SheetContent side="right" className="gap-2 p-6">
+                            <SheetHeader className="p-0">
+                                <SheetTitle>Menú</SheetTitle>
+                                <SheetDescription>
+                                    Secciones de la página y acceso a tu cuenta.
+                                </SheetDescription>
+                            </SheetHeader>
+
+                            <ul className="flex flex-col gap-1">
+                                {SECCIONES.map((seccion) => (
+                                    <li key={seccion.ancla}>
+                                        <SheetClose asChild>
+                                            <a
+                                                href={seccion.ancla}
+                                                className={`${ENLACE} flex min-h-11 items-center rounded-lg text-cuerpo`}
+                                            >
+                                                {seccion.texto}
+                                            </a>
+                                        </SheetClose>
+                                    </li>
+                                ))}
+                            </ul>
+
+                            <Button
+                                asChild
+                                variant="outline"
+                                className="mt-2 rounded-full"
+                            >
+                                <Link href={acceso.href}>{acceso.texto}</Link>
+                            </Button>
+
+                            {conDemo && (
+                                <SheetClose asChild>
+                                    <Button asChild className="rounded-full">
+                                        <a href="#demo">Solicitar demo</a>
+                                    </Button>
+                                </SheetClose>
+                            )}
+                        </SheetContent>
+                    </Sheet>
+                </div>
+            </nav>
+        </header>
+    );
+}

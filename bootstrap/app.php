@@ -9,6 +9,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ModoSoloLectura;
 use App\Http\Middleware\ResolverMunicipalidad;
 use App\Http\Middleware\UsuarioActivo;
+use App\Http\Responses\PaginaDeError;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -16,7 +17,6 @@ use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -89,12 +89,9 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
-        // Recurso inexistente y recurso ajeno: mismo código y mismo cuerpo (FR-015, SC-002).
-        $exceptions->respond(function (Response $response, Throwable $e, Request $request): Response {
-            if ($response->getStatusCode() !== 404 || $request->expectsJson() || $request->is('api/*')) {
-                return $response;
-            }
-
-            return Inertia::render('errors/no-encontrado')->toResponse($request)->setStatusCode(404);
-        });
+        // 403, 404, 419, 429, 500 y 503 con el diseño de MuniCAS; recurso inexistente y recurso
+        // ajeno: mismo código y mismo cuerpo (FR-015, SC-002). El JSON no cambia.
+        $exceptions->respond(
+            fn (Response $response, Throwable $e, Request $request): Response => PaginaDeError::renderizar($response, $e, $request),
+        );
     })->create();

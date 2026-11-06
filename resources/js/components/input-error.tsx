@@ -7,7 +7,7 @@ export default function InputError({
     ...props
 }: HTMLAttributes<HTMLParagraphElement> & { message?: string }) {
     return message ? (
-        <p {...props} className={cn('text-sm text-danger', className)}>
+        <p {...props} className={cn('text-ayuda text-danger', className)}>
             {message}
         </p>
     ) : null;

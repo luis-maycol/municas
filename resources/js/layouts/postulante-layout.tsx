@@ -8,7 +8,7 @@ import { show as perfil } from '@/routes/postulante/perfil';
 import { edit as seguridad } from '@/routes/security';
 
 const CLASE_ENLACE =
-    'inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-muted-foreground no-underline transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none';
+    'inline-flex min-h-11 items-center rounded-lg px-3 text-celda font-medium text-muted-foreground no-underline transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none';
 
 const CLASE_ENLACE_ACTIVO = 'bg-secondary font-semibold text-primary';
 
@@ -29,6 +29,9 @@ export default function PostulanteLayout({
         isCurrentOrParentUrl('/postulante/formaciones') ||
         isCurrentOrParentUrl('/postulante/experiencias');
 
+    // Configuración de la cuenta (settings/*): contraseña, doble factor y llaves de acceso.
+    const enSeguridad = isCurrentOrParentUrl('/settings');
+
     return (
         <div className="min-h-svh bg-background text-foreground">
             <a
@@ -40,7 +43,7 @@ export default function PostulanteLayout({
 
             <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-b border-border bg-card px-4 py-3 sm:px-8 lg:px-16">
                 <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
-                    <LogoMuniCAS className="h-10 w-auto" />
+                    <LogoMuniCAS />
 
                     <nav aria-label="Principal">
                         <ul className="flex flex-wrap gap-1">
@@ -63,7 +66,15 @@ export default function PostulanteLayout({
                             <li>
                                 <Link
                                     href={seguridad()}
-                                    className={CLASE_ENLACE}
+                                    aria-current={
+                                        isCurrentUrl(seguridad())
+                                            ? 'page'
+                                            : undefined
+                                    }
+                                    className={cn(
+                                        CLASE_ENLACE,
+                                        enSeguridad && CLASE_ENLACE_ACTIVO,
+                                    )}
                                 >
                                     Contraseña y seguridad
                                 </Link>
@@ -72,7 +83,7 @@ export default function PostulanteLayout({
                     </nav>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-x-2 text-ayuda text-muted-foreground">
                     <span className="break-words">{auth.user.name}</span>
                     <span aria-hidden="true">·</span>
                     <Link

@@ -9,18 +9,22 @@ use Illuminate\Database\Eloquent\Collection;
 use Inertia\Testing\AssertableInertia as Assert;
 
 // Rojo esperado hasta T051: estas pruebas pasan por las rutas de /admin/planes.
+// T146: los datos llevan los campos de la 002 (rojo esperado hasta T157).
 
 /**
+ * Con `$plan`, los campos de la 002 llevan sus valores actuales y su `version` (T146).
+ *
  * @param  array<string, mixed>  $cambios
  * @return array<string, mixed>
  */
-function datosDePlan(array $cambios = []): array
+function datosDePlan(array $cambios = [], ?Plan $plan = null): array
 {
     return [
         'nombre' => 'Plan Provincial',
         'max_convocatorias_activas' => 5,
         'max_usuarios' => 20,
         'max_almacenamiento_mb' => 2048,
+        ...camposNuevosDePlan($plan),
         ...$cambios,
     ];
 }
@@ -62,7 +66,7 @@ test('el Súper Admin edita un plan y se audita sin tenant con los límites ante
     $plan = Plan::factory()->create(['nombre' => 'Plan Distrital', 'max_usuarios' => 10]);
 
     $this->actingAs(superAdminConDobleFactor())
-        ->patch(route('admin.planes.update', $plan), datosDePlan(['nombre' => 'Plan Distrital', 'max_usuarios' => 30]))
+        ->patch(route('admin.planes.update', $plan), datosDePlan(['nombre' => 'Plan Distrital', 'max_usuarios' => 30], $plan))
         ->assertSessionHasNoErrors()
         ->assertRedirect(route('admin.planes.index'));
 
@@ -76,14 +80,16 @@ test('el Súper Admin edita un plan y se audita sin tenant con los límites ante
 });
 
 test('los límites del formulario llegan como texto y la auditoría los guarda como enteros', function () {
-    $plan = Plan::factory()->create(['nombre' => 'Plan Distrital', 'max_usuarios' => 2]);
+    // T146: los tres límites cambian, porque `antes`/`despues` solo guardan lo modificado (FR-005).
+    $plan = Plan::factory()->create(['nombre' => 'Plan Distrital', 'max_usuarios' => 2, 'max_convocatorias_activas' => 3, 'max_almacenamiento_mb' => 1024]);
 
     $this->actingAs(superAdminConDobleFactor())
         ->patch(route('admin.planes.update', $plan), [
             'nombre' => 'Plan Distrital',
-            'max_convocatorias_activas' => (string) $plan->max_convocatorias_activas,
+            'max_convocatorias_activas' => '7',
             'max_usuarios' => '15',
-            'max_almacenamiento_mb' => (string) $plan->max_almacenamiento_mb,
+            'max_almacenamiento_mb' => '4096',
+            ...camposNuevosDePlan($plan),
         ])
         ->assertSessionHasNoErrors();
 
@@ -91,8 +97,8 @@ test('los límites del formulario llegan como texto y la auditoría los guarda c
 
     expect($detalle['antes']['max_usuarios'])->toBe(2)
         ->and($detalle['despues']['max_usuarios'])->toBe(15)
-        ->and($detalle['despues']['max_convocatorias_activas'])->toBe($plan->max_convocatorias_activas)
-        ->and($detalle['despues']['max_almacenamiento_mb'])->toBe($plan->max_almacenamiento_mb);
+        ->and($detalle['despues']['max_convocatorias_activas'])->toBe(7)
+        ->and($detalle['despues']['max_almacenamiento_mb'])->toBe(4096);
 });
 
 test('la auditoría muestra el cambio de un plan como pares legibles y no como JSON', function () {
@@ -105,7 +111,7 @@ test('la auditoría muestra el cambio de un plan como pares legibles y no como J
             'max_convocatorias_activas' => $plan->max_convocatorias_activas,
             'max_usuarios' => '15',
             'max_almacenamiento_mb' => $plan->max_almacenamiento_mb,
-        ]))
+        ], $plan))
         ->assertSessionHasNoErrors();
 
     $this->actingAs($superAdmin)

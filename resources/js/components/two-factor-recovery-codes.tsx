@@ -112,7 +112,7 @@ export default function TwoFactorRecoveryCodes({
                             <>
                                 <div
                                     ref={codesSectionRef}
-                                    className="grid gap-1 rounded-lg bg-muted p-4 font-mono text-sm"
+                                    className="grid gap-1 rounded-lg bg-muted p-4 font-mono text-celda"
                                     role="list"
                                     aria-label="Códigos de recuperación"
                                 >
@@ -145,7 +145,7 @@ export default function TwoFactorRecoveryCodes({
                                     )}
                                 </div>
 
-                                <div className="text-xs text-muted-foreground select-none">
+                                <div className="text-ayuda text-muted-foreground select-none">
                                     <p id="regenerate-warning">
                                         Cada código de recuperación se usa una
                                         sola vez y se elimina después. Para

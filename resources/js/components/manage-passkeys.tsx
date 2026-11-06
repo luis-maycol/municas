@@ -18,7 +18,7 @@ const EmptyState = () => {
                 <KeyRound className="h-7 w-7 text-muted-foreground" />
             </div>
             <p className="font-medium">Aún no hay llaves de acceso</p>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-1 text-ayuda text-muted-foreground">
                 Una llave de acceso permite iniciar sesión sin contraseña
             </p>
         </div>

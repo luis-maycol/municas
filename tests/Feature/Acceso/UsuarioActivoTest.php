@@ -19,7 +19,7 @@ test('un usuario activo sin sesiones invalidadas sigue navegando', function () {
     $usuario = superAdminConDobleFactor();
 
     $this->actingAs($usuario)
-        ->get(route('dashboard'))
+        ->get(route('admin.inicio'))
         ->assertOk();
 });
 
@@ -71,6 +71,6 @@ test('una sesión iniciada después de sesiones_invalidadas_en sigue vigente', f
 
     $this->actingAs($usuario)
         ->withSession([RegistrarAutenticacionEnSesion::CLAVE_DE_SESION => now()->toISOString()])
-        ->get(route('dashboard'))
+        ->get(route('admin.inicio'))
         ->assertOk();
 });

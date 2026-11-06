@@ -6,12 +6,10 @@ export default function Dashboard() {
         <>
             <Head title="Inicio" />
             <div className="flex flex-col gap-6 p-4 md:p-8">
-                <h1 className="text-[1.75rem] leading-tight font-bold">
-                    Inicio
-                </h1>
+                <h1 className="text-titulo-pagina font-bold">Inicio</h1>
 
                 <div className="rounded-xl border border-border bg-card p-8">
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-ayuda text-muted-foreground">
                         Aún no hay nada que mostrar aquí. Cuando haya
                         información de la cuenta, aparecerá en esta página.
                     </p>

@@ -72,10 +72,10 @@ export default function EliminacionesDeCuenta({ solicitudes }: Props) {
 
             <div className="flex flex-col gap-6 p-4 md:p-8">
                 <header className="space-y-1">
-                    <h1 className="text-[1.75rem] leading-tight font-bold">
+                    <h1 className="text-titulo-pagina font-bold">
                         Eliminaciones de cuenta
                     </h1>
-                    <p className="max-w-3xl text-sm text-muted-foreground">
+                    <p className="max-w-3xl text-cuerpo text-muted-foreground">
                         Solicitudes pendientes, de la más antigua a la más
                         reciente. Aprobar una anonimiza la cuenta del
                         postulante. Fechas en hora de Lima.
@@ -84,7 +84,7 @@ export default function EliminacionesDeCuenta({ solicitudes }: Props) {
 
                 {solicitudes.data.length === 0 ? (
                     <div className="rounded-xl border border-border bg-card p-8">
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-ayuda text-muted-foreground">
                             No hay solicitudes de eliminación pendientes.
                         </p>
                     </div>
@@ -99,20 +99,20 @@ export default function EliminacionesDeCuenta({ solicitudes }: Props) {
                                     <p className="font-semibold break-words">
                                         {solicitud.postulante.nombres}
                                     </p>
-                                    <p className="text-sm text-muted-foreground">
+                                    <p className="text-ayuda text-muted-foreground">
                                         DNI{' '}
                                         <span className="font-mono">
                                             {solicitud.postulante.dni}
                                         </span>
                                     </p>
-                                    <p className="mt-3 text-sm break-words">
+                                    <p className="mt-3 text-celda break-words">
                                         <span className="text-muted-foreground">
                                             Motivo:{' '}
                                         </span>
                                         <Motivo motivo={solicitud.motivo} />
                                     </p>
                                     {solicitud.solicitada_en && (
-                                        <p className="mt-2 text-sm">
+                                        <p className="mt-2 text-celda">
                                             <span className="text-muted-foreground">
                                                 Solicitada:{' '}
                                             </span>
@@ -132,13 +132,13 @@ export default function EliminacionesDeCuenta({ solicitudes }: Props) {
                         </ul>
 
                         <div className="hidden overflow-x-auto rounded-xl border border-border bg-card lg:block">
-                            <table className="w-full border-collapse text-sm">
+                            <table className="w-full border-collapse text-celda">
                                 <caption className="sr-only">
                                     Solicitudes de eliminación de cuenta
                                     pendientes
                                 </caption>
                                 <thead>
-                                    <tr className="border-b border-border bg-muted text-left text-xs font-semibold text-muted-foreground">
+                                    <tr className="border-b border-border bg-muted text-left text-ayuda font-semibold text-muted-foreground">
                                         <th scope="col" className="px-4 py-3">
                                             Postulante
                                         </th>

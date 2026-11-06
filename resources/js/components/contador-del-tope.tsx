@@ -23,7 +23,7 @@ export default function ContadorDelTope({ registradas, tope, plural }: Props) {
     }
 
     return (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-ayuda text-muted-foreground">
             Llevas {registradas} de {tope} {plural} registradas.
         </p>
     );

@@ -16,14 +16,14 @@ export default function ForgotPassword({ status }: { status?: string }) {
             <Head title="Olvidé mi contraseña" />
 
             {status && (
-                <Alert variant="warning" role="status" className="mb-4">
+                <Alert variant="warning" role="status">
                     <AlertDescription className="text-warning">
                         {status}
                     </AlertDescription>
                 </Alert>
             )}
 
-            <div className="space-y-6">
+            <div>
                 <Form {...email.form()}>
                     {({ processing, errors }) => (
                         <>
@@ -43,7 +43,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                                 <InputError message={errors.email} />
                             </div>
 
-                            <div className="my-6 flex items-center justify-start">
+                            <div className="mt-6 flex items-center justify-start">
                                 <Button
                                     className="w-full"
                                     disabled={processing}
@@ -58,11 +58,11 @@ export default function ForgotPassword({ status }: { status?: string }) {
                         </>
                     )}
                 </Form>
+            </div>
 
-                <div className="space-x-1 text-center text-sm text-muted-foreground">
-                    <span>O volver a</span>
-                    <TextLink href={login()}>iniciar sesión</TextLink>
-                </div>
+            <div className="space-x-1 text-center text-ayuda text-muted-foreground">
+                <span>O volver a</span>
+                <TextLink href={login()}>iniciar sesión</TextLink>
             </div>
         </>
     );

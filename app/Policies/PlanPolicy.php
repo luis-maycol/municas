@@ -30,6 +30,9 @@ class PlanPolicy
         return $user->esSuperAdmin();
     }
 
+    /**
+     * Solo el Súper Admin; que el plan no esté en uso lo comprueba `EliminarPlan` (FR-004).
+     */
     public function delete(User $user, Plan $plan): bool
     {
         return $user->esSuperAdmin();

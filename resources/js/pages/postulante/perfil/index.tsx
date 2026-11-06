@@ -196,7 +196,7 @@ function DatosPersonales({
             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                 <h2
                     id="datos-titulo"
-                    className="text-[1.0625rem] font-semibold"
+                    className="text-titulo-tarjeta font-semibold"
                 >
                     Datos personales
                 </h2>
@@ -213,7 +213,7 @@ function DatosPersonales({
             </div>
             <p
                 id="identidad-ayuda"
-                className="mb-5 text-sm text-muted-foreground"
+                className="mb-5 text-ayuda text-muted-foreground"
             >
                 El DNI, los nombres y la fecha de nacimiento están protegidos.
                 Si hay un error, solicita una corrección.
@@ -260,7 +260,7 @@ function DatosPersonales({
                 </Campo>
 
                 {correccionesPendientes.length > 0 && (
-                    <div className="grid gap-2 rounded-lg border border-border bg-muted p-4 text-sm">
+                    <div className="grid gap-2 rounded-lg border border-border bg-muted p-4 text-celda">
                         <h3 className="font-semibold">
                             Correcciones en revisión
                         </h3>
@@ -432,10 +432,13 @@ function EncabezadoDeLista({
     return (
         <div className="mb-2 flex flex-wrap items-start justify-between gap-3">
             <div>
-                <h2 id={id} className="text-[1.0625rem] font-semibold">
+                <h2 id={id} className="text-titulo-tarjeta font-semibold">
                     {titulo}
                 </h2>
-                <p id={`${id}-tope`} className="text-sm text-muted-foreground">
+                <p
+                    id={`${id}-tope`}
+                    className="text-ayuda text-muted-foreground"
+                >
                     {lleno
                         ? `Llegaste al máximo de ${tope} ${plural}. Elimina una para agregar otra.`
                         : `${registradas} de ${tope} ${plural} registradas.`}
@@ -483,7 +486,7 @@ function Formaciones({
             />
 
             {formaciones.length === 0 ? (
-                <p className="pt-4 text-sm text-muted-foreground">
+                <p className="pt-4 text-ayuda text-muted-foreground">
                     Aún no registras tu formación. Agrégala para que figure en
                     tus postulaciones.
                 </p>
@@ -498,11 +501,11 @@ function Formaciones({
                                 <p className="font-semibold break-words">
                                     {formacion.carrera}
                                 </p>
-                                <p className="text-sm break-words text-foreground">
+                                <p className="text-celda break-words text-foreground">
                                     {formacion.institucion} ·{' '}
                                     {formacion.nivel_etiqueta}
                                 </p>
-                                <p className="text-sm text-muted-foreground">
+                                <p className="text-ayuda text-muted-foreground">
                                     Obtenido en{' '}
                                     {formatearMesDeCalendario(
                                         formacion.fecha_obtencion,
@@ -559,7 +562,7 @@ function Experiencias({
             />
 
             {experiencias.length === 0 ? (
-                <p className="pt-4 text-sm text-muted-foreground">
+                <p className="pt-4 text-ayuda text-muted-foreground">
                     Aún no registras experiencia laboral. Agrégala para que
                     figure en tus postulaciones.
                 </p>
@@ -574,13 +577,13 @@ function Experiencias({
                                 <p className="font-semibold break-words">
                                     {experiencia.cargo}
                                 </p>
-                                <p className="text-sm break-words text-foreground">
+                                <p className="text-celda break-words text-foreground">
                                     {experiencia.entidad} ·{' '}
                                     {experiencia.es_sector_publico
                                         ? 'Sector público'
                                         : 'Sector privado'}
                                 </p>
-                                <p className="text-sm text-muted-foreground">
+                                <p className="text-ayuda text-muted-foreground">
                                     {periodo(experiencia)}
                                 </p>
                             </div>
@@ -610,18 +613,18 @@ function EliminarCuenta({ pendiente }: { pendiente: boolean }) {
         <section aria-labelledby="cuenta-titulo" className={CLASE_TARJETA}>
             <h2
                 id="cuenta-titulo"
-                className="mb-2 text-[1.0625rem] font-semibold"
+                className="mb-2 text-titulo-tarjeta font-semibold"
             >
                 Eliminar mi cuenta
             </h2>
-            <p className="mb-4 max-w-[600px] text-sm text-foreground">
+            <p className="mb-4 max-w-[600px] text-cuerpo text-foreground">
                 Se anonimizarán tus datos personales y no podrás volver a
                 ingresar. Tu historial de postulaciones enviadas se conserva sin
                 identificarte. Un administrador revisará la solicitud.
             </p>
 
             {pendiente ? (
-                <p className="rounded-lg border border-border bg-muted p-4 text-sm">
+                <p className="rounded-lg border border-border bg-muted p-4 text-cuerpo">
                     Tu solicitud de eliminación está en revisión. Te avisaremos
                     por correo cuando la resolvamos.
                 </p>
@@ -728,10 +731,8 @@ export default function PerfilDelPostulante({
 
             <div className="flex flex-col gap-5">
                 <header className="space-y-1.5">
-                    <h1 className="text-[1.625rem] leading-tight font-bold">
-                        Mi perfil
-                    </h1>
-                    <p className="text-sm text-foreground">
+                    <h1 className="text-titulo-pagina font-bold">Mi perfil</h1>
+                    <p className="text-cuerpo text-foreground">
                         Esta información se usará en todas tus postulaciones.
                     </p>
                 </header>

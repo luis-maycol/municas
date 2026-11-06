@@ -53,7 +53,7 @@ export default function ManageTwoFactor(props: Props) {
             />
             {twoFactorEnabled ? (
                 <div className="flex flex-col items-start justify-start space-y-4">
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-ayuda text-muted-foreground">
                         Al iniciar sesión se pide un código seguro y aleatorio,
                         que se obtiene de una aplicación de autenticación en el
                         celular.
@@ -81,7 +81,7 @@ export default function ManageTwoFactor(props: Props) {
                 </div>
             ) : (
                 <div className="flex flex-col items-start justify-start space-y-4">
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-ayuda text-muted-foreground">
                         Con la autenticación en dos pasos activa, al iniciar
                         sesión se pide un código seguro, que se obtiene de una
                         aplicación de autenticación en el celular.

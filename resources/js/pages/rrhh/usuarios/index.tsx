@@ -101,7 +101,7 @@ function AccionesDeUsuario({
     return (
         <div className="flex flex-wrap gap-2 md:justify-end">
             {esActual && (
-                <span className="self-center text-sm text-muted-foreground">
+                <span className="self-center text-ayuda text-muted-foreground">
                     Tú
                 </span>
             )}
@@ -240,17 +240,17 @@ export default function ListaDeUsuarios({
             <div className="flex flex-col gap-6 p-4 md:p-8">
                 <header className="flex flex-wrap items-start justify-between gap-4">
                     <div className="space-y-1">
-                        <h1 className="text-[1.75rem] leading-tight font-bold">
+                        <h1 className="text-titulo-pagina font-bold">
                             Usuarios
                         </h1>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-cuerpo text-muted-foreground">
                             Personal que puede acceder al espacio de la
                             municipalidad.
                         </p>
                         {motivoDeshabilitado && (
                             <p
                                 id={MOTIVO_SOLO_LECTURA}
-                                className="text-sm font-medium text-warning"
+                                className="text-ayuda font-medium text-warning"
                             >
                                 Las acciones están deshabilitadas: la
                                 municipalidad está suspendida y solo se permite
@@ -295,13 +295,16 @@ export default function ListaDeUsuarios({
                     aria-labelledby="equipo-titulo"
                     className="flex flex-col gap-3"
                 >
-                    <h2 id="equipo-titulo" className="text-base font-semibold">
+                    <h2
+                        id="equipo-titulo"
+                        className="text-titulo-tarjeta font-semibold"
+                    >
                         Equipo
                     </h2>
 
                     {usuarios.data.length === 0 ? (
                         <div className="rounded-xl border border-border bg-card p-8">
-                            <p className="text-sm text-muted-foreground">
+                            <p className="text-ayuda text-muted-foreground">
                                 Aún no hay personal registrado en la
                                 municipalidad.
                             </p>
@@ -317,10 +320,10 @@ export default function ListaDeUsuarios({
                                         <p className="font-semibold break-words">
                                             {usuario.nombre}
                                         </p>
-                                        <p className="text-sm break-all text-muted-foreground">
+                                        <p className="text-ayuda break-all text-muted-foreground">
                                             {usuario.email}
                                         </p>
-                                        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+                                        <div className="mt-3 flex flex-wrap items-center gap-2 text-celda">
                                             <span>{usuario.rol_etiqueta}</span>
                                             <EstadoUsuario usuario={usuario} />
                                         </div>
@@ -343,12 +346,12 @@ export default function ListaDeUsuarios({
                             </ul>
 
                             <div className="hidden overflow-x-auto rounded-xl border border-border bg-card lg:block">
-                                <table className="w-full border-collapse text-sm">
+                                <table className="w-full border-collapse text-celda">
                                     <caption className="sr-only">
                                         Personal de la municipalidad
                                     </caption>
                                     <thead>
-                                        <tr className="border-b border-border bg-muted text-left text-xs font-semibold text-muted-foreground">
+                                        <tr className="border-b border-border bg-muted text-left text-ayuda font-semibold text-muted-foreground">
                                             <th
                                                 scope="col"
                                                 className="px-4 py-3"
@@ -457,14 +460,14 @@ export default function ListaDeUsuarios({
                 >
                     <h2
                         id="invitaciones-titulo"
-                        className="text-base font-semibold"
+                        className="text-titulo-tarjeta font-semibold"
                     >
                         Invitaciones pendientes
                     </h2>
 
                     {invitaciones.length === 0 ? (
                         <div className="rounded-xl border border-border bg-card p-8">
-                            <p className="text-sm text-muted-foreground">
+                            <p className="text-ayuda text-muted-foreground">
                                 No hay invitaciones pendientes.
                             </p>
                         </div>
@@ -479,10 +482,10 @@ export default function ListaDeUsuarios({
                                         <p className="font-semibold break-all">
                                             {invitacion.email}
                                         </p>
-                                        <p className="text-sm break-words text-muted-foreground">
+                                        <p className="text-ayuda break-words text-muted-foreground">
                                             {invitacion.nombre}
                                         </p>
-                                        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+                                        <div className="mt-3 flex flex-wrap items-center gap-2 text-celda">
                                             <span>
                                                 {invitacion.rol_etiqueta}
                                             </span>
@@ -490,7 +493,7 @@ export default function ListaDeUsuarios({
                                                 invitacion={invitacion}
                                             />
                                         </div>
-                                        <p className="mt-2 text-sm text-muted-foreground">
+                                        <p className="mt-2 text-ayuda text-muted-foreground">
                                             Vence:{' '}
                                             {formatearFechaHora(
                                                 invitacion.vence_en,
@@ -511,13 +514,13 @@ export default function ListaDeUsuarios({
                             </ul>
 
                             <div className="hidden overflow-x-auto rounded-xl border border-border bg-card lg:block">
-                                <table className="w-full border-collapse text-sm">
+                                <table className="w-full border-collapse text-celda">
                                     <caption className="sr-only">
                                         Invitaciones pendientes de la
                                         municipalidad
                                     </caption>
                                     <thead>
-                                        <tr className="border-b border-border bg-muted text-left text-xs font-semibold text-muted-foreground">
+                                        <tr className="border-b border-border bg-muted text-left text-ayuda font-semibold text-muted-foreground">
                                             <th
                                                 scope="col"
                                                 className="px-4 py-3"

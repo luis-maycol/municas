@@ -34,10 +34,8 @@ export default function Auditoria({
 
             <div className="flex flex-col gap-6 p-4 md:p-8">
                 <header className="space-y-1">
-                    <h1 className="text-[1.75rem] leading-tight font-bold">
-                        Auditoría
-                    </h1>
-                    <p className="text-sm text-muted-foreground">
+                    <h1 className="text-titulo-pagina font-bold">Auditoría</h1>
+                    <p className="text-cuerpo text-muted-foreground">
                         Registro de las acciones sobre la municipalidad,
                         incluidas las de la administración de MuniCAS. Solo
                         lectura. Las fechas están en hora de Perú.
@@ -46,7 +44,7 @@ export default function Auditoria({
 
                 {registros.data.length === 0 ? (
                     <div className="rounded-xl border border-border bg-card p-8">
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-ayuda text-muted-foreground">
                             Aún no hay acciones registradas.
                         </p>
                     </div>
@@ -62,11 +60,11 @@ export default function Auditoria({
                                         {registro.accion}
                                     </p>
                                     {registro.sujeto && (
-                                        <p className="text-sm break-all">
+                                        <p className="text-celda break-all">
                                             {registro.sujeto}
                                         </p>
                                     )}
-                                    <p className="mt-2 text-sm break-words text-muted-foreground">
+                                    <p className="mt-2 text-ayuda break-words text-muted-foreground">
                                         {registro.quien} ·{' '}
                                         <time dateTime={registro.fecha}>
                                             {formatearFechaHora(registro.fecha)}
@@ -77,12 +75,12 @@ export default function Auditoria({
                         </ul>
 
                         <div className="hidden overflow-x-auto rounded-xl border border-border bg-card lg:block">
-                            <table className="w-full border-collapse text-sm">
+                            <table className="w-full border-collapse text-celda">
                                 <caption className="sr-only">
                                     Acciones registradas en la municipalidad
                                 </caption>
                                 <thead>
-                                    <tr className="border-b border-border bg-muted text-left text-xs font-semibold text-muted-foreground">
+                                    <tr className="border-b border-border bg-muted text-left text-ayuda font-semibold text-muted-foreground">
                                         <th scope="col" className="px-4 py-3">
                                             Fecha
                                         </th>

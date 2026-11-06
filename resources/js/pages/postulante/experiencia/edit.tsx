@@ -15,10 +15,10 @@ export default function EditarExperiencia({ experiencia }: Props) {
 
             <div className="flex flex-col gap-6">
                 <header className="space-y-1">
-                    <h1 className="text-[1.625rem] leading-tight font-bold">
+                    <h1 className="text-titulo-pagina font-bold">
                         Editar experiencia
                     </h1>
-                    <p className="text-sm break-words text-muted-foreground">
+                    <p className="text-cuerpo break-words text-muted-foreground">
                         {experiencia.cargo} · {experiencia.entidad}
                     </p>
                 </header>
@@ -35,11 +35,11 @@ export default function EditarExperiencia({ experiencia }: Props) {
                 >
                     <h2
                         id="eliminar-experiencia"
-                        className="text-base font-semibold"
+                        className="text-titulo-tarjeta font-semibold"
                     >
                         Eliminar esta experiencia
                     </h2>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-ayuda text-muted-foreground">
                         Dejará de mostrarse en tus postulaciones futuras.
                     </p>
                     <div>

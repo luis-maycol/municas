@@ -147,25 +147,6 @@ test('el nombre por defecto de la aplicación es MuniCAS y no Laravel', function
 });
 
 /**
- * Textos de un archivo sin comentarios: en PHP, solo las cadenas; en TS/TSX, el código sin
- * comentarios (incluye el texto de JSX); en JSON, los valores.
- */
-function textosDe(string $ruta): string
-{
-    $contenido = File::get($ruta);
-
-    return match (pathinfo($ruta, PATHINFO_EXTENSION)) {
-        'php' => collect(token_get_all($contenido))
-            ->filter(fn ($token) => is_array($token)
-                && in_array($token[0], [T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE, T_INLINE_HTML], true))
-            ->map(fn (array $token) => $token[1])
-            ->implode("\n"),
-        'json' => implode("\n", (array) json_decode($contenido, true)),
-        default => (string) preg_replace(['#/\*.*?\*/#s', '#^\s*//.*$#m'], '', $contenido),
-    };
-}
-
-/**
  * Archivos del panel (RRHH, evaluador, Súper Admin) y de las páginas compartidas (acceso,
  * errores, configuración de la cuenta, invitaciones), que usan trato neutro (docs/design.md).
  *
@@ -179,11 +160,15 @@ function archivosDeTratoNeutro(): array
         'layouts/publico-layout.tsx',
         'components/aviso-cambio-correo.tsx', 'components/contador-del-tope.tsx',
         'components/experiencia-formulario.tsx', 'components/formacion-formulario.tsx',
-        'Postulante/', 'Postulantes/', 'CreateNewUser.php', 'PostulantePolicy.php', 'PostulanteAlPerfil.php',
+        'Postulante/', 'Postulantes/', 'CreateNewUser.php', 'PostulantePolicy.php', 'InicioSegunRol.php',
         'CorreccionIdentidadResuelta.php', 'CorreoAnteriorCambiado.php', 'EliminacionCuentaResuelta.php',
         'ValidacionCorreccionIdentidad.php', 'VerificarCorreoNuevo.php',
         // Solo hablan al postulante: el aviso de Mi perfil, y el registro y la verificación del correo.
         'Settings/ProfileController.php', 'FortifyServiceProvider.php',
+        // Landing comercial pública: tutea (FR-038). Adelantado en T167; T214 completa el área pública.
+        'pages/landing.tsx', 'components/landing/',
+        // Formulario público de demo de la landing: también tutea (FR-038, US3).
+        'Requests/SolicitarDemoRequest.php', 'Controllers/SolicitudDemoController.php',
     ];
 
     return collect([
@@ -254,6 +239,92 @@ test('el panel y las páginas compartidas no tutean', function () {
     expect(formasEncontradas(archivosDeTratoNeutro(), $formas))->toBe([]);
 });
 
-test('el logo de MuniCAS está disponible para la interfaz', function () {
-    expect(resource_path('images/logo-municas.png'))->toBeFile();
+test('el logo definitivo de MuniCAS está disponible para la interfaz y como ícono del sitio', function () {
+    expect(resource_path('images/logo-municas-simbolo.svg'))->toBeFile()
+        ->and(resource_path('images/logo-municas.png'))->not->toBeFile()
+        ->and(public_path('favicon.svg'))->toBeFile()
+        ->and(public_path('favicon.ico'))->toBeFile()
+        ->and(public_path('apple-touch-icon.png'))->toBeFile();
+});
+
+/**
+ * Archivos de la landing, la demo y las pantallas nuevas del panel de la 002 (T214).
+ *
+ * @return list<string>
+ */
+function archivosDeLa002(): array
+{
+    $sueltos = [
+        resource_path('js/pages/landing.tsx'),
+        resource_path('js/pages/admin/demos/index.tsx'),
+        resource_path('js/pages/admin/cambios-plan/index.tsx'),
+        resource_path('js/pages/admin/inicio.tsx'),
+        resource_path('js/pages/admin/planes/index.tsx'),
+        resource_path('js/pages/rrhh/plan/show.tsx'),
+        resource_path('js/components/plan-formulario.tsx'),
+        resource_path('js/layouts/auth/auth-dos-columnas-layout.tsx'),
+        app_path('Http/Controllers/SolicitudDemoController.php'),
+        app_path('Http/Requests/SolicitarDemoRequest.php'),
+        app_path('Http/Controllers/Admin/SolicitudDemoController.php'),
+        app_path('Http/Requests/Admin/AtenderDemoRequest.php'),
+        app_path('Http/Controllers/Admin/CambioPlanController.php'),
+        app_path('Http/Requests/Admin/ResolverCambioPlanRequest.php'),
+        app_path('Http/Controllers/Rrhh/MiPlanController.php'),
+        app_path('Http/Requests/Rrhh/SolicitarCambioPlanRequest.php'),
+        app_path('Notifications/CambioPlanResuelto.php'),
+    ];
+
+    return collect(File::allFiles(resource_path('js/components/landing')))
+        ->map(fn ($archivo) => $archivo->getPathname())
+        ->reject(fn (string $ruta) => str_contains($ruta, '.test.'))
+        ->merge($sueltos)
+        ->map(fn (string $ruta) => str_replace('\\', '/', $ruta))
+        ->values()
+        ->all();
+}
+
+test('la landing, la demo y las pantallas nuevas del panel no conservan textos en inglés de plantilla', function () {
+    $frases = [
+        'Pricing', 'Plans', 'Features', 'Get started', 'Start free', 'Free trial', 'Sign in', 'Contact us',
+        'Contact sales', 'Request a demo', 'Book a demo', 'Learn more', 'Submit', 'Send', 'Cancel', 'Save',
+        'Delete', 'Edit', 'Approve', 'Reject', 'Pending', 'Status', 'Monthly', 'Quarterly', 'Yearly',
+        'Annual', 'per month', 'per year', 'Most popular', 'Recommended', 'Overview', 'Home', 'Back',
+        'Next', 'Previous', 'Loading', 'No results', 'Search', 'Message', 'Name', 'Email', 'Phone',
+        'Privacy policy', 'Terms', 'All rights reserved', 'FAQ', 'Frequently asked questions', 'Lorem ipsum',
+    ];
+
+    $archivos = archivosDeLa002();
+    $encontradas = [];
+
+    foreach ($archivos as $ruta) {
+        expect($ruta)->toBeFile();
+        $textos = textosDe($ruta);
+
+        foreach ($frases as $frase) {
+            // Solo texto visible: la frase sola entre comillas o dentro de JSX.
+            if (preg_match('/(["\'>]\s*)'.preg_quote($frase, '/').'(\s*["\'<])/', $textos)) {
+                $encontradas[] = basename($ruta).': '.$frase;
+            }
+        }
+    }
+
+    expect($encontradas)->toBe([]);
+});
+
+test('la landing y la demo pública tutean; el inicio de sesión y el panel de la 002 siguen en trato neutro', function () {
+    $neutros = archivosDeTratoNeutro();
+    $publicos = collect(archivosDeLa002())
+        ->filter(fn (string $ruta) => str_contains($ruta, 'landing') || str_ends_with($ruta, 'Http/Controllers/SolicitudDemoController.php') || str_contains($ruta, 'SolicitarDemoRequest.php'));
+
+    expect($publicos)->toHaveCount(collect(File::allFiles(resource_path('js/components/landing')))->reject(fn ($archivo) => str_contains($archivo->getFilename(), '.test.'))->count() + 3);
+
+    foreach ($publicos as $ruta) {
+        expect(in_array($ruta, $neutros, true))->toBeFalse("{$ruta} debería estar en el área pública con tuteo");
+    }
+
+    foreach (collect(archivosDeLa002())->diff($publicos) as $ruta) {
+        expect(in_array($ruta, $neutros, true))->toBeTrue("{$ruta} debería seguir en el control de trato neutro");
+    }
+
+    expect(in_array(str_replace('\\', '/', resource_path('js/pages/auth/login.tsx')), $neutros, true))->toBeTrue();
 });

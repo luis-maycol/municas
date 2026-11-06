@@ -26,14 +26,19 @@ class Auditor
      * `tenant_id`: el de la municipalidad actual; en contexto global, el `$tenantId` explícito
      * o el que se deriva del sujeto; nulo solo en acciones de plataforma puras.
      * `$actor`: quien ejecuta la acción cuando aún no hay sesión (p. ej. al aceptar una
-     * invitación); por omisión, el usuario autenticado.
+     * invitación); por omisión, el usuario autenticado. `$sinActor`: acción anónima aunque
+     * haya sesión (p. ej. la solicitud de demo desde la landing, R-26).
      *
      * @param  array<string, mixed>  $detalle
      */
-    public function registrar(string $accion, ?Model $sujeto, array $detalle = [], ?int $tenantId = null, ?User $actor = null): void
+    public function registrar(string $accion, ?Model $sujeto, array $detalle = [], ?int $tenantId = null, ?User $actor = null, bool $sinActor = false): void
     {
         $auditoria = new Auditoria([
-            'actor_id' => $actor === null ? auth()->id() : $actor->id,
+            'actor_id' => match (true) {
+                $sinActor => null,
+                $actor !== null => $actor->id,
+                default => auth()->id(),
+            },
             'accion' => $accion,
             'sujeto_tipo' => $sujeto?->getMorphClass(),
             'sujeto_id' => $sujeto?->getKey(),

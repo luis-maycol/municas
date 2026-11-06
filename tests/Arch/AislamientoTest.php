@@ -76,6 +76,8 @@ test('sinAislamiento() solo se usa en la lista cerrada de llamadores', function 
         'app/Console/Commands/*',
         'app/Actions/Invitaciones/AceptarInvitacion.php',
         'app/Http/Controllers/InvitacionAceptacionController.php',
+        // R-32: solo la auditoría de demo.recibida, en la ruta pública POST /demo.
+        'app/Actions/Demos/RegistrarSolicitudDemo.php',
         'app/Jobs/Concerns/ConTenant.php',
         'app/Services/MunicipalidadActual.php',
     ]))->toBe([]);

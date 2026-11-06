@@ -34,15 +34,53 @@ return [
         'build',
         'politica-privacidad',
         'passkeys',
+        'demo',
     ],
 
     'invitacion_dias' => 7,
 
-    'politica_privacidad_version' => '2026-10',
+    /*
+    | Versión de la política de privacidad que se guarda con cada aceptación. Subirla no
+    | obliga a nadie a aceptar de nuevo: las cuentas conservan la versión que aceptaron.
+    */
+
+    'politica_privacidad_version' => '2026-11',
 
     'sesion_minutos_personal' => 60,
 
     'sesion_minutos_postulante' => 120,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Landing comercial y solicitudes de demo
+    |--------------------------------------------------------------------------
+    |
+    | Marca de precios referenciales en la landing (FR-007), segundos mínimos
+    | entre la carga del formulario de demo y su envío (anti-spam, FR-019),
+    | meses de conservación de las solicitudes de demo (FR-022) y correo de
+    | contacto que muestran la landing y la política de privacidad (FR-022b).
+    |
+    */
+
+    'precios_referenciales' => env('MUNICAS_PRECIOS_REFERENCIALES', true),
+
+    'demo_segundos_minimos' => 3,
+
+    'demo_conservacion_meses' => 12,
+
+    'correo_contacto' => env('MUNICAS_CORREO_CONTACTO'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Datos de prueba
+    |--------------------------------------------------------------------------
+    |
+    | Contraseña del postulante de prueba que crea DatabaseSeeder solo en el
+    | entorno local. Sin valor, el seeder no crea usuarios de prueba.
+    |
+    */
+
+    'contrasena_de_prueba' => env('MUNICAS_CONTRASENA_DE_PRUEBA'),
 
     /*
     |--------------------------------------------------------------------------

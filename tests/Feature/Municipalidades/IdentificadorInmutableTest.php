@@ -25,6 +25,7 @@ test('el PATCH de edición ignora el slug', function () {
             'ubigeo' => $municipalidad->ubigeo,
             'tipo' => $municipalidad->tipo->value,
             'plan_id' => $municipalidad->plan_id,
+            'periodo' => $municipalidad->periodo->value,
             'slug' => 'otro-identificador',
         ])
         ->assertSessionHasNoErrors();

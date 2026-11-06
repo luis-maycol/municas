@@ -91,7 +91,7 @@ export default function Profile({
                             {mustVerifyEmail &&
                                 auth.user.email_verified_at === null && (
                                     <div>
-                                        <p className="-mt-4 text-sm text-muted-foreground">
+                                        <p className="-mt-4 text-ayuda text-muted-foreground">
                                             El correo electrónico no está
                                             verificado.{' '}
                                             <Link

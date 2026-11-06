@@ -38,7 +38,7 @@ function BarraDeConsumo({
 
     return (
         <div className="grid gap-1.5">
-            <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+            <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-celda">
                 <span className="text-muted-foreground">{etiqueta}</span>
                 <span className="font-semibold">
                     {texto}{' '}
@@ -57,7 +57,9 @@ function BarraDeConsumo({
                     style={{ width: `${porcentaje}%` }}
                 />
             </div>
-            {ayuda && <p className="text-xs text-muted-foreground">{ayuda}</p>}
+            {ayuda && (
+                <p className="text-ayuda text-muted-foreground">{ayuda}</p>
+            )}
         </div>
     );
 }

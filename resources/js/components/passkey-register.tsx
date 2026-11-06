@@ -58,7 +58,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
 
     if (!isSupported) {
         return (
-            <div className="text-sm text-muted-foreground">
+            <div className="text-ayuda text-muted-foreground">
                 Este navegador no admite llaves de acceso.
             </div>
         );
@@ -90,7 +90,7 @@ export default function PasskeyRegistration({ onSuccess }: Props) {
                     className="mt-1 block w-full border-foreground/20"
                     autoFocus
                 />
-                <p className="text-xs text-muted-foreground">
+                <p className="text-ayuda text-muted-foreground">
                     Un nombre ayuda a reconocer esta llave después.
                 </p>
             </div>

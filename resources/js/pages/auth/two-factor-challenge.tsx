@@ -53,7 +53,7 @@ export default function TwoFactorChallenge() {
         <>
             <Head title="Autenticación en dos pasos" />
 
-            <div className="space-y-6">
+            <div>
                 <Form
                     {...store.form()}
                     className="space-y-4"
@@ -112,7 +112,7 @@ export default function TwoFactorChallenge() {
                                 Continuar
                             </Button>
 
-                            <div className="text-center text-sm text-muted-foreground">
+                            <div className="text-center text-ayuda text-muted-foreground">
                                 <span>o </span>
                                 <button
                                     type="button"

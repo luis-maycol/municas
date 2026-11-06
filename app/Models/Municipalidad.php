@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\EstadoMunicipalidad;
+use App\Enums\PeriodoContratado;
 use App\Enums\TipoMunicipalidad;
 use Database\Factories\MunicipalidadFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -14,7 +15,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * El tenant. No usa BelongsToTenant: es la entidad que define el aislamiento.
+ * El tenant. No usa BelongsToTenant: es la entidad que define el aislamiento. `plan_id`,
+ * `periodo` y `precio_pactado_centimos` no son asignables en masa: solo los escribe
+ * `AsignarPlan` (R-23).
  *
  * @property int $id
  * @property string $razon_social
@@ -25,6 +28,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $logo_ruta
  * @property EstadoMunicipalidad $estado
  * @property int $plan_id
+ * @property PeriodoContratado $periodo
+ * @property int $precio_pactado_centimos
  * @property int $almacenamiento_usado_bytes
  * @property Carbon|null $suspendida_en
  * @property Carbon|null $dada_de_baja_en
@@ -33,7 +38,7 @@ use Illuminate\Support\Carbon;
  * @property-read Plan $plan
  */
 #[Table('municipalidades')]
-#[Fillable(['razon_social', 'ruc', 'ubigeo', 'tipo', 'logo_ruta', 'plan_id'])]
+#[Fillable(['razon_social', 'ruc', 'ubigeo', 'tipo', 'logo_ruta'])]
 class Municipalidad extends Model
 {
     /** @use HasFactory<MunicipalidadFactory> */
@@ -49,6 +54,8 @@ class Municipalidad extends Model
         return [
             'tipo' => TipoMunicipalidad::class,
             'estado' => EstadoMunicipalidad::class,
+            'periodo' => PeriodoContratado::class,
+            'precio_pactado_centimos' => 'integer',
             'suspendida_en' => 'datetime',
             'dada_de_baja_en' => 'datetime',
         ];
