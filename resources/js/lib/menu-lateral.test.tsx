@@ -1,11 +1,20 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { expect, test } from 'vite-plus/test';
+import { expect, test, vi } from 'vite-plus/test';
+import { AppShell } from '@/components/app-shell';
 import { MenuPorSecciones } from '@/components/nav-main';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { seccionesDelMenu } from '@/lib/menu-lateral';
 import type { SeccionDelMenu } from '@/lib/menu-lateral';
 import { toUrl } from '@/lib/utils';
+
+// AppShell lee `sidebarOpen` y el estado de la municipalidad de las props compartidas.
+vi.mock('@inertiajs/react', async (original) => ({
+    ...(await original<typeof import('@inertiajs/react')>()),
+    usePage: () => ({
+        props: { sidebarOpen: true, municipalidadEstado: 'activa' },
+    }),
+}));
 
 function resumen(secciones: SeccionDelMenu[]) {
     return secciones.map(({ titulo, items }) => [
@@ -95,4 +104,18 @@ test('cada sección se dibuja con su título, ítems de 40 px, texto de 15 px e 
         /aria-current="page"[^>]*href="\/admin\/planes"|href="\/admin\/planes"[^>]*aria-current="page"/,
     );
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
+});
+
+test('el shell del panel trae su propio proveedor de tooltips', () => {
+    // Sin TooltipProvider externo: app.tsx ya no lo pone, para no cargarlo en la landing.
+    const html = renderToStaticMarkup(
+        <AppShell>
+            <MenuPorSecciones
+                secciones={seccionesDelMenu('super_admin', null)}
+                esActual={() => false}
+            />
+        </AppShell>,
+    );
+
+    expect(html).toContain('Planes y precios');
 });

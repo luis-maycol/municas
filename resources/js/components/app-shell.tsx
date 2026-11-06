@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { SidebarProvider } from '@/components/ui/sidebar';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import type { AppVariant } from '@/types';
 
 type Props = {
@@ -49,5 +50,11 @@ export function AppShell({ children, variant = 'sidebar' }: Props) {
         );
     }
 
-    return <SidebarProvider defaultOpen={isOpen}>{children}</SidebarProvider>;
+    // Los tooltips solo aparecen en el menú lateral; su proveedor vive aquí y no en app.tsx,
+    // para que la landing no descargue Radix Tooltip ni Floating UI.
+    return (
+        <TooltipProvider delayDuration={0}>
+            <SidebarProvider defaultOpen={isOpen}>{children}</SidebarProvider>
+        </TooltipProvider>
+    );
 }
