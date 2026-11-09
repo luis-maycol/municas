@@ -242,7 +242,7 @@ Te llega un enlace para definir la contraseña. El doble factor se exige en el p
 **Panel de Cloudflare**, R2:
 
 1. Crea el bucket privado `municas-respaldos`.
-2. Agrega reglas de ciclo de vida: prefijo `diario/` y prefijo `semanal/`, con los días que confirmes (research R-51).
+2. Agrega reglas de ciclo de vida: prefijo `diario/` con vencimiento a los 7 días y prefijo `semanal/` a los 28 días (research R-51).
 3. Crea un token «Object Read & Write» limitado a ese bucket.
 
 **Servidor**:
@@ -308,7 +308,7 @@ Se registra en `checklists/verificacion-manual.md`, con fecha y evidencia.
 | 14  | Fusionar una rama con el CI en rojo                                                               | No se despliega                                         | FR-015                      |
 | 15  | Probar una versión con salud defectuosa en un despliegue controlado                               | Vuelve a la anterior en menos de 2 min                  | FR-020, SC-006              |
 | 16  | Seguir el despliegue manual y la vuelta atrás de `docs/operacion.md`                              | Funcionan                                               | FR-024                      |
-| 17  | **Servidor**: matar con `kill -9` un procesador y el SSR; reiniciar el servidor                   | Todo vuelve en menos de 1 min                           | FR-026, SC-007              |
+| 17  | **Servidor**: matar con `kill -9` un procesador, el SSR y Redis; reiniciar el servidor            | Todo vuelve en menos de 1 min                           | FR-026, SC-007              |
 | 18  | Búsqueda de secretos en todo el historial                                                         | 0 hallazgos                                             | FR-028, SC-008              |
 | 19  | Revisar 7 días de archivos en R2; descargar uno e intentar leerlo sin la llave                    | Uno por día, ilegible                                   | FR-030, SC-009              |
 | 20  | Forzar un fallo del respaldo (credencial errónea temporal)                                        | Llega el correo de aviso                                | FR-033                      |

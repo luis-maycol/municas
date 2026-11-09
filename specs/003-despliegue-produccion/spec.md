@@ -14,6 +14,8 @@
 
 - Q: ¿Cómo se impide el ingreso de datos reales de postulantes mientras no exista el acuerdo de tratamiento de datos? → A: Registro de postulantes con un interruptor por variable de entorno, cerrado por defecto en producción y abierto en local y en pruebas. Cerrado, la página de registro y su envío no crean cuentas y muestran «El registro de postulantes abrirá pronto», y no se ofrece «Crear cuenta». Para la demo de la presentación puede abrirse temporalmente con el aviso «usa solo datos ficticios». Cubierto con pruebas en los dos estados (FR-038 a FR-038c). La excepción a `AGENTS.md` se registra como decisión en `research.md`.
 - Q: ¿Se confirman los valores iniciales? → A: Sí: retención de 30 días, 4 GB para la base de datos, cuenta de administración aparte con llave SSH y sudo con contraseña, y menos de 20 minutos de la fusión a producción (el CI actual tarda unos 3 minutos).
+- Q: ¿Cómo se concilia la retención de 30 días con la retención diaria y semanal pedida en el plan? → A: 7 respaldos diarios y 4 semanales, con un máximo de 30 días (FR-031). Reemplaza el valor de la respuesta anterior.
+- Q: Las sesiones también viven en Redis: ¿qué cubre el requisito de tolerancia a fallos de la caché? → A: Sesiones en Redis, como fija la constitución, con Redis supervisado y reiniciado solo. FR-042 y el escenario 3 de la historia 5 se limitan a la caché: si Redis falla al servir el catálogo de planes, se lee de MySQL sin error para el visitante.
 
 ## User Scenarios & Testing _(mandatory)_
 
@@ -107,7 +109,7 @@ La landing obtiene el catálogo público de planes desde la caché, y un cambio 
 
 1. **Given** el catálogo en caché, **When** un visitante abre la landing, **Then** los planes no se consultan en la base de datos.
 2. **Given** el Súper Admin que crea, edita, oculta, reordena o marca como recomendado un plan, **When** guarda, **Then** la siguiente carga de la landing muestra el cambio.
-3. **Given** el servicio de caché caído, **When** un visitante abre la landing, **Then** ve los planes leídos de la base de datos, sin error.
+3. **Given** una falla de Redis al leer o guardar el catálogo en caché, **When** un visitante abre la landing, **Then** ve los planes leídos de MySQL, sin que esa falla le llegue como error.
 4. **Given** la medición con y sin caché, **When** termina, **Then** queda registrada con mediana y percentil 95 de cada caso.
 
 ---
@@ -138,7 +140,7 @@ Con el sitio desplegado, con dibujado en el servidor y compresión, el equipo vu
 - Se despliega durante un cierre de convocatoria (cuando exista esa función): el despliegue no corta el servicio; el reloj de la decisión sigue siendo el de la base de datos.
 - Un cambio de estructura del catálogo en una versión nueva: la caché escrita por la versión anterior no se reutiliza.
 - La presión de memoria en la caché no descarta trabajos en cola ni sesiones.
-- Un respaldo sigue conteniendo datos ya anonimizados hasta que vence su retención (30 días).
+- Un respaldo sigue conteniendo datos ya anonimizados hasta que vence su retención (máximo 30 días).
 - El correo falla o el proveedor está caído: los trabajos se reintentan y los definitivamente fallidos quedan registrados para el operador.
 - Se pide salud a través del borde: la respuesta nunca se sirve desde caché.
 - La variable del registro falta o tiene un valor no reconocido en producción: el registro queda cerrado.
@@ -195,7 +197,7 @@ Con el sitio desplegado, con dibujado en el servidor y compresión, el equipo vu
 **Respaldos**
 
 - **FR-030**: La base de datos MUST respaldarse a diario en la madrugada de Lima, de forma consistente y sin interrumpir el servicio, cifrada antes de salir del servidor y guardada en un bucket privado de Cloudflare R2, sin dependencias nuevas en la aplicación.
-- **FR-031**: Los respaldos MUST conservarse 30 días (plazo configurable) y eliminarse automáticamente al vencer.
+- **FR-031**: Los respaldos MUST tener retención diaria y semanal: 7 diarios y 4 semanales, ninguno por más de 30 días (plazos configurables), y MUST eliminarse automáticamente al vencer.
 - **FR-032**: La llave para descifrar MUST guardarse fuera del servidor y fuera de R2, de modo que siga disponible si el servidor se pierde.
 - **FR-033**: Un respaldo fallido MUST avisar al operador el mismo día.
 - **FR-034**: La restauración MUST estar documentada y probada al menos una vez en una base separada de producción, registrando el resultado y la duración.
@@ -218,7 +220,7 @@ Con el sitio desplegado, con dibujado en el servidor y compresión, el equipo vu
 
 - **FR-040**: El catálogo público de planes MUST servirse desde Redis.
 - **FR-041**: Toda creación o edición de un plan que afecte al catálogo (precio, datos, visibilidad, orden o recomendado) MUST invalidar la caché después de confirmarse el cambio, de modo que la siguiente carga lo muestre (SC-004 de la 002). La caché MUST rellenarse con datos del Primary y tener además un vencimiento como red de seguridad.
-- **FR-042**: Si la caché no está disponible, el catálogo MUST leerse de la base de datos sin mostrar error.
+- **FR-042**: Si Redis falla al leer o guardar el catálogo en caché, el catálogo MUST leerse de MySQL sin que esa falla llegue como error al visitante. El requisito se limita a la caché: las sesiones también viven en Redis, así que Redis MUST estar supervisado y reiniciarse solo; una caída total mientras se recupera afecta a todas las páginas con sesión.
 - **FR-043**: La caché del catálogo MUST poder desactivarse por configuración, para medir.
 - **FR-044**: El tiempo de respuesta de la landing MUST medirse con y sin caché en las mismas condiciones, con al menos 100 peticiones por caso, y registrarse la mediana y el percentil 95.
 
@@ -261,7 +263,7 @@ Con el sitio desplegado, con dibujado en el servidor y compresión, el equipo vu
 - El puerto SSH sigue abierto a Internet porque las IP de GitHub Actions cambian; lo protegen la llave única y el bloqueo por intentos fallidos.
 - Producción usa Redis para caché, colas y sesiones, como fija el stack de la constitución; `.env.example` sigue siendo el de desarrollo.
 - El límite de 4 GB para la base de datos es un valor inicial para 8 GB compartidos; se ajustará con la semana de carga.
-- La retención de 30 días es un valor inicial. Los datos anonimizados permanecen en respaldos anteriores hasta su vencimiento.
+- La retención de 7 diarios y 4 semanales es un valor inicial. Los datos anonimizados permanecen en respaldos anteriores hasta su vencimiento.
 - El aviso de respaldo fallido llega por correo al operador. El monitoreo general (paneles, alertas de disco, disponibilidad) queda fuera de alcance, salvo lo que esta spec pide.
 - Las actualizaciones de seguridad del sistema operativo quedan con la configuración automática estándar de Ubuntu.
 - La solicitud de demo sigue activa: recoge datos de funcionarios, no de postulantes, y ya tiene política de privacidad y plazo de conservación.

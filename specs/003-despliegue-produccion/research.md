@@ -1,6 +1,6 @@
 # Research: Despliegue base de MuniCAS en producción
 
-No quedaron marcas `NEEDS CLARIFICATION` en la spec (aclarada el 2026-11-08). Este documento fija las decisiones técnicas que la spec dejó abiertas. Se numeran desde R-39 para no chocar con los R-01 a R-38 de las features 001 y 002, que siguen vigentes. Dos decisiones (R-45 y R-51) chocan con el texto actual de la spec y quedan **pendientes de confirmación del usuario**; la spec no se editó.
+No quedaron marcas `NEEDS CLARIFICATION` en la spec (aclarada el 2026-11-08). Este documento fija las decisiones técnicas que la spec dejó abiertas. Se numeran desde R-39 para no chocar con los R-01 a R-38 de las features 001 y 002, que siguen vigentes. Las decisiones R-45, R-51 y R-58 las confirmó el usuario el 2026-11-08; la spec se ajustó en consecuencia (FR-031, FR-042 y US5-3).
 
 ## R-39 Despliegue: script propio en bash por SSH (FR-016, FR-022, FR-023)
 
@@ -64,14 +64,13 @@ No quedaron marcas `NEEDS CLARIFICATION` en la spec (aclarada el 2026-11-08). Es
 - **Por qué**: Supervisor reinicia en segundos y arranca con el sistema; `stopwaitsecs` deja terminar el trabajo en curso (FR-027). Cron lo gestiona systemd, que lo levanta si cae, y su ejecución por minuto no deja un proceso largo que vigilar. Los comandos usan `/var/www/municas/current`, que Supervisor resuelve al arrancar cada proceso.
 - **Alternativas**: unidades de systemd propias (más archivos, sin agrupar por programa); Horizon (dependencia nueva); `schedule:work` en Supervisor (válido, pero sin ventaja y el usuario pidió cron).
 
-## R-45 Redis: una instancia para caché, colas y sesiones (FR-040, FR-042) — PENDIENTE DE CONFIRMAR
+## R-45 Redis: una instancia para caché, colas y sesiones (FR-040, FR-042)
 
-- **Decisión**: una instancia en `127.0.0.1` con contraseña, `maxmemory 512mb`, `maxmemory-policy noeviction` y AOF `everysec`. La constitución fija Redis para caché, colas y sesiones.
+- **Decisión**: una instancia en `127.0.0.1` con contraseña, `maxmemory 512mb`, `maxmemory-policy noeviction` y AOF `everysec`, supervisada por systemd con `Restart=always`. La constitución fija Redis para caché, colas y sesiones.
 - **`noeviction`** cumple el caso límite «la presión de memoria no descarta trabajos ni sesiones»: nada se desaloja. El volumen esperado es muy inferior a 512 MB; se revisa en la semana de carga. **AOF** conserva la cola tras un reinicio (FR-027).
 - **Alternativas**: dos instancias (caché con `allkeys-lru` y otra con `noeviction`): más procesos y configuración sin necesidad al volumen actual; `volatile-lru`: las sesiones tienen vencimiento, así que Redis podría desalojarlas.
-- **Conflicto con la spec**: US5-3 y FR-042 piden que, con el servicio de caché caído, la landing funcione sin error. Con sesiones en Redis eso no se cumple: `StartSession` falla y cualquier página con sesión, incluida la landing, responde 500 hasta que Redis vuelva (systemd lo reinicia solo).
-    - **Opción recomendada**: mantener sesiones en Redis (constitución) y acotar FR-042: el catálogo tolera un fallo de la caché, pero una caída total de Redis es un incidente del sitio. Una prueba Pest con sesión `array` pasaría sin demostrar el caso real, así que la spec debe decirlo.
-    - **Opción alternativa**: sesiones en MySQL: cumple FR-042 tal como está, pero añade una escritura por petición en el Primary justo en el pico de cierre y se desvía del stack.
+- **Sesiones en Redis y alcance de FR-042 (confirmado por el usuario el 2026-11-08)**: el catálogo tolera una falla de la caché y se lee de MySQL (R-53). FR-042 se limita a eso: en una caída total de Redis, `StartSession` falla y las páginas con sesión, incluida la landing, responden 500 hasta que systemd lo reinicie. La prueba Pest cubre la falla de la caché, no una caída total.
+- **Alternativa rechazada**: sesiones en MySQL: la landing sobreviviría a la caída de Redis, pero añade una escritura por petición en el Primary justo en el pico de cierre y se desvía del stack.
 
 ## R-46 Red y acceso al servidor (FR-008 a FR-011)
 
@@ -119,13 +118,11 @@ No quedaron marcas `NEEDS CLARIFICATION` en la spec (aclarada el 2026-11-08). Es
 - **Restauración (FR-034)**: se descarga el archivo, se descifra **en la PC** y el contenido viaja por SSH a una base `municas_restauracion`. Así la llave privada nunca entra al servidor. Se comparan conteos de tablas contra producción y se registra la duración.
 - **Alternativas**: Percona XtraBackup o volcado físico (más complejo y sin necesidad a este tamaño); snapshots de Contabo (quedan en el mismo proveedor y sin cifrado propio); `spatie/laravel-backup` (dependencia nueva, prohibida por FR-030).
 
-## R-51 Retención diaria y semanal (FR-031) — PENDIENTE DE CONFIRMAR
+## R-51 Retención diaria y semanal (FR-031)
 
-- **Decisión propuesta**: prefijos `diario/` (7 días) y `semanal/` (30 días; copia de cada domingo), con **reglas de ciclo de vida de R2** que borran por prefijo.
+- **Decisión (confirmada por el usuario el 2026-11-08)**: 7 diarios y 4 semanales, con un máximo de 30 días. Prefijos `diario/` (vencen a los 7 días) y `semanal/` (copia de cada domingo; vencen a los 28 días, lo que deja 4 copias), con **reglas de ciclo de vida de R2** que borran por prefijo.
 - **Por qué**: R2 borra aunque el servidor falle y el token del servidor no necesita permiso de borrado. El borrado no es instantáneo (hasta 24 horas después), lo que es aceptable. El tamaño cabe de sobra en los 10 GB gratuitos.
-- **Conflicto con la spec**: FR-031 dice «30 días» sin niveles, y el usuario pidió ahora retención diaria y semanal. Conservar diarios los 30 días hace inútil un nivel semanal, salvo que este supere los 30, lo que contradice el caso límite y la minimización de datos.
-    - **Opción recomendada**: 7 diarios + 4 semanales, con un **máximo de 30 días**; se ajusta el texto de FR-031.
-    - **Opción alternativa**: 30 diarios + 12 semanales; más puntos de restauración, pero los datos anonimizados duran hasta 84 días en respaldos.
+- **Alternativa rechazada**: 30 diarios + 12 semanales: más puntos de restauración, pero los datos anonimizados durarían hasta 84 días en respaldos.
 
 ## R-52 Correo: Resend por SMTP (FR-035 a FR-037)
 
@@ -180,8 +177,8 @@ No quedaron marcas `NEEDS CLARIFICATION` en la spec (aclarada el 2026-11-08). Es
 
 ## R-58 Ubicación de los archivos
 
-- **Decisión**: scripts y plantillas en una carpeta base nueva, `deploy/`; **necesita aprobación del usuario** (`AGENTS.md`). El runbook va en `docs/operacion.md`, porque la spec exige documentar esos procedimientos.
-- **Alternativa**: `.github/deploy/`: no crea carpeta base, pero mezcla la configuración del servidor con la de GitHub. Si no se aprueba `deploy/`, se usa esta y solo cambian las rutas.
+- **Decisión**: scripts y plantillas en una carpeta base nueva, `deploy/`, **aprobada por el usuario el 2026-11-08**, como exige `AGENTS.md`. El runbook va en `docs/operacion.md`, porque la spec exige documentar esos procedimientos.
+- **Alternativa rechazada**: `.github/deploy/`: no crea carpeta base, pero mezcla la configuración del servidor con la de GitHub.
 
 ## R-59 Verificación de la infraestructura (Principio VI)
 

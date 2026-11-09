@@ -10,7 +10,7 @@ Publicar MuniCAS en https://municas.site detrás de Cloudflare, en un VPS de Con
 
 Enfoque técnico: un script propio en bash activa cada versión con un enlace simbólico atómico; el artefacto se construye en GitHub Actions y el usuario `deploy` no necesita privilegios de root. En la aplicación hay cuatro cambios pequeños, con pruebas Pest: IP real con `trustProxies` limitado a los rangos de Cloudflare, salud con `DiagnosingHealth`, caché del catálogo con invalidación después del commit, y el interruptor `MUNICAS_REGISTRO_POSTULANTES`. Sin dependencias nuevas de Composer ni npm. Las decisiones y sus alternativas están en [research.md](./research.md).
 
-**Pendiente de confirmar por el usuario** (sin ello la spec y el plan no quedan alineados): R-45 (sesiones en Redis frente a FR-042 y US5-3), R-51 (retención diaria y semanal frente a FR-031) y R-58 (carpeta base nueva `deploy/`).
+**Decisiones confirmadas por el usuario el 2026-11-08**: R-45 (sesiones en Redis; FR-042 y US5-3 se limitan a la caché), R-51 (7 diarios y 4 semanales, máximo 30 días) y R-58 (carpeta base `deploy/` aprobada).
 
 ## Technical Context
 
@@ -49,7 +49,7 @@ _GATE: debe pasar antes de la Fase 0. Se reevaluó tras el diseño de la Fase 1.
 | VIII. Accesibilidad               | ✅     | La única pantalla nueva, `auth/registro-cerrado`, usa el diseño de autenticación existente, tokens de `docs/design.md` y tuteo. Los avisos se anuncian como texto de la página.                                                              |
 | IX. Trazabilidad SDD              | ✅     | `tasks.md` (siguiente paso) referenciará FR-xxx por tarea, un commit por tarea.                                                                                                                                                              |
 
-**Re-evaluación post-diseño**: sin violaciones nuevas. Tres puntos revisados con cuidado: (1) la ruta de salud y la caché no usan SQL crudo ni `now(`, así que no amplían las listas cerradas de las pruebas de arquitectura; (2) el registro cerrado es una excepción temporal a `AGENTS.md`, registrada en R-55, y no toca la constitución; (3) las sesiones en Redis cumplen el stack, pero chocan con FR-042 (R-45, pendiente).
+**Re-evaluación post-diseño**: sin violaciones nuevas. Tres puntos revisados con cuidado: (1) la ruta de salud y la caché no usan SQL crudo ni `now(`, así que no amplían las listas cerradas de las pruebas de arquitectura; (2) el registro cerrado es una excepción temporal a `AGENTS.md`, registrada en R-55, y no toca la constitución; (3) las sesiones en Redis cumplen el stack, y FR-042 se limita a la falla de la caché del catálogo (R-45).
 
 ## Project Structure
 
@@ -74,7 +74,7 @@ specs/003-despliegue-produccion/
 
 ```text
 .github/workflows/tests.yml        # + jobs desplegar y workers, + shellcheck
-deploy/                            # NUEVA carpeta base, requiere aprobación (R-58)
+deploy/                            # NUEVA carpeta base, aprobada por el usuario (R-58)
 ├── desplegar.sh                   # activa una versión, salud y vuelta atrás
 ├── revertir.sh                    # vuelta atrás manual
 ├── medir-landing.sh               # medición con y sin caché
@@ -118,7 +118,7 @@ tests/Feature/
 └── Postulantes/RegistroCerradoTest.php
 ```
 
-**Structure Decision**: monolito Laravel existente. Las piezas de la aplicación siguen las carpetas por tipo de la 001 y 002; `app/Listeners` se crea dentro de `app/`, con el nombre estándar de Laravel. Los archivos de operación van en `deploy/`, una carpeta base nueva que `AGENTS.md` obliga a aprobar; si no se aprueba, se usa `.github/deploy/` y solo cambian las rutas (R-58).
+**Structure Decision**: monolito Laravel existente. Las piezas de la aplicación siguen las carpetas por tipo de la 001 y 002; `app/Listeners` se crea dentro de `app/`, con el nombre estándar de Laravel. Los archivos de operación van en `deploy/`, una carpeta base nueva aprobada por el usuario, como exige `AGENTS.md` (R-58).
 
 ## Complexity Tracking
 

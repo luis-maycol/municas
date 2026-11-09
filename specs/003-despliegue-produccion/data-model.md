@@ -23,13 +23,13 @@ publicada → (nueva versión)  → anterior; disponible para volver atrás
 
 ## Respaldo (bucket privado de R2)
 
-| Atributo      | Valor                                                                                                   |
-| ------------- | ------------------------------------------------------------------------------------------------------- |
-| Bucket        | `municas-respaldos` (privado, sin acceso público)                                                       |
-| Nombre diario | `diario/municas-<AAAAMMDD-HHMMSS>.sql.gz.age`                                                           |
-| Copia semanal | `semanal/municas-<AAAAMMDD-HHMMSS>.sql.gz.age` (domingos, hora de Lima)                                 |
-| Cifrado       | `age` con destinatario X25519; llave privada fuera del servidor y de R2                                 |
-| Vencimiento   | Reglas de ciclo de vida por prefijo; valores en [research R-51](./research.md) (pendiente de confirmar) |
+| Atributo      | Valor                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Bucket        | `municas-respaldos` (privado, sin acceso público)                                                                  |
+| Nombre diario | `diario/municas-<AAAAMMDD-HHMMSS>.sql.gz.age`                                                                      |
+| Copia semanal | `semanal/municas-<AAAAMMDD-HHMMSS>.sql.gz.age` (domingos, hora de Lima)                                            |
+| Cifrado       | `age` con destinatario X25519; llave privada fuera del servidor y de R2                                            |
+| Vencimiento   | Reglas de ciclo de vida por prefijo: `diario/` a los 7 días y `semanal/` a los 28 ([research R-51](./research.md)) |
 
 ## Catálogo público en caché (Redis)
 
