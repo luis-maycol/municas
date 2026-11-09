@@ -1,0 +1,334 @@
+# Quickstart: primera puesta en marcha de MuniCAS en producción
+
+Guía para preparar el servidor por primera vez, en orden. Cada fase indica **dónde** se hace.
+
+## Antes de empezar
+
+- **Ninguna contraseña, llave privada o token va al chat, al repositorio ni a un archivo de esta guía.** Los escribes solo en los paneles, en tu gestor de contraseñas o directamente en el servidor. Los comandos generan varias claves sin mostrarlas. Las llaves **públicas** (SSH y `age`) no son secretas.
+- Reemplaza `<IP_DEL_VPS>` y `<ADMIN>` (tu usuario de administración, por ejemplo `luis`).
+- Necesitas un gestor de contraseñas y Git Bash en tu PC. Los comandos marcados **PC** van en Git Bash; los marcados **Servidor**, por SSH.
+- Las fases 1 a 3 se pueden hacer ya. Desde la fase 4 hacen falta los archivos de `deploy/servidor/`, que crea la implementación de la 003.
+- **No fusiones la rama a `main` antes de la fase 11**: la fusión dispara el despliegue.
+
+## Fase 1. Llaves en tu PC
+
+**PC**:
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/municas_admin -C "admin municas"     # con frase de paso
+ssh-keygen -t ed25519 -f ~/.ssh/municas_deploy -N "" -C "github-actions municas"
+winget install FiloSottile.age
+age-keygen -o municas-respaldos.key   # imprime la llave pública (age1...): anótala
+```
+
+Guarda el contenido de `municas-respaldos.key` en tu gestor de contraseñas, haz una copia fuera de línea y **borra el archivo** de la PC. Sin esa llave los respaldos no se pueden leer.
+
+## Fase 2. Contabo
+
+**Panel de Contabo**:
+
+1. Contrata Cloud VPS 4, región Estados Unidos Este, imagen Ubuntu 24.04.
+2. Define la contraseña de root desde tu gestor; si el pedido lo permite, agrega el contenido de `~/.ssh/municas_admin.pub`.
+3. Anota la IP.
+
+## Fase 3. Cloudflare y Namecheap
+
+**Panel de Cloudflare**:
+
+1. Agrega `municas.site` en el plan gratuito y anota sus dos nameservers.
+2. En DNS, crea dos registros A con proxy activado: `@` y `www`, ambos a `<IP_DEL_VPS>`.
+
+**Panel de Namecheap**: si aún no está hecho, en Domain List → Manage → Nameservers elige Custom DNS y pon los dos de Cloudflare. Comprueba:
+
+**PC**: `nslookup -type=NS municas.site` debe mostrar los nameservers de Cloudflare.
+
+**Panel de Cloudflare** (ajustes; el SSL va en la fase 8):
+
+- Security → Bots: **Bot Fight Mode apagado**.
+- Security → Settings: **Email Address Obfuscation apagado**.
+- Speed: **Rocket Loader apagado**.
+- Caching → Configuration: Browser Cache TTL en «Respect Existing Headers». No crees reglas de «Cache Everything».
+- Rules → Compression Rules: una regla para todas las peticiones que prefiera **Brotli** (el plan gratuito usa Zstandard por defecto).
+
+## Fase 4. Base del servidor y endurecimiento
+
+**Servidor**, como root (`ssh root@<IP_DEL_VPS>`):
+
+```bash
+apt update && apt full-upgrade -y
+timedatectl set-timezone UTC && timedatectl set-ntp true
+adduser <ADMIN>                  # te pide la contraseña de sudo: desde tu gestor
+usermod -aG sudo <ADMIN>
+adduser --disabled-password --gecos "" deploy
+adduser --system --group --home /home/respaldos --shell /usr/sbin/nologin respaldos
+install -d -m 700 -o <ADMIN> -g <ADMIN> /home/<ADMIN>/.ssh
+nano /home/<ADMIN>/.ssh/authorized_keys        # pega municas_admin.pub
+chown <ADMIN>:<ADMIN> /home/<ADMIN>/.ssh/authorized_keys && chmod 600 /home/<ADMIN>/.ssh/authorized_keys
+install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
+nano /home/deploy/.ssh/authorized_keys         # pega: restrict <contenido de municas_deploy.pub>
+chown deploy:deploy /home/deploy/.ssh/authorized_keys && chmod 600 /home/deploy/.ssh/authorized_keys
+fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+```
+
+**PC**: en **otra ventana**, sin cerrar la sesión de root, comprueba que entras con `ssh -i ~/.ssh/municas_admin <ADMIN>@<IP_DEL_VPS>` y que `sudo whoami` responde `root`. **No sigas si esto falla**: podrías quedarte fuera. La consola de Contabo es el último recurso.
+
+**PC**, desde la raíz del repositorio: `scp -i ~/.ssh/municas_admin -r deploy/servidor <ADMIN>@<IP_DEL_VPS>:~/municas-servidor`
+
+**Servidor**, como `<ADMIN>`:
+
+```bash
+cd ~/municas-servidor
+sudo apt install -y fail2ban unattended-upgrades
+sed -i "s/__ADMIN__/$USER/" ssh-00-municas.conf
+sudo cp ssh-00-municas.conf /etc/ssh/sshd_config.d/00-municas.conf
+sudo sshd -t && sudo systemctl restart ssh
+sudo sshd -T | grep -Ei 'passwordauthentication|permitrootlogin'     # no y no
+sudo ufw default deny incoming && sudo ufw default allow outgoing
+sudo ufw allow 22/tcp
+sudo bash aplicar-rangos-cloudflare.sh
+sudo ufw enable
+sudo cp fail2ban-municas.local /etc/fail2ban/jail.d/ && sudo systemctl restart fail2ban
+sudo fail2ban-client status sshd
+sudo dpkg-reconfigure -plow unattended-upgrades                      # responde Sí
+```
+
+Comprueba otra vez, desde una ventana nueva, que puedes entrar antes de cerrar la actual.
+
+## Fase 5. Instalar el stack
+
+**Servidor**. Para MySQL 8.4, descarga de dev.mysql.com la versión vigente de `mysql-apt-config` (Ubuntu 24.04 solo trae 8.0):
+
+```bash
+sudo apt install -y nginx supervisor redis-server age unzip curl \
+  php8.3-fpm php8.3-cli php8.3-mysql php8.3-redis php8.3-mbstring php8.3-xml \
+  php8.3-curl php8.3-zip php8.3-bcmath php8.3-intl php8.3-gd
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs
+curl -fsSL https://rclone.org/install.sh | sudo bash
+sudo dpkg -i mysql-apt-config_<versión>_all.deb    # elige mysql-8.4-lts
+sudo apt update && sudo apt install -y mysql-server
+```
+
+Si el instalador de MySQL pide contraseña de root, déjala vacía: se usará autenticación por socket. Comprueba con `mysql --version` que sea 8.4.
+
+## Fase 6. Configurar MySQL y Redis
+
+**Servidor**. Las claves se generan en memoria y no aparecen en pantalla:
+
+```bash
+cd ~/municas-servidor
+sudo cp mysql-municas.cnf /etc/mysql/mysql.conf.d/
+sudo mkdir -p /etc/systemd/system/mysql.service.d
+sudo cp mysql-memoria.conf /etc/systemd/system/mysql.service.d/
+sudo systemctl daemon-reload && sudo systemctl restart mysql
+sudo install -d -m 755 -o deploy -g www-data /var/www/municas
+sudo -u deploy install -d /var/www/municas/releases /var/www/municas/shared/storage
+sudo usermod -aG www-data deploy
+sudo install -m 640 -o deploy -g www-data /dev/null /var/www/municas/shared/.env
+sudo install -d -m 755 /etc/municas
+sudo install -m 600 -o respaldos -g respaldos /dev/null /etc/municas/respaldo.cnf
+
+CLAVE=$(openssl rand -hex 24)
+sudo mysql <<SQL
+CREATE DATABASE municas CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'municas_app'@'127.0.0.1' IDENTIFIED BY '$CLAVE';
+GRANT ALL PRIVILEGES ON municas.* TO 'municas_app'@'127.0.0.1';
+SQL
+echo "DB_PASSWORD=$CLAVE" | sudo -u deploy tee -a /var/www/municas/shared/.env > /dev/null
+
+CLAVE=$(openssl rand -hex 24)
+sudo mysql <<SQL
+CREATE USER 'respaldo'@'127.0.0.1' IDENTIFIED BY '$CLAVE';
+GRANT SELECT, SHOW VIEW, TRIGGER, EVENT ON municas.* TO 'respaldo'@'127.0.0.1';
+GRANT PROCESS ON *.* TO 'respaldo'@'127.0.0.1';
+SQL
+printf '[client]\nuser=respaldo\nhost=127.0.0.1\npassword=%s\n' "$CLAVE" | sudo -u respaldos tee /etc/municas/respaldo.cnf > /dev/null
+
+CLAVE=$(openssl rand -hex 32)
+echo "requirepass $CLAVE" | sudo tee /etc/redis/municas-clave.conf > /dev/null
+sudo chown redis:redis /etc/redis/municas-clave.conf && sudo chmod 640 /etc/redis/municas-clave.conf
+echo "REDIS_PASSWORD=$CLAVE" | sudo -u deploy tee -a /var/www/municas/shared/.env > /dev/null
+unset CLAVE
+
+sudo cp redis-municas.conf /etc/redis/
+echo 'include /etc/redis/redis-municas.conf' | sudo tee -a /etc/redis/redis.conf > /dev/null
+sudo systemctl restart redis-server
+echo "APP_KEY=base64:$(openssl rand -base64 32)" | sudo -u deploy tee -a /var/www/municas/shared/.env > /dev/null
+sudo -u deploy chmod 2775 /var/www/municas/shared/storage
+sudo -u deploy nano /var/www/municas/shared/.env
+```
+
+En el editor agrega el resto de variables de [contracts/operacion.md](./contracts/operacion.md). `MAIL_PASSWORD` se agrega en la fase 9.
+
+## Fase 7. PHP y Nginx con el certificado de origen
+
+**Panel de Cloudflare**: SSL/TLS → Origin Server → Create Certificate, para `municas.site` y `*.municas.site`. Se muestra una sola vez: deja la pestaña abierta.
+
+**Servidor**:
+
+```bash
+cd ~/municas-servidor
+sudo install -d -m 750 /etc/ssl/municas
+sudo nano /etc/ssl/municas/origen.pem     # pega el certificado
+sudo nano /etc/ssl/municas/origen.key     # pega la llave privada
+sudo chmod 600 /etc/ssl/municas/origen.key
+sudo cp php-municas.ini /etc/php/8.3/fpm/conf.d/90-municas.ini
+sudo cp php-fpm-municas.conf /etc/php/8.3/fpm/pool.d/zz-municas.conf
+sudo systemctl restart php8.3-fpm
+sudo cp nginx-municas.conf /etc/nginx/sites-available/municas
+sudo ln -s /etc/nginx/sites-available/municas /etc/nginx/sites-enabled/municas
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+## Fase 8. SSL en Cloudflare
+
+**Panel de Cloudflare**:
+
+- SSL/TLS → Overview: **Full (strict)**.
+- SSL/TLS → Edge Certificates: **Always Use HTTPS** activado y TLS mínimo 1.2.
+
+## Fase 9. Correo
+
+**Panel de Resend**: crea la cuenta, agrega el dominio `municas.site` y una clave con permiso de envío limitada a ese dominio.
+
+**Panel de Cloudflare**, DNS: crea sin proxy los registros que indique Resend y este DMARC (TXT en `_dmarc`): `v=DMARC1; p=none; rua=mailto:contacto@municas.site`. Espera a que Resend marque el dominio como verificado.
+
+**Panel de Cloudflare**, Email → Email Routing: actívalo (agrega sus registros), verifica tu buzón personal y crea la dirección `contacto@municas.site` que reenvía a él.
+
+**Servidor**: `sudo -u deploy nano /var/www/municas/shared/.env` y escribe `MAIL_PASSWORD` con la clave de Resend.
+
+Crea una segunda clave de Resend para los avisos de respaldo; se usa en la fase 14.
+
+## Fase 10. Secretos de GitHub
+
+**Servidor**: anota la huella de `sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
+
+**PC**: `ssh-keyscan -t ed25519 <IP_DEL_VPS>`, y comprueba la huella antes de usarla con `ssh-keyscan -t ed25519 <IP_DEL_VPS> | ssh-keygen -lf -`.
+
+**GitHub**, Settings → Secrets and variables → Actions, crea los cuatro `DEPLOY_*` de [contracts/operacion.md](./contracts/operacion.md). En `DEPLOY_SSH_KEY` pega el contenido de `~/.ssh/municas_deploy` y luego borra esa llave privada de la PC.
+
+## Fase 11. Primer despliegue
+
+Fusiona la rama a `main` y observa la ejecución en la pestaña Actions. El job `desplegar` debe terminar en verde y `https://municas.site/up` debe responder 200.
+
+Si falla: en el primer despliegue no hay versión anterior. Revisa `/var/www/municas/shared/storage/logs/despliegues/`, corrige y vuelve a ejecutar el job.
+
+## Fase 12. Colas y SSR
+
+**Servidor**:
+
+```bash
+sudo cp ~/municas-servidor/supervisor-municas.conf /etc/supervisor/conf.d/municas.conf
+sudo supervisorctl reread && sudo supervisorctl update
+sudo supervisorctl status          # todos RUNNING
+```
+
+## Fase 13. Datos iniciales
+
+**Servidor**. Solo los planes, nunca datos de prueba (FR-039):
+
+```bash
+cd /var/www/municas/current
+sudo -u deploy php artisan db:seed --class=PlanSeeder --force
+sudo -u deploy php artisan municas:crear-super-admin <TU_CORREO>
+```
+
+Te llega un enlace para definir la contraseña. El doble factor se exige en el primer ingreso.
+
+## Fase 14. Respaldos en R2
+
+**Panel de Cloudflare**, R2:
+
+1. Crea el bucket privado `municas-respaldos`.
+2. Agrega reglas de ciclo de vida: prefijo `diario/` y prefijo `semanal/`, con los días que confirmes (research R-51).
+3. Crea un token «Object Read & Write» limitado a ese bucket.
+
+**Servidor**:
+
+```bash
+sudo install -d -m 700 -o respaldos -g respaldos /home/respaldos/.config/rclone
+sudo -u respaldos nano /home/respaldos/.config/rclone/rclone.conf
+```
+
+Contenido, con tus valores:
+
+```ini
+[r2]
+type = s3
+provider = Cloudflare
+access_key_id = <del token>
+secret_access_key = <del token>
+region = auto
+endpoint = https://<ID_DE_CUENTA>.r2.cloudflarestorage.com
+acl = private
+no_check_bucket = true
+```
+
+```bash
+sudo chmod 600 /home/respaldos/.config/rclone/rclone.conf
+sudo -u respaldos nano /home/respaldos/.netrc      # machine smtp.resend.com login resend password <segunda clave>
+sudo chmod 600 /home/respaldos/.netrc
+sudo nano /etc/municas/respaldo.env                # AGE_RECIPIENT=<age1...> y AVISO_CORREO=<tu correo>
+sudo -u respaldos bash /var/www/municas/current/deploy/servidor/respaldar.sh
+```
+
+Debe aparecer el archivo en `diario/`. Haz la prueba de restauración siguiendo `docs/operacion.md` y registra el resultado.
+
+## Fase 15. Programador y respaldo diario
+
+**Servidor**:
+
+```bash
+sudo cp ~/municas-servidor/cron-municas /etc/cron.d/municas
+sudo chmod 644 /etc/cron.d/municas
+rm -rf ~/municas-servidor
+```
+
+## Validación de la infraestructura
+
+Se registra en `checklists/verificacion-manual.md`, con fecha y evidencia.
+
+| #   | Comprobación                                                                                      | Resultado esperado                                      | Requisito                   |
+| --- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | --------------------------- |
+| 1   | **PC**: `curl -sI https://municas.site`                                                           | 200, certificado válido                                 | FR-001, FR-003, SC-001      |
+| 2   | **PC**: `curl -sI "http://www.municas.site/login?x=1"` y seguir las redirecciones                 | Termina en `https://municas.site/login?x=1`             | FR-002, SC-001              |
+| 3   | **PC**: `curl -s https://municas.site/ \| grep -c data-server-rendered`, también con `/login`     | Mayor que 0                                             | FR-004, SC-002              |
+| 4   | **Servidor**: `sudo supervisorctl stop municas-ssr:*`; abrir la landing; volver a iniciarlo       | La página sigue funcionando                             | FR-004                      |
+| 5   | **PC**: `curl -sI -H "Accept-Encoding: br"` a un archivo de `/build/`                             | `content-encoding: br`, `cf-cache-status` y `immutable` | FR-005                      |
+| 6   | **PC**: `curl -sI https://municas.site/ \| grep -i cf-cache-status`                               | No es `HIT`                                             | FR-005                      |
+| 7   | **PC**: `curl -m 5 http://<IP_DEL_VPS>` y `https://` con `-k`                                     | Sin respuesta                                           | FR-008, SC-003              |
+| 8   | **PC**: `ssh -o PubkeyAuthentication=no <ADMIN>@<IP_DEL_VPS>` y `ssh root@<IP_DEL_VPS>`           | Rechazados                                              | FR-009, SC-003              |
+| 9   | **PC**: varios intentos fallidos desde otra red; **Servidor**: `sudo fail2ban-client status sshd` | IP bloqueada                                            | FR-011                      |
+| 10  | **PC**: revisar con un escáner de puertos 3306, 6379 y 13714                                      | Cerrados                                                | FR-010                      |
+| 11  | **Servidor**: `timedatectl`                                                                       | UTC y reloj sincronizado                                | FR-012                      |
+| 12  | **Servidor**: `systemctl show mysql -p MemoryMax`                                                 | 4 GB                                                    | FR-013                      |
+| 13  | Fusionar un cambio visible con una sonda de una petición por segundo a la landing                 | 0 fallos; publicado en menos de 20 min                  | FR-015, 016, SC-004, SC-005 |
+| 14  | Fusionar una rama con el CI en rojo                                                               | No se despliega                                         | FR-015                      |
+| 15  | Probar una versión con salud defectuosa en un despliegue controlado                               | Vuelve a la anterior en menos de 2 min                  | FR-020, SC-006              |
+| 16  | Seguir el despliegue manual y la vuelta atrás de `docs/operacion.md`                              | Funcionan                                               | FR-024                      |
+| 17  | **Servidor**: matar con `kill -9` un procesador y el SSR; reiniciar el servidor                   | Todo vuelve en menos de 1 min                           | FR-026, SC-007              |
+| 18  | Búsqueda de secretos en todo el historial                                                         | 0 hallazgos                                             | FR-028, SC-008              |
+| 19  | Revisar 7 días de archivos en R2; descargar uno e intentar leerlo sin la llave                    | Uno por día, ilegible                                   | FR-030, SC-009              |
+| 20  | Forzar un fallo del respaldo (credencial errónea temporal)                                        | Llega el correo de aviso                                | FR-033                      |
+| 21  | Restaurar en `municas_restauracion` y comparar conteos                                            | Coinciden; duración registrada                          | FR-034, SC-009              |
+| 22  | Enviar una invitación a Gmail y Outlook; ver «Mostrar original»                                   | Bandeja de entrada; SPF, DKIM y DMARC aprobados         | FR-036, SC-010              |
+| 23  | Escribir desde fuera a `contacto@municas.site`                                                    | Llega al buzón                                          | FR-037                      |
+| 24  | Con registro cerrado, abrir `/register`, y `/login`                                               | Aviso visible; sin «Crear cuenta»                       | FR-038a                     |
+| 25  | `deploy/medir-landing.sh` con y sin caché                                                         | Mediana y p95 registrados                               | FR-044, SC-011              |
+| 26  | Lighthouse móvil, Slow 3G, 390 px, mediana de 3 corridas                                          | Resultado registrado, cumpla o no                       | FR-045, SC-012              |
+
+## Matriz requisito → prueba automática
+
+| Requisito                        | Prueba Pest                               | Verifica                                                                                                                                                                                        |
+| -------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FR-007                           | `Despliegue/IpRealDetrasDeCloudflareTest` | IP real desde un rango de Cloudflare; cabecera ignorada fuera de él; `X-Forwarded-Host` ignorado; límites separados por IP                                                                      |
+| FR-019                           | `Despliegue/RutaDeSaludTest`              | 200 con todo activo; 500 sin detalles si falla la base de datos o la caché                                                                                                                      |
+| FR-040, 041, 042, 043            | `Landing/CacheDelCatalogoTest`            | Sin consultas en la segunda carga; invalidación al crear, editar, ocultar, reordenar, recomendar y eliminar; solo tras el commit; fallo de caché lee de la base de datos; interruptor           |
+| FR-038, 038a, 038b, 038c, SC-013 | `Postulantes/RegistroCerradoTest`         | Resolución de la variable por entorno, incluido valor no reconocido; `GET` y `POST` en ambos estados; envío directo no crea filas; login y landing sin «Crear cuenta»; aviso de datos ficticios |
+| FR-047                           | La suite completa con `phpunit.xml`       | No requiere Redis, SSR ni R2                                                                                                                                                                    |
+
+```bash
+php artisan test --compact tests/Feature/Despliegue tests/Feature/Landing/CacheDelCatalogoTest.php tests/Feature/Postulantes/RegistroCerradoTest.php
+```
