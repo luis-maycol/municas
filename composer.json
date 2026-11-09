@@ -68,6 +68,7 @@
             "@test"
         ],
         "check": [
+            "@php -r \"if (! @fsockopen(hostname: '127.0.0.1', port: 3306, timeout: 1)) { fwrite(STDERR, 'MySQL no responde en el puerto 3306: abre Laragon (Start All).' . PHP_EOL); exit(1); }\"",
             "@php artisan config:clear --ansi",
             "pint --parallel --test",
             "phpstan analyse --memory-limit=1G",
