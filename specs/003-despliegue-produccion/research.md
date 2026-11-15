@@ -17,7 +17,7 @@ No quedaron marcas `NEEDS CLARIFICATION` en la spec (aclarada el 2026-11-08). Es
 
 ## R-40 Artefacto construido en CI (FR-015, SC-004)
 
-- **Decisión**: el job de despliegue corre `npm ci`, `npm run build:ssr`, luego `npm prune --omit=dev` y `composer install --no-dev --optimize-autoloader`, y empaqueta un `.tar.gz` sin `tests/`, `.github/` ni `.env`.
+- **Decisión**: el job de despliegue corre primero `composer install --no-dev --optimize-autoloader` (el plugin de Wayfinder de Vite ejecuta `php artisan wayfinder:generate` y necesita `vendor/`; Wayfinder está en `require`), luego `npm ci`, `npm run build:ssr` y `npm prune --omit=dev`, y empaqueta un `.tar.gz` sin `tests/`, `.github/` ni `.env`.
 - **`node_modules` de producción va en el artefacto** porque el SSR se ejecuta con Node y `vite.config.ts` no declara `ssr.noExternal`; lo verificado en la 002 fue con dependencias instaladas. Si en la implementación se confirma que el paquete SSR es autónomo, se omite.
 - **Por qué**: el servidor no compila (protege la RAM compartida con MySQL) y se publica exactamente lo construido. El CI actual tarda unos 3 minutos; el total queda muy por debajo de los 20 de SC-004.
 - **Alternativa**: compilar en el servidor: picos de CPU y memoria en producción y un fallo de compilación a mitad de despliegue.
@@ -150,7 +150,7 @@ No quedaron marcas `NEEDS CLARIFICATION` en la spec (aclarada el 2026-11-08). Es
 
 ## R-54 Mediciones (FR-044, FR-045)
 
-- **Caché**: `deploy/medir-landing.sh` hace 100 peticiones con `curl --resolve <host de APP_URL>:443:127.0.0.1` desde el propio servidor, descarta la primera y calcula mediana y percentil 95 de `time_starttransfer`. Se mide primero con caché y después sin ella (`MUNICAS_CACHE_PLANES=false` y `config:cache`), y se repite el primer caso para descartar deriva. Medir desde el servidor aísla la aplicación de la red. Una consulta de planes es pequeña: la mejora puede ser de milisegundos y se registra tal cual (SC-011).
+- **Caché**: `deploy/medir-landing.sh` hace 100 peticiones con `curl --insecure --resolve <host de APP_URL>:443:127.0.0.1` desde el propio servidor, como `deploy` (único que lee el `.env`). `--insecure` solo aplica a loopback: el certificado de origen lo firma la CA de origen de Cloudflare, que `curl` no reconoce, y aquí se mide tiempo, no seguridad; descarta la primera y calcula mediana y percentil 95 de `time_starttransfer`. Se mide primero con caché y después sin ella (`MUNICAS_CACHE_PLANES=false` y `config:cache`), y se repite el primer caso para descartar deriva. Medir desde el servidor aísla la aplicación de la red. Una consulta de planes es pequeña: la mejora puede ser de milisegundos y se registra tal cual (SC-011).
 - **Lighthouse**: mismas condiciones de la 002 (móvil, Slow 3G, 390 px), mediana de 3 corridas contra `https://<DOMINIO>`, registradas en la verificación manual de la 003.
 
 ## R-55 Interruptor del registro de postulantes (FR-038 a FR-038c)

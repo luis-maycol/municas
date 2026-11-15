@@ -36,7 +36,7 @@ description: 'Lista de tareas de la feature 003: despliegue base de MuniCAS en p
 
 - [ ] T223 [P] Crear `deploy/servidor/rangos-cloudflare.txt` con los rangos oficiales de https://www.cloudflare.com/ips-v4 e https://www.cloudflare.com/ips-v6, uno por línea, sin comentarios (FR-007, FR-008, R-46).
 - [ ] T224 Ampliar `config/municas.php` con: `registro_postulantes_abierto` (`match (env('MUNICAS_REGISTRO_POSTULANTES'))`: `'abierto'` ⇒ `true`, `'cerrado'` ⇒ `false`, y por defecto `in_array(env('APP_ENV'), ['local', 'testing'], true)`), `cache_planes` = `(bool) env('MUNICAS_CACHE_PLANES', true)`, `cache_planes_segundos` = `3600` y `rangos_cloudflare` (líneas no vacías de `deploy/servidor/rangos-cloudflare.txt`). Documentar las dos variables en `.env.example` y agregar `<env name="MUNICAS_CACHE_PLANES" value="false"/>` a `phpunit.xml` (FR-038, FR-043, R-53, R-55; depende de T223).
-- [ ] T225 [P] Crear `specs/003-despliegue-produccion/checklists/verificacion-manual.md` con las 27 comprobaciones de la tabla de validación de `quickstart.md` y columnas Resultado, Evidencia y Fecha. Las capturas no van al repositorio; se citan por nombre (R-59).
+- [ ] T225 [P] Crear `specs/003-despliegue-produccion/checklists/verificacion-manual.md` con las 27 comprobaciones de la tabla de validación de `quickstart.md` y columnas Resultado, Evidencia y Fecha. Las capturas no van al repositorio; se citan por nombre (SC-001 a SC-014, R-59).
 - [ ] T226 [P] Crear `docs/operacion.md` con un título por cada procedimiento listado en `contracts/operacion.md`, para completarlos en las historias (FR-024, R-58).
 
 ---
@@ -45,7 +45,7 @@ description: 'Lista de tareas de la feature 003: despliegue base de MuniCAS en p
 
 **Purpose**: los scripts se validan en el CI desde el primer commit que los agregue.
 
-- [ ] T227 Agregar a `.github/workflows/tests.yml`, dentro del job `ci`, un paso que ejecute `find deploy -name '*.sh' -print0 | xargs -0 -r shellcheck` (viene instalado en el runner; R-42).
+- [ ] T227 Agregar a `.github/workflows/tests.yml`, dentro del job `ci`, un paso que ejecute `find deploy -name '*.sh' -print0 | xargs -0 -r shellcheck` (viene instalado en el runner; FR-015, R-42).
 
 **Checkpoint**: ya se puede trabajar cualquier historia.
 
@@ -72,7 +72,7 @@ description: 'Lista de tareas de la feature 003: despliegue base de MuniCAS en p
 - [ ] T275 [US1] Agregar a `deploy/servidor/nginx-municas.conf` las cabeceras de seguridad de RNF-10 según `contracts/rutas-http.md` y R-61, con `always`: `Strict-Transport-Security: max-age=31536000` (sin `includeSubDomains` ni `preload`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'` y `Referrer-Policy: strict-origin-when-cross-origin`, también en el `location` de `/build/` (que no hereda `add_header`). Se verifica en la fila 27 de `quickstart.md` (FR-005a, SC-014, R-61; depende de T234).
 - [ ] T235 [P] [US1] Crear `deploy/servidor/ssh-00-municas.conf` (`PasswordAuthentication no`, `PermitRootLogin no`, `KbdInteractiveAuthentication no`, `AllowUsers __ADMIN__ deploy`) y `deploy/servidor/fail2ban-municas.local` (jaula `sshd`, `backend = systemd`, 5 fallos en 10 minutos, bloqueo de 1 hora, acción `ufw`) (FR-009, FR-011, R-46).
 - [ ] T236 [P] [US1] Crear `deploy/servidor/aplicar-rangos-cloudflare.sh`: permite `80,443/tcp` desde cada línea de `rangos-cloudflare.txt` y elimina las reglas de rangos que ya no estén, sin tocar la regla de SSH (FR-008, R-46).
-- [ ] T237 [P] [US1] Crear `deploy/servidor/php-municas.ini` (OPcache con `validate_timestamps=1`) y `deploy/servidor/php-fpm-municas.conf` (20 procesos como máximo, `umask` 0002) según el presupuesto de memoria de R-43.
+- [ ] T237 [P] [US1] Crear `deploy/servidor/php-municas.ini` (OPcache con `validate_timestamps=1`) y `deploy/servidor/php-fpm-municas.conf` (20 procesos como máximo, `umask` 0002) según el presupuesto de memoria de R-43 (FR-013, FR-016).
 - [ ] T238 [P] [US1] Crear `deploy/servidor/mysql-municas.cnf` (`innodb_buffer_pool_size=2500M`, `default_time_zone='+00:00'`, `bind-address=127.0.0.1`), `deploy/servidor/mysql-memoria.conf` (`[Service]` con `MemoryHigh=3800M` y `MemoryMax=4G`) y `deploy/servidor/redis-municas.conf` (`bind 127.0.0.1`, `maxmemory 512mb`, `maxmemory-policy noeviction`, `appendonly yes`, `appendfsync everysec`, `include /etc/redis/municas-clave.conf`) (FR-010, FR-012, FR-013, R-43, R-45).
 - [ ] T239 [US1] Completar en `docs/operacion.md`: actualización de rangos de Cloudflare, en Laravel y `ufw` (FR-008); separar la base de datos (FR-014, R-56); abrir y volver a cerrar el registro para una demo, con `config:cache` (FR-038b); reinicios por actualizaciones de seguridad (R-43); migrar a un dominio propio sin cambiar código (FR-006a, R-60).
 
@@ -95,7 +95,7 @@ description: 'Lista de tareas de la feature 003: despliegue base de MuniCAS en p
 - [ ] T241 [US2] Crear con `php artisan make:listener` `app/Listeners/ComprobarDependencias.php` para `Illuminate\Foundation\Events\DiagnosingHealth`: abre la conexión con `DB::connection()->getPdo()` y comprueba una escritura y lectura con `Cache`; si algo falla, lanza la excepción (FR-019, R-49; deja en verde T240).
 - [ ] T242 [US2] Crear `deploy/desplegar.sh <versión>` según R-39: `flock`, ignora `SIGHUP`, registra en `shared/storage/logs/despliegues/`, enlaza `.env` y `storage`, `config:cache`, `route:cache`, `view:cache`, `event:cache`, `migrate --force --isolated`, cambio atómico con `mv -T`, `queue:restart`, `inertia:stop-ssr --graceful`, salud contra `<APP_URL>/up`, con `APP_URL` leído de `shared/.env` (sin dominio escrito en el script), cada 5 s durante 60 s como máximo. Si la salud falla, vuelve a la versión anterior, reinicia colas y SSR, y sale con error. Conserva las 5 últimas versiones y limpia carpetas a medias (FR-016 a FR-020, FR-023, R-39, R-41).
 - [ ] T243 [P] [US2] Crear `deploy/revertir.sh [versión]`: activa la versión indicada o la anterior con el mismo cambio atómico, reinicia colas y SSR y comprueba la salud (FR-024, `contracts/operacion.md`).
-- [ ] T244 [US2] Agregar a `.github/workflows/tests.yml` el job `desplegar` (`needs: ci`, solo `push` a `main`, `concurrency: { group: produccion, cancel-in-progress: false }`): construye según R-40, empaqueta sin `tests/`, `.github/` ni `.env`, copia a `releases/` con `DEPLOY_SSH_KEY` y `DEPLOY_KNOWN_HOSTS`, y ejecuta `bash deploy/desplegar.sh`. Acciones fijadas por SHA (FR-015, FR-020, FR-022, R-40, R-42).
+- [ ] T244 [US2] Agregar a `.github/workflows/tests.yml` el job `desplegar` (`needs: ci`, solo `push` a `main`, `concurrency: { group: produccion, cancel-in-progress: false }`): construye según R-40 (`composer install --no-dev` antes de compilar, porque el plugin de Wayfinder ejecuta `php artisan`), empaqueta sin `tests/`, `.github/` ni `.env`, copia a `releases/` con `DEPLOY_SSH_KEY` y `DEPLOY_KNOWN_HOSTS`, y ejecuta `bash deploy/desplegar.sh`. Acciones fijadas por SHA (FR-015, FR-020, FR-022, R-40, R-42).
 - [ ] T245 [US2] Agregar a `.github/workflows/tests.yml` el job `workers`, inactivo si `hashFiles('workers/**/wrangler.*')` está vacío; si no, `npx wrangler@<versión exacta> deploy` con `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`, sin tocar `package.json` (FR-025, R-57).
 - [ ] T246 [US2] Completar en `docs/operacion.md`: despliegue manual de emergencia, vuelta atrás y regla de migraciones compatibles con la versión anterior, en dos despliegues si es destructiva (FR-021, FR-024).
 
@@ -146,7 +146,7 @@ description: 'Lista de tareas de la feature 003: despliegue base de MuniCAS en p
 - [ ] T254 [US5] En `app/Services/CatalogoDePlanes.php`: agregar `visiblesParaLanding()` (clave `catalogo-planes:` + `basename(base_path())`, `cache_planes_segundos`, relleno con `useWritePdo()`, `Cache::get` y `Cache::put` en `try/catch` separados de la consulta y con `report`) y `olvidarCache()`. No usar `Cache::remember` (FR-040, FR-042, R-53).
 - [ ] T255 [US5] Usar `visiblesParaLanding()` en `app/Http/Controllers/LandingController.php` y actualizar su comentario, que hoy dice «sin caché» (FR-040).
 - [ ] T256 [US5] Invalidar con `DB::afterCommit` en `app/Actions/Planes/GuardarPlan.php` y `app/Actions/Planes/EliminarPlan.php`, y al terminar `database/seeders/PlanSeeder.php` (FR-041; deja en verde T253).
-- [ ] T257 [P] [US5] Crear `deploy/medir-landing.sh <etiqueta>`: 100 peticiones con `curl --resolve <host>:443:127.0.0.1`, con el host tomado de `APP_URL` en el `.env` de la versión activa, descarta la primera e imprime mediana y percentil 95 de `time_starttransfer` (FR-044, R-54, R-60).
+- [ ] T257 [P] [US5] Crear `deploy/medir-landing.sh <etiqueta>`: 100 peticiones con `curl --insecure --resolve <host>:443:127.0.0.1` (solo en loopback: el certificado de origen no es de una CA pública y se mide tiempo, no seguridad), se ejecuta como `deploy`, con el host tomado de `APP_URL` en el `.env` de la versión activa, descarta la primera e imprime mediana y percentil 95 de `time_starttransfer` (FR-044, R-54, R-60).
 
 ---
 
@@ -174,19 +174,19 @@ description: 'Lista de tareas de la feature 003: despliegue base de MuniCAS en p
 
 **Purpose**: preparar el servidor y validar, en el orden de [quickstart.md](./quickstart.md). **La fusión a `main` es parte de T266: no hacerla antes.**
 
-- [ ] T260 🧑 USUARIO [US1] **PC**: generar las llaves SSH y la llave de `age` (Fase 1 de `quickstart.md`).
-- [ ] T261 🧑 USUARIO [US1] **Contabo**: contratar el VPS (Fase 2 de `quickstart.md`).
-- [ ] T262 🧑 USUARIO [US1] **Cloudflare**: registro A con proxy para el subdominio en la zona del dominio existente (o, si el dominio aún no está en Cloudflare, agregarlo y mover sus nameservers en su registrador), apagar Bot Fight Mode, Email Obfuscation y Rocket Loader, y crear la regla de Brotli (Fase 3 de `quickstart.md`).
-- [ ] T263 🧑 USUARIO [US1] **Servidor**: base, endurecimiento, stack, MySQL, Redis y `.env` (Fases 4, 5 y 6 de `quickstart.md`; requiere T234–T238 y T275).
-- [ ] T264 🧑 USUARIO [US1] **Cloudflare y servidor**: certificado de origen, Nginx y Full (strict) (Fases 7 y 8 de `quickstart.md`).
-- [ ] T265 🧑 USUARIO [US4] **Resend, Cloudflare y servidor**: dominio, claves, SPF, DKIM, DMARC, Email Routing y `MAIL_PASSWORD` (Fase 9 de `quickstart.md`).
-- [ ] T266 🧑 USUARIO [US2] **GitHub**: secretos `DEPLOY_*`, y luego `git push`, pull request y fusión a `main` para el primer despliegue (Fases 10 y 11 de `quickstart.md`; requiere T259 y T263–T264).
-- [ ] T267 🧑 USUARIO [US3] **Servidor, Cloudflare R2 y PC**: Supervisor, planes y Súper Admin, bucket, reglas de 7 y 28 días, token, `rclone`, primer respaldo y cron (Fases 12 a 15 de `quickstart.md`; requiere T265–T266).
+- [ ] T260 🧑 USUARIO [US1] **PC**: generar las llaves SSH y la llave de `age` (Fase 1 de `quickstart.md`; FR-009, FR-032).
+- [ ] T261 🧑 USUARIO [US1] **Contabo**: contratar el VPS (Fase 2 de `quickstart.md`; FR-001, FR-013).
+- [ ] T262 🧑 USUARIO [US1] **Cloudflare**: registro A con proxy para el subdominio en la zona del dominio existente (o, si el dominio aún no está en Cloudflare, agregarlo y mover sus nameservers en su registrador), apagar Bot Fight Mode, Email Obfuscation y Rocket Loader, y crear la regla de Brotli (Fase 3 de `quickstart.md`; FR-001 a FR-005, R-60).
+- [ ] T263 🧑 USUARIO [US1] **Servidor**: base, endurecimiento, stack, MySQL, Redis y `.env` (Fases 4, 5 y 6 de `quickstart.md`; FR-008 a FR-014, FR-028; requiere T234–T238 y T275).
+- [ ] T264 🧑 USUARIO [US1] **Cloudflare y servidor**: certificado de origen, Nginx y Full (strict) (Fases 7 y 8 de `quickstart.md`; FR-001, FR-003, FR-005a).
+- [ ] T265 🧑 USUARIO [US4] **Resend, Cloudflare y servidor**: dominio, claves, SPF, DKIM, DMARC, Email Routing y `MAIL_PASSWORD` (Fase 9 de `quickstart.md`; FR-035 a FR-037).
+- [ ] T266 🧑 USUARIO [US2] **GitHub**: secretos `DEPLOY_*`, y luego `git push`, pull request y fusión a `main` para el primer despliegue (Fases 10 y 11 de `quickstart.md`; FR-015, FR-028; requiere T259 y T263–T264).
+- [ ] T267 🧑 USUARIO [US3] **Servidor, Cloudflare R2 y PC**: Supervisor, planes y Súper Admin, bucket, reglas de 7 y 28 días, token, `rclone`, primer respaldo y cron (Fases 12 a 15 de `quickstart.md`; FR-026, FR-030 a FR-034, FR-039; requiere T265–T266).
 - [ ] T268 🧑 USUARIO [US1] Validar y registrar las filas 1 a 12, 24 y 27 en `specs/003-despliegue-produccion/checklists/verificacion-manual.md` (FR-001 a FR-013, FR-005a, FR-038a, SC-001 a SC-003, SC-014).
 - [ ] T269 🧑 USUARIO [US2] Validar y registrar las filas 13 a 16: sonda durante una fusión, CI en rojo, versión con salud defectuosa, despliegue manual y vuelta atrás (FR-015 a FR-024, SC-004 a SC-006).
 - [ ] T270 🧑 USUARIO [US3] Validar y registrar la fila 17 y la ejecución de `municas:anonimizar-demos` (FR-026, FR-027, FR-042, SC-007).
 - [ ] T271 🧑 USUARIO [US4] Validar y registrar las filas 19 a 23: 7 días de respaldos, aviso de fallo, restauración, correo a Gmail y Outlook, y buzón de contacto (FR-030 a FR-037, SC-009, SC-010).
-- [ ] T272 🧑 USUARIO [US5] **Servidor**: ejecutar `deploy/medir-landing.sh` con caché, sin caché y otra vez con caché, y registrar la fila 25 (FR-044, SC-011).
+- [ ] T272 🧑 USUARIO [US5] **Servidor**: ejecutar como `deploy` (`sudo -u deploy bash deploy/medir-landing.sh`) con caché, sin caché y otra vez con caché, y registrar la fila 25 (FR-044, SC-011).
 - [ ] T273 🧑 USUARIO [US6] **Navegador**: medir Lighthouse con 3 corridas sobre `https://<DOMINIO>` y registrar la fila 26, cumpla o no (FR-045, SC-012).
 - [ ] T274 Cerrar la feature: revisar que `specs/003-despliegue-produccion/checklists/verificacion-manual.md` esté completa, correr `composer check` y `npm run check`, y resumir resultados y pendientes (SC-001 a SC-014).
 
