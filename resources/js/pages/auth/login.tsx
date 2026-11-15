@@ -1,4 +1,4 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
 import { LockKeyhole } from 'lucide-react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -17,6 +17,7 @@ import PasskeyVerify from '@/components/passkey-verify';
 type Props = {
     status?: string;
     canResetPassword: boolean;
+    registroAbierto: boolean;
 };
 
 export default function Login({ status, canResetPassword }: Props) {
@@ -123,16 +124,23 @@ export default function Login({ status, canResetPassword }: Props) {
     );
 }
 
-/** Bajo la tarjeta: registro del postulante y aviso para el personal. */
+/**
+ * Bajo la tarjeta: registro del postulante y aviso para el personal. Con el registro cerrado
+ * no se ofrece «Crear cuenta» (spec 003, FR-038a).
+ */
 function PieDelLogin() {
+    const { registroAbierto } = usePage<Props>().props;
+
     return (
         <div className="flex flex-col gap-2 text-center">
-            <p className="text-cuerpo text-muted-foreground">
-                ¿Sin cuenta de postulante?{' '}
-                <TextLink href={register()} tabIndex={5}>
-                    Crear cuenta
-                </TextLink>
-            </p>
+            {registroAbierto && (
+                <p className="text-cuerpo text-muted-foreground">
+                    ¿Sin cuenta de postulante?{' '}
+                    <TextLink href={register()} tabIndex={5}>
+                        Crear cuenta
+                    </TextLink>
+                </p>
+            )}
             <p className="text-ayuda text-muted-foreground">
                 El personal municipal entra por invitación.
             </p>
