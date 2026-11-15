@@ -45,7 +45,7 @@ description: 'Lista de tareas de la feature 003: despliegue base de MuniCAS en p
 
 **Purpose**: los scripts se validan en el CI desde el primer commit que los agregue.
 
-- [ ] T227 Agregar a `.github/workflows/tests.yml`, dentro del job `ci`, un paso que ejecute `find deploy -name '*.sh' -print0 | xargs -0 -r shellcheck` (viene instalado en el runner; FR-015, R-42).
+- [x] T227 Agregar a `.github/workflows/tests.yml`, dentro del job `ci`, un paso que ejecute `find deploy -name '*.sh' -print0 | xargs -0 -r shellcheck` (viene instalado en el runner; FR-015, R-42).
 
 **Checkpoint**: ya se puede trabajar cualquier historia.
 

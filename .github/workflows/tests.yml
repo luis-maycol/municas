@@ -41,6 +41,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Shellcheck de los scripts de despliegue
+        run: find deploy -name '*.sh' -print0 | xargs -0 -r shellcheck
+
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
