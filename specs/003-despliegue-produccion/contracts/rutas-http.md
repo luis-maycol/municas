@@ -2,6 +2,18 @@
 
 No hay rutas nuevas. Los nombres de ruta y las funciones de Wayfinder no cambian.
 
+## Cabeceras de seguridad (todas las respuestas HTTPS, FR-005a)
+
+Las agrega Nginx, no la aplicación (research R-61). Aparecen también en errores, redirecciones y `/build/`.
+
+| Cabecera                    | Valor                             |
+| --------------------------- | --------------------------------- |
+| `Strict-Transport-Security` | `max-age=31536000`                |
+| `X-Content-Type-Options`    | `nosniff`                         |
+| `X-Frame-Options`           | `DENY`                            |
+| `Content-Security-Policy`   | `frame-ancestors 'none'`          |
+| `Referrer-Policy`           | `strict-origin-when-cross-origin` |
+
 ## `GET /up` (salud, FR-019)
 
 | Estado del sistema                 | Respuesta                                        |

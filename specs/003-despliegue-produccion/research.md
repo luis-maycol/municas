@@ -194,6 +194,17 @@ No quedaron marcas `NEEDS CLARIFICATION` en la spec (aclarada el 2026-11-08). Es
 - **Migración a un dominio propio**: sin cambiar código. Se repiten DNS, certificado, correo y la plantilla de Nginx con el dominio nuevo, se cambian tres variables y se recargan las cachés; el dominio anterior queda con una redirección 301 al nuevo. Efectos aceptados: se pierden las sesiones abiertas y las llaves de acceso registradas (ligadas al dominio anterior); el personal entra con contraseña y doble factor y registra otra. Procedimiento en `quickstart.md` y en `docs/operacion.md`.
 - **Alternativas**: comprar `municas.site` (costo sin necesidad hoy; queda como la migración descrita); configuración parcial por CNAME sin mover nameservers (requiere un plan de pago de Cloudflare); subdominio de segundo nivel (exige Advanced Certificate Manager, de pago).
 
+## R-61 Cabeceras de seguridad HTTP (FR-005a, RNF-10)
+
+- **Decisión**: las define Nginx en el bloque HTTPS de `<DOMINIO>`, con `always` para que salgan también en errores y redirecciones:
+    - `Strict-Transport-Security: max-age=31536000`: un año, **sin** `includeSubDomains` ni `preload`, porque `<DOMINIO>` es un subdominio de un dominio del usuario y no debe imponer HTTPS a otros nombres ni entrar a la lista de precarga.
+    - `X-Content-Type-Options: nosniff`.
+    - Política de marcos: `X-Frame-Options: DENY` y `Content-Security-Policy: frame-ancestors 'none'`. MuniCAS no se muestra dentro de otras páginas; `frame-ancestors` es la forma vigente y `X-Frame-Options` cubre navegadores antiguos. Esta spec no define una CSP completa.
+    - `Referrer-Policy: strict-origin-when-cross-origin`: los enlaces salientes no llevan rutas ni consultas internas.
+- **Herencia de Nginx**: un `location` con su propio `add_header` (el de `/build/`, con `Cache-Control`) deja de heredar los del `server`. Por eso las cuatro cabeceras viven en un archivo que se incluye en ambos niveles, o se repiten en ese `location`.
+- **Por qué en Nginx**: lo pide el usuario y cubre también lo que no pasa por PHP (los recursos de `/build/`). Se verifica a mano, con `curl -sI`, en la fila 27 de la validación.
+- **Alternativas**: middleware de Laravel (no cubre `/build/` ni las respuestas de Nginx); HSTS desde Cloudflare (ajuste de toda la zona, que afectaría a los otros sitios del dominio).
+
 ## Fuentes consultadas (2026-11-08)
 
 - Resend: [precios](https://resend.com/pricing), [SMTP](https://resend.com/docs/send-with-smtp), [tres dominios gratuitos](https://resend.com/changelog/three-domains-on-the-free-tier).

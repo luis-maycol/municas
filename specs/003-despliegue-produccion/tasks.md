@@ -36,7 +36,7 @@ description: 'Lista de tareas de la feature 003: despliegue base de MuniCAS en p
 
 - [ ] T223 [P] Crear `deploy/servidor/rangos-cloudflare.txt` con los rangos oficiales de https://www.cloudflare.com/ips-v4 e https://www.cloudflare.com/ips-v6, uno por línea, sin comentarios (FR-007, FR-008, R-46).
 - [ ] T224 Ampliar `config/municas.php` con: `registro_postulantes_abierto` (`match (env('MUNICAS_REGISTRO_POSTULANTES'))`: `'abierto'` ⇒ `true`, `'cerrado'` ⇒ `false`, y por defecto `in_array(env('APP_ENV'), ['local', 'testing'], true)`), `cache_planes` = `(bool) env('MUNICAS_CACHE_PLANES', true)`, `cache_planes_segundos` = `3600` y `rangos_cloudflare` (líneas no vacías de `deploy/servidor/rangos-cloudflare.txt`). Documentar las dos variables en `.env.example` y agregar `<env name="MUNICAS_CACHE_PLANES" value="false"/>` a `phpunit.xml` (FR-038, FR-043, R-53, R-55; depende de T223).
-- [ ] T225 [P] Crear `specs/003-despliegue-produccion/checklists/verificacion-manual.md` con las 26 comprobaciones de la tabla de validación de `quickstart.md` y columnas Resultado, Evidencia y Fecha. Las capturas no van al repositorio; se citan por nombre (R-59).
+- [ ] T225 [P] Crear `specs/003-despliegue-produccion/checklists/verificacion-manual.md` con las 27 comprobaciones de la tabla de validación de `quickstart.md` y columnas Resultado, Evidencia y Fecha. Las capturas no van al repositorio; se citan por nombre (R-59).
 - [ ] T226 [P] Crear `docs/operacion.md` con un título por cada procedimiento listado en `contracts/operacion.md`, para completarlos en las historias (FR-024, R-58).
 
 ---
@@ -69,6 +69,7 @@ description: 'Lista de tareas de la feature 003: despliegue base de MuniCAS en p
 - [ ] T232 [US1] En `app/Providers/FortifyServiceProvider.php`: `registerView` renderiza `auth/registro-cerrado` si está cerrado y agrega `avisoDatosFicticios` (abierto y `app()->isProduction()`); `loginView` agrega `registroAbierto`. No se toca `canRegister` (FR-038a, FR-038b, `contracts/rutas-http.md`).
 - [ ] T233 [US1] Crear `resources/js/pages/auth/registro-cerrado.tsx` con el diseño de autenticación existente: «El registro de postulantes abrirá pronto» y enlaces con Wayfinder a la landing y al inicio de sesión. Mostrar en `resources/js/pages/auth/register.tsx` el aviso «usa solo datos ficticios» si `avisoDatosFicticios`, y ocultar en `resources/js/pages/auth/login.tsx` la línea «¿Sin cuenta de postulante? Crear cuenta» si `registroAbierto` es falso (FR-038a, FR-038b; deja en verde T229).
 - [ ] T234 [P] [US1] Crear `deploy/servidor/nginx-municas.conf`: `default_server` con `ssl_reject_handshake on` y `return 444`; `server_name` con el marcador `__DOMINIO__` (sin dominios escritos); `www.__DOMINIO__` redirige con 301 a `https://__DOMINIO__$request_uri` (solo tiene efecto si el dominio es raíz, FR-002); HTTP a HTTPS; raíz `/var/www/municas/current/public`; `SCRIPT_FILENAME` y `DOCUMENT_ROOT` con `$realpath_root`; `/build/` con `Cache-Control: public, max-age=31536000, immutable`; sin compresión propia; certificado en `/etc/ssl/municas/origen.{pem,key}` (FR-001 a FR-006a, R-41, R-46, R-47, R-60).
+- [ ] T275 [US1] Agregar a `deploy/servidor/nginx-municas.conf` las cabeceras de seguridad de RNF-10 según `contracts/rutas-http.md` y R-61, con `always`: `Strict-Transport-Security: max-age=31536000` (sin `includeSubDomains` ni `preload`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'` y `Referrer-Policy: strict-origin-when-cross-origin`, también en el `location` de `/build/` (que no hereda `add_header`). Se verifica en la fila 27 de `quickstart.md` (FR-005a, SC-014, R-61; depende de T234).
 - [ ] T235 [P] [US1] Crear `deploy/servidor/ssh-00-municas.conf` (`PasswordAuthentication no`, `PermitRootLogin no`, `KbdInteractiveAuthentication no`, `AllowUsers __ADMIN__ deploy`) y `deploy/servidor/fail2ban-municas.local` (jaula `sshd`, `backend = systemd`, 5 fallos en 10 minutos, bloqueo de 1 hora, acción `ufw`) (FR-009, FR-011, R-46).
 - [ ] T236 [P] [US1] Crear `deploy/servidor/aplicar-rangos-cloudflare.sh`: permite `80,443/tcp` desde cada línea de `rangos-cloudflare.txt` y elimina las reglas de rangos que ya no estén, sin tocar la regla de SSH (FR-008, R-46).
 - [ ] T237 [P] [US1] Crear `deploy/servidor/php-municas.ini` (OPcache con `validate_timestamps=1`) y `deploy/servidor/php-fpm-municas.conf` (20 procesos como máximo, `umask` 0002) según el presupuesto de memoria de R-43.
@@ -176,18 +177,18 @@ description: 'Lista de tareas de la feature 003: despliegue base de MuniCAS en p
 - [ ] T260 🧑 USUARIO [US1] **PC**: generar las llaves SSH y la llave de `age` (Fase 1 de `quickstart.md`).
 - [ ] T261 🧑 USUARIO [US1] **Contabo**: contratar el VPS (Fase 2 de `quickstart.md`).
 - [ ] T262 🧑 USUARIO [US1] **Cloudflare**: registro A con proxy para el subdominio en la zona del dominio existente (o, si el dominio aún no está en Cloudflare, agregarlo y mover sus nameservers en su registrador), apagar Bot Fight Mode, Email Obfuscation y Rocket Loader, y crear la regla de Brotli (Fase 3 de `quickstart.md`).
-- [ ] T263 🧑 USUARIO [US1] **Servidor**: base, endurecimiento, stack, MySQL, Redis y `.env` (Fases 4, 5 y 6 de `quickstart.md`; requiere T234–T238).
+- [ ] T263 🧑 USUARIO [US1] **Servidor**: base, endurecimiento, stack, MySQL, Redis y `.env` (Fases 4, 5 y 6 de `quickstart.md`; requiere T234–T238 y T275).
 - [ ] T264 🧑 USUARIO [US1] **Cloudflare y servidor**: certificado de origen, Nginx y Full (strict) (Fases 7 y 8 de `quickstart.md`).
 - [ ] T265 🧑 USUARIO [US4] **Resend, Cloudflare y servidor**: dominio, claves, SPF, DKIM, DMARC, Email Routing y `MAIL_PASSWORD` (Fase 9 de `quickstart.md`).
 - [ ] T266 🧑 USUARIO [US2] **GitHub**: secretos `DEPLOY_*`, y luego `git push`, pull request y fusión a `main` para el primer despliegue (Fases 10 y 11 de `quickstart.md`; requiere T259 y T263–T264).
 - [ ] T267 🧑 USUARIO [US3] **Servidor, Cloudflare R2 y PC**: Supervisor, planes y Súper Admin, bucket, reglas de 7 y 28 días, token, `rclone`, primer respaldo y cron (Fases 12 a 15 de `quickstart.md`; requiere T265–T266).
-- [ ] T268 🧑 USUARIO [US1] Validar y registrar las filas 1 a 12 y 24 en `specs/003-despliegue-produccion/checklists/verificacion-manual.md` (FR-001 a FR-013, FR-038a, SC-001 a SC-003).
+- [ ] T268 🧑 USUARIO [US1] Validar y registrar las filas 1 a 12, 24 y 27 en `specs/003-despliegue-produccion/checklists/verificacion-manual.md` (FR-001 a FR-013, FR-005a, FR-038a, SC-001 a SC-003, SC-014).
 - [ ] T269 🧑 USUARIO [US2] Validar y registrar las filas 13 a 16: sonda durante una fusión, CI en rojo, versión con salud defectuosa, despliegue manual y vuelta atrás (FR-015 a FR-024, SC-004 a SC-006).
 - [ ] T270 🧑 USUARIO [US3] Validar y registrar la fila 17 y la ejecución de `municas:anonimizar-demos` (FR-026, FR-027, FR-042, SC-007).
 - [ ] T271 🧑 USUARIO [US4] Validar y registrar las filas 19 a 23: 7 días de respaldos, aviso de fallo, restauración, correo a Gmail y Outlook, y buzón de contacto (FR-030 a FR-037, SC-009, SC-010).
 - [ ] T272 🧑 USUARIO [US5] **Servidor**: ejecutar `deploy/medir-landing.sh` con caché, sin caché y otra vez con caché, y registrar la fila 25 (FR-044, SC-011).
 - [ ] T273 🧑 USUARIO [US6] **Navegador**: medir Lighthouse con 3 corridas sobre `https://<DOMINIO>` y registrar la fila 26, cumpla o no (FR-045, SC-012).
-- [ ] T274 Cerrar la feature: revisar que `specs/003-despliegue-produccion/checklists/verificacion-manual.md` esté completa, correr `composer check` y `npm run check`, y resumir resultados y pendientes (SC-001 a SC-013).
+- [ ] T274 Cerrar la feature: revisar que `specs/003-despliegue-produccion/checklists/verificacion-manual.md` esté completa, correr `composer check` y `npm run check`, y resumir resultados y pendientes (SC-001 a SC-014).
 
 ---
 
@@ -207,7 +208,7 @@ description: 'Lista de tareas de la feature 003: despliegue base de MuniCAS en p
 ### Within Each User Story
 
 - Pruebas primero, en rojo hasta la tarea indicada; luego el código, las plantillas y el runbook.
-- `bootstrap/app.php` lo tocan T230 y T231; `FortifyServiceProvider.php`, T231 y T232; `.github/workflows/tests.yml`, T227, T244 y T245; `docs/operacion.md`, T226, T239, T246, T249 y T251: no se hacen en paralelo entre sí.
+- `bootstrap/app.php` lo tocan T230 y T231; `FortifyServiceProvider.php`, T231 y T232; `.github/workflows/tests.yml`, T227, T244 y T245; `deploy/servidor/nginx-municas.conf`, T234 y T275; `docs/operacion.md`, T226, T239, T246, T249 y T251: no se hacen en paralelo entre sí.
 
 ### Parallel Opportunities
 

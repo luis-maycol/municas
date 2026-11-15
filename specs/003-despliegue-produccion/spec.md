@@ -48,6 +48,7 @@ Un funcionario municipal escribe la dirección de MuniCAS (el dominio configurad
 8. **Given** producción sin el interruptor de registro definido, **When** un visitante abre la página de registro o envía su formulario directamente, **Then** no se crea ninguna cuenta y ve «El registro de postulantes abrirá pronto».
 9. **Given** el registro cerrado, **When** un visitante recorre la landing y el inicio de sesión, **Then** no se le ofrece «Crear cuenta».
 10. **Given** el registro abierto temporalmente en producción para una demo, **When** un visitante abre la página de registro, **Then** puede crear su cuenta y ve el aviso «usa solo datos ficticios».
+11. **Given** cualquier respuesta de `https://<DOMINIO>` (página, error o recurso de `/build/`), **When** se revisan sus cabeceras, **Then** incluye HSTS, `X-Content-Type-Options: nosniff`, la política de marcos y la política de referencia.
 
 ---
 
@@ -167,6 +168,7 @@ Con el sitio desplegado, con dibujado en el servidor y compresión, el equipo vu
 - **FR-003**: La conexión entre Cloudflare y el servidor MUST ir cifrada y con el certificado de origen validado (modo Full strict).
 - **FR-004**: La landing y el inicio de sesión MUST entregar su contenido dibujado desde el servidor. Si ese proceso no está disponible, las páginas MUST seguir funcionando dibujadas en el navegador.
 - **FR-005**: El borde MUST comprimir con Brotli y guardar en caché solo recursos estáticos versionados. El HTML, las respuestas con sesión y la verificación de salud MUST NOT guardarse en la caché del borde.
+- **FR-005a**: Toda respuesta HTTPS del sitio, incluidas las de error, las redirecciones y los recursos estáticos, MUST llevar las cabeceras de seguridad que promete RNF-10, definidas en la plantilla de Nginx: `Strict-Transport-Security` (HSTS), `X-Content-Type-Options: nosniff`, una política de marcos que impida mostrar el sitio dentro de páginas ajenas (`X-Frame-Options` y `frame-ancestors`) y una política de referencia (`Referrer-Policy`). La verificación MUST estar en la guía de puesta en marcha.
 - **FR-006**: La aplicación MUST correr en modo producción, sin información de depuración visible, y las funciones que dependen del dominio (cookies seguras, llaves de acceso, enlaces en correos) MUST funcionar con el dominio configurado.
 - **FR-006a**: Cambiar el dominio configurado, por ejemplo al migrar a un dominio propio, MUST requerir solo configuración: `APP_URL` y las variables de correo y contacto, los registros DNS, el certificado de origen y la plantilla de Nginx generada con el nuevo dominio. MUST NOT requerir cambios de código. El procedimiento MUST estar documentado, incluida la redirección permanente del dominio anterior y el efecto sobre las llaves de acceso ya registradas.
 - **FR-007**: La aplicación MUST identificar la IP real del visitante detrás de Cloudflare, de modo que los límites por IP existentes (inicio de sesión, solicitudes de demo) distingan visitantes, y MUST confiar en ese dato solo cuando la petición viene de Cloudflare.
@@ -264,6 +266,7 @@ Con el sitio desplegado, con dibujado en el servidor y compresión, el equipo vu
 - **SC-011**: Un cambio de plan se ve en la siguiente carga de la landing en el 100 % de los casos, y queda publicada la comparación con y sin caché; con caché el tiempo no es peor que sin ella.
 - **SC-012**: El resultado de la landing desplegada frente a las metas de la 002 queda registrado por escrito, indicando si cumple o no.
 - **SC-013**: Con el registro cerrado, el 100 % de los intentos de registro, incluidos los envíos directos, terminan sin crear ninguna cuenta.
+- **SC-014**: El 100 % de las respuestas revisadas (landing, inicio de sesión, un error 404 y un recurso de `/build/`) llevan todas las cabeceras de seguridad de FR-005a (las cinco de `contracts/rutas-http.md`).
 
 ## Assumptions
 

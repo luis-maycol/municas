@@ -331,6 +331,7 @@ Se registra en `checklists/verificacion-manual.md`, con fecha y evidencia.
 | 24  | Con registro cerrado, abrir `/register`, y `/login`                                               | Aviso visible; sin «Crear cuenta»                       | FR-038a                     |
 | 25  | `deploy/medir-landing.sh` con y sin caché                                                         | Mediana y p95 registrados                               | FR-044, SC-011              |
 | 26  | Lighthouse móvil, Slow 3G, 390 px, mediana de 3 corridas                                          | Resultado registrado, cumpla o no                       | FR-045, SC-012              |
+| 27  | **PC**: `curl -sI` a `https://<DOMINIO>/`, `/login`, `/no-existe` y un archivo de `/build/`       | Las 5 cabeceras de `contracts/rutas-http.md` en las 4   | FR-005a, SC-014             |
 
 ## Matriz requisito → prueba automática
 
