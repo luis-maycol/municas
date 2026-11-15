@@ -16,6 +16,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
@@ -50,6 +51,19 @@ class AppServiceProvider extends ServiceProvider
         $this->configureAuthentication();
         $this->configureGates();
         $this->configureRateLimiting();
+        $this->configureTrustedProxies();
+    }
+
+    /**
+     * Solo los rangos publicados por Cloudflare pueden informar la IP real del visitante
+     * (FR-007, R-48). Fuera de ellos, X-Forwarded-For y X-Forwarded-Proto se ignoran.
+     */
+    protected function configureTrustedProxies(): void
+    {
+        /** @var list<string> $rangos */
+        $rangos = config('municas.rangos_cloudflare');
+
+        TrustProxies::at($rangos);
     }
 
     /**
