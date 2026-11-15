@@ -37,7 +37,7 @@ description: 'Lista de tareas de la feature 003: despliegue base de MuniCAS en p
 - [x] T223 [P] Crear `deploy/servidor/rangos-cloudflare.txt` con los rangos oficiales de https://www.cloudflare.com/ips-v4 e https://www.cloudflare.com/ips-v6, uno por línea, sin comentarios (FR-007, FR-008, R-46).
 - [x] T224 Ampliar `config/municas.php` con: `registro_postulantes_abierto` (`match (env('MUNICAS_REGISTRO_POSTULANTES'))`: `'abierto'` ⇒ `true`, `'cerrado'` ⇒ `false`, y por defecto `in_array(env('APP_ENV'), ['local', 'testing'], true)`), `cache_planes` = `(bool) env('MUNICAS_CACHE_PLANES', true)`, `cache_planes_segundos` = `3600` y `rangos_cloudflare` (líneas no vacías de `deploy/servidor/rangos-cloudflare.txt`). Documentar las dos variables en `.env.example` y agregar `<env name="MUNICAS_CACHE_PLANES" value="false"/>` a `phpunit.xml` (FR-038, FR-043, R-53, R-55; depende de T223).
 - [x] T225 [P] Crear `specs/003-despliegue-produccion/checklists/verificacion-manual.md` con las 27 comprobaciones de la tabla de validación de `quickstart.md` y columnas Resultado, Evidencia y Fecha. Las capturas no van al repositorio; se citan por nombre (SC-001 a SC-014, R-59).
-- [ ] T226 [P] Crear `docs/operacion.md` con un título por cada procedimiento listado en `contracts/operacion.md`, para completarlos en las historias (FR-024, R-58).
+- [x] T226 [P] Crear `docs/operacion.md` con un título por cada procedimiento listado en `contracts/operacion.md`, para completarlos en las historias (FR-024, R-58).
 
 ---
 
