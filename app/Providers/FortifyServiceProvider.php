@@ -195,11 +195,12 @@ class FortifyServiceProvider extends ServiceProvider
             );
         });
 
-        // Fortify no ofrece limitador configurable para POST /register: se añade a su ruta.
+        // Fortify no ofrece limitador configurable para POST /register: se añade a su ruta, junto al
+        // interruptor del registro de postulantes, que corta antes de validar (FR-038a, R-55).
         $this->app->booted(function (): void {
             $rutas = Route::getRoutes();
             $rutas->refreshNameLookups();
-            $rutas->getByName('register.store')?->middleware('throttle:registro');
+            $rutas->getByName('register.store')?->middleware(['throttle:registro', 'registro.abierto']);
         });
     }
 
