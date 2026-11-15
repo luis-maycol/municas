@@ -72,6 +72,55 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Registro de postulantes
+    |--------------------------------------------------------------------------
+    |
+    | Interruptor del registro público de postulantes (spec 003, FR-038, R-55):
+    | `abierto` o `cerrado`. Sin valor o con uno no reconocido, solo queda
+    | abierto en local y en pruebas: producción falla cerrado mientras no
+    | exista el acuerdo de tratamiento de datos.
+    |
+    */
+
+    'registro_postulantes_abierto' => match (env('MUNICAS_REGISTRO_POSTULANTES')) {
+        'abierto' => true,
+        'cerrado' => false,
+        default => in_array(env('APP_ENV'), ['local', 'testing'], true),
+    },
+
+    /*
+    |--------------------------------------------------------------------------
+    | Caché del catálogo de planes
+    |--------------------------------------------------------------------------
+    |
+    | La landing lee el catálogo público desde la caché (FR-040). El interruptor
+    | permite medir con y sin caché (FR-043); el vencimiento es una red de
+    | seguridad, porque cada cambio de plan borra la clave (FR-041, R-53).
+    |
+    */
+
+    'cache_planes' => (bool) env('MUNICAS_CACHE_PLANES', true),
+
+    'cache_planes_segundos' => 3600,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Rangos de IP de Cloudflare
+    |--------------------------------------------------------------------------
+    |
+    | Proxies de confianza para obtener la IP real del visitante (FR-007, R-48).
+    | La lista vive en deploy/servidor/rangos-cloudflare.txt, la misma que usa
+    | el firewall del servidor.
+    |
+    */
+
+    'rangos_cloudflare' => array_values(array_filter(array_map(
+        trim(...),
+        file(base_path('deploy/servidor/rangos-cloudflare.txt')) ?: [],
+    ))),
+
+    /*
+    |--------------------------------------------------------------------------
     | Datos de prueba
     |--------------------------------------------------------------------------
     |
