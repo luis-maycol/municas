@@ -5,7 +5,7 @@ Guía para preparar el servidor por primera vez, en orden. Cada fase indica **d�
 ## Antes de empezar
 
 - **Ninguna contraseña, llave privada o token va al chat, al repositorio ni a un archivo de esta guía.** Los escribes solo en los paneles, en tu gestor de contraseñas o directamente en el servidor. Los comandos generan varias claves sin mostrarlas. Las llaves **públicas** (SSH y `age`) no son secretas.
-- Reemplaza `<IP_DEL_VPS>` y `<ADMIN>` (tu usuario de administración, por ejemplo `luis`).
+- Reemplaza `<IP_DEL_VPS>`, `<ADMIN>` (tu usuario de administración, por ejemplo `luis`) y `<DOMINIO>` (el subdominio completo donde se publica MuniCAS, por ejemplo `municas.<tu-dominio>`). El dominio no está escrito en el código: vive en `APP_URL` y en la plantilla de Nginx, que lleva el marcador `__DOMINIO__`.
 - Necesitas un gestor de contraseñas y Git Bash en tu PC. Los comandos marcados **PC** van en Git Bash; los marcados **Servidor**, por SSH.
 - Las fases 1 a 3 se pueden hacer ya. Desde la fase 4 hacen falta los archivos de `deploy/servidor/`, que crea la implementación de la 003.
 - **No fusiones la rama a `main` antes de la fase 11**: la fusión dispara el despliegue.
@@ -31,24 +31,23 @@ Guarda el contenido de `municas-respaldos.key` en tu gestor de contraseñas, haz
 2. Define la contraseña de root desde tu gestor; si el pedido lo permite, agrega el contenido de `~/.ssh/municas_admin.pub`.
 3. Anota la IP.
 
-## Fase 3. Cloudflare y Namecheap
+## Fase 3. Cloudflare: el subdominio
+
+MuniCAS se publica en un subdominio de primer nivel de un dominio que ya tienes (por ejemplo `municas.<tu-dominio>`). Ese nombre completo es `<DOMINIO>`. No se compra ningún dominio.
 
 **Panel de Cloudflare**:
 
-1. Agrega `municas.site` en el plan gratuito y anota sus dos nameservers.
-2. En DNS, crea dos registros A con proxy activado: `@` y `www`, ambos a `<IP_DEL_VPS>`.
+1. **Si tu dominio ya está en Cloudflare**: entra a su zona y, en DNS, crea un registro A con proxy activado (nube naranja) con el nombre del subdominio (`municas`) y el contenido `<IP_DEL_VPS>`. No crees `www`: en un subdominio no se usa (spec FR-002).
+2. **Si tu dominio aún no está en Cloudflare**: agrégalo en el plan gratuito, revisa que Cloudflare haya importado **todos** los registros actuales (correo, otros sitios) antes de seguir y anota sus dos nameservers. En el panel de tu registrador, reemplaza los nameservers por los dos de Cloudflare. Luego crea el registro A del punto 1.
 
-**Panel de Namecheap**: si aún no está hecho, en Domain List → Manage → Nameservers elige Custom DNS y pon los dos de Cloudflare. Comprueba:
+**PC**: `nslookup -type=NS <tu-dominio>` debe mostrar los nameservers de Cloudflare, y `nslookup <DOMINIO>` debe responder con IP de Cloudflare (no la del VPS).
 
-**PC**: `nslookup -type=NS municas.site` debe mostrar los nameservers de Cloudflare.
+**Panel de Cloudflare** (ajustes; el SSL va en la fase 8). La zona puede tener otros sitios tuyos: donde se puede, el ajuste se limita al subdominio con una regla cuyo filtro es «Hostname equals `<DOMINIO>`».
 
-**Panel de Cloudflare** (ajustes; el SSL va en la fase 8):
-
-- Security → Bots: **Bot Fight Mode apagado**.
-- Security → Settings: **Email Address Obfuscation apagado**.
-- Speed: **Rocket Loader apagado**.
-- Caching → Configuration: Browser Cache TTL en «Respect Existing Headers». No crees reglas de «Cache Everything».
-- Rules → Compression Rules: una regla para todas las peticiones que prefiera **Brotli** (el plan gratuito usa Zstandard por defecto).
+- Rules → Configuration Rules, una regla para `<DOMINIO>`: **Email Address Obfuscation apagado** y **Rocket Loader apagado**.
+- Security → Bots: **Bot Fight Mode apagado**. Es un ajuste de toda la zona (no admite reglas por nombre); afecta también a tus otros sitios del dominio.
+- Rules → Cache Rules, una regla para `<DOMINIO>`: Browser TTL «Respect origin» (o, si toda la zona ya usa «Respect Existing Headers», no hace falta). No crees reglas de «Cache Everything».
+- Rules → Compression Rules: una regla para `<DOMINIO>` que prefiera **Brotli** (el plan gratuito usa Zstandard por defecto).
 
 ## Fase 4. Base del servidor y endurecimiento
 
@@ -163,7 +162,7 @@ En el editor agrega el resto de variables de [contracts/operacion.md](./contract
 
 ## Fase 7. PHP y Nginx con el certificado de origen
 
-**Panel de Cloudflare**: SSL/TLS → Origin Server → Create Certificate, para `municas.site` y `*.municas.site`. Se muestra una sola vez: deja la pestaña abierta.
+**Panel de Cloudflare**: SSL/TLS → Origin Server → Create Certificate, solo para `<DOMINIO>` (si algún día el dominio configurado es raíz, también `www.<DOMINIO>`). Se muestra una sola vez: deja la pestaña abierta.
 
 **Servidor**:
 
@@ -176,6 +175,8 @@ sudo chmod 600 /etc/ssl/municas/origen.key
 sudo cp php-municas.ini /etc/php/8.3/fpm/conf.d/90-municas.ini
 sudo cp php-fpm-municas.conf /etc/php/8.3/fpm/pool.d/zz-municas.conf
 sudo systemctl restart php8.3-fpm
+sed -i "s/__DOMINIO__/<DOMINIO>/g" nginx-municas.conf
+grep -c __DOMINIO__ nginx-municas.conf      # debe ser 0
 sudo cp nginx-municas.conf /etc/nginx/sites-available/municas
 sudo ln -s /etc/nginx/sites-available/municas /etc/nginx/sites-enabled/municas
 sudo rm -f /etc/nginx/sites-enabled/default
@@ -186,16 +187,17 @@ sudo nginx -t && sudo systemctl reload nginx
 
 **Panel de Cloudflare**:
 
-- SSL/TLS → Overview: **Full (strict)**.
-- SSL/TLS → Edge Certificates: **Always Use HTTPS** activado y TLS mínimo 1.2.
+- **Full (strict)** para `<DOMINIO>`: si la zona solo tiene a MuniCAS, en SSL/TLS → Overview; si tiene otros sitios con otro modo, en la Configuration Rule de la fase 3 (ajuste «SSL: Full (strict)»), para no cambiarlos.
+- SSL/TLS → Edge Certificates: **Always Use HTTPS** y TLS mínimo 1.2. Ambos son de toda la zona: actívalos si tus otros sitios lo soportan. Si no, MuniCAS no depende de ellos: Nginx ya redirige HTTP a HTTPS.
+- **PC**: `curl -sI https://<DOMINIO>` no debe dar error de certificado (el certificado universal del borde cubre los subdominios de primer nivel).
 
 ## Fase 9. Correo
 
-**Panel de Resend**: crea la cuenta, agrega el dominio `municas.site` y una clave con permiso de envío limitada a ese dominio.
+**Panel de Resend**: crea la cuenta, agrega como dominio el subdominio `<DOMINIO>` (no tu dominio raíz) y una clave con permiso de envío limitada a ese dominio. El correo sale desde `notificaciones@<DOMINIO>`.
 
-**Panel de Cloudflare**, DNS: crea sin proxy los registros que indique Resend y este DMARC (TXT en `_dmarc`): `v=DMARC1; p=none; rua=mailto:contacto@municas.site`. Espera a que Resend marque el dominio como verificado.
+**Panel de Cloudflare**, DNS de tu zona: crea sin proxy los registros que indique Resend (quedan bajo el subdominio: `resend._domainkey.<DOMINIO>` y `send.<DOMINIO>`) y este DMARC propio del subdominio (TXT en `_dmarc.<DOMINIO>`): `v=DMARC1; p=none; rua=mailto:contacto@<DOMINIO>`. Prevalece sobre el DMARC de tu dominio raíz, si existe. Espera a que Resend marque el dominio como verificado.
 
-**Panel de Cloudflare**, Email → Email Routing: actívalo (agrega sus registros), verifica tu buzón personal y crea la dirección `contacto@municas.site` que reenvía a él.
+**Panel de Cloudflare**, Email → Email Routing: en Settings agrega el subdominio `<DOMINIO>` (crea sus MX y SPF en el subdominio, sin tocar el correo de tu dominio raíz), verifica tu buzón personal y crea la dirección `contacto@<DOMINIO>` que reenvía a él.
 
 **Servidor**: `sudo -u deploy nano /var/www/municas/shared/.env` y escribe `MAIL_PASSWORD` con la clave de Resend.
 
@@ -211,7 +213,7 @@ Crea una segunda clave de Resend para los avisos de respaldo; se usa en la fase 
 
 ## Fase 11. Primer despliegue
 
-Fusiona la rama a `main` y observa la ejecución en la pestaña Actions. El job `desplegar` debe terminar en verde y `https://municas.site/up` debe responder 200.
+Fusiona la rama a `main` y observa la ejecución en la pestaña Actions. El job `desplegar` debe terminar en verde y `https://<DOMINIO>/up` debe responder 200.
 
 Si falla: en el primer despliegue no hay versión anterior. Revisa `/var/www/municas/shared/storage/logs/despliegues/`, corrige y vuelve a ejecutar el job.
 
@@ -286,18 +288,29 @@ sudo chmod 644 /etc/cron.d/municas
 rm -rf ~/municas-servidor
 ```
 
+## Después: migrar a un dominio propio (sin cambiar código)
+
+El dominio es solo configuración (spec FR-006a, research R-60). Para pasar de `<DOMINIO>` a un dominio nuevo `<NUEVO>`, sin tocar el repositorio:
+
+1. **Cloudflare**: agrega `<NUEVO>` (o su zona) y crea su registro A con proxy al VPS; si `<NUEVO>` es un dominio raíz, también `www`. Repite los ajustes de las fases 3 y 8 para `<NUEVO>` y crea su certificado de origen (`<NUEVO>` y, si es raíz, `www.<NUEVO>`).
+2. **Correo**: agrega `<NUEVO>` en Resend con sus registros DKIM, SPF y DMARC, y en Email Routing la dirección `contacto@<NUEVO>`. Espera la verificación antes del cambio.
+3. **Servidor**: genera otra vez la plantilla con `sed "s/__DOMINIO__/<NUEVO>/g" deploy/servidor/nginx-municas.conf` (desde la versión activa) e instálala con el certificado nuevo. Agrega un bloque de servidor para el dominio anterior que solo responda `return 301 https://<NUEVO>$request_uri;` y mantenlo algunos meses.
+4. **`.env`**: cambia `APP_URL`, `MAIL_FROM_ADDRESS` y `MUNICAS_CORREO_CONTACTO`; luego `php artisan config:cache`, `php artisan queue:restart` y `php artisan inertia:stop-ssr` desde `current`, como `deploy`. El script de despliegue y el de medición leen el dominio de `APP_URL`, así que no cambian.
+5. **Efectos**: las sesiones abiertas se pierden (las cookies son del dominio anterior) y las llaves de acceso registradas dejan de servir, porque están ligadas al dominio de `APP_URL`: esas cuentas entran con contraseña y doble factor y registran otra. Avisa al personal antes del cambio.
+6. **Validación**: repite las filas 1 a 6, 22 y 23 de la tabla de validación con `<NUEVO>`.
+
 ## Validación de la infraestructura
 
 Se registra en `checklists/verificacion-manual.md`, con fecha y evidencia.
 
 | #   | Comprobación                                                                                      | Resultado esperado                                      | Requisito                   |
 | --- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | --------------------------- |
-| 1   | **PC**: `curl -sI https://municas.site`                                                           | 200, certificado válido                                 | FR-001, FR-003, SC-001      |
-| 2   | **PC**: `curl -sI "http://www.municas.site/login?x=1"` y seguir las redirecciones                 | Termina en `https://municas.site/login?x=1`             | FR-002, SC-001              |
-| 3   | **PC**: `curl -s https://municas.site/ \| grep -c data-server-rendered`, también con `/login`     | Mayor que 0                                             | FR-004, SC-002              |
+| 1   | **PC**: `curl -sI https://<DOMINIO>`                                                              | 200, certificado válido                                 | FR-001, FR-003, SC-001      |
+| 2   | **PC**: `curl -sIL "http://<DOMINIO>/login?x=1"` (y con `www.` si el dominio es raíz)             | Termina en `https://<DOMINIO>/login?x=1`                | FR-002, SC-001              |
+| 3   | **PC**: `curl -s https://<DOMINIO>/ \| grep -c data-server-rendered`, también con `/login`        | Mayor que 0                                             | FR-004, SC-002              |
 | 4   | **Servidor**: `sudo supervisorctl stop municas-ssr:*`; abrir la landing; volver a iniciarlo       | La página sigue funcionando                             | FR-004                      |
 | 5   | **PC**: `curl -sI -H "Accept-Encoding: br"` a un archivo de `/build/`                             | `content-encoding: br`, `cf-cache-status` y `immutable` | FR-005                      |
-| 6   | **PC**: `curl -sI https://municas.site/ \| grep -i cf-cache-status`                               | No es `HIT`                                             | FR-005                      |
+| 6   | **PC**: `curl -sI https://<DOMINIO>/ \| grep -i cf-cache-status`                                  | No es `HIT`                                             | FR-005                      |
 | 7   | **PC**: `curl -m 5 http://<IP_DEL_VPS>` y `https://` con `-k`                                     | Sin respuesta                                           | FR-008, SC-003              |
 | 8   | **PC**: `ssh -o PubkeyAuthentication=no <ADMIN>@<IP_DEL_VPS>` y `ssh root@<IP_DEL_VPS>`           | Rechazados                                              | FR-009, SC-003              |
 | 9   | **PC**: varios intentos fallidos desde otra red; **Servidor**: `sudo fail2ban-client status sshd` | IP bloqueada                                            | FR-011                      |
@@ -314,7 +327,7 @@ Se registra en `checklists/verificacion-manual.md`, con fecha y evidencia.
 | 20  | Forzar un fallo del respaldo (credencial errónea temporal)                                        | Llega el correo de aviso                                | FR-033                      |
 | 21  | Restaurar en `municas_restauracion` y comparar conteos                                            | Coinciden; duración registrada                          | FR-034, SC-009              |
 | 22  | Enviar una invitación a Gmail y Outlook; ver «Mostrar original»                                   | Bandeja de entrada; SPF, DKIM y DMARC aprobados         | FR-036, SC-010              |
-| 23  | Escribir desde fuera a `contacto@municas.site`                                                    | Llega al buzón                                          | FR-037                      |
+| 23  | Escribir desde fuera a `contacto@<DOMINIO>`                                                       | Llega al buzón                                          | FR-037                      |
 | 24  | Con registro cerrado, abrir `/register`, y `/login`                                               | Aviso visible; sin «Crear cuenta»                       | FR-038a                     |
 | 25  | `deploy/medir-landing.sh` con y sin caché                                                         | Mediana y p95 registrados                               | FR-044, SC-011              |
 | 26  | Lighthouse móvil, Slow 3G, 390 px, mediana de 3 corridas                                          | Resultado registrado, cumpla o no                       | FR-045, SC-012              |

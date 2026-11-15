@@ -1,6 +1,6 @@
 # Contrato de operación
 
-Los valores secretos nunca aparecen aquí ni en el repositorio: solo sus nombres (FR-028, FR-029).
+Los valores secretos nunca aparecen aquí ni en el repositorio: solo sus nombres (FR-028, FR-029). `<DOMINIO>` es el dominio configurado: un subdominio de un dominio existente del usuario (research R-60).
 
 ## Variables del `.env` de producción
 
@@ -11,7 +11,7 @@ El archivo vive solo en `/var/www/municas/shared/.env` (modo 640, `deploy:www-da
 | `APP_NAME`                        | `MuniCAS`                            | No      |
 | `APP_ENV`                         | `production`                         | No      |
 | `APP_DEBUG`                       | `false`                              | No      |
-| `APP_URL`                         | `https://municas.site`               | No      |
+| `APP_URL`                         | `https://<DOMINIO>`                  | No      |
 | `APP_KEY`                         | Clave generada una sola vez          | **Sí**  |
 | `APP_LOCALE`                      | `es`                                 | No      |
 | `LOG_STACK`, `LOG_DAILY_DAYS`     | `daily`, `14`                        | No      |
@@ -31,10 +31,10 @@ El archivo vive solo en `/var/www/municas/shared/.env` (modo 640, `deploy:www-da
 | `MAIL_HOST`, `MAIL_PORT`          | `smtp.resend.com`, `587`             | No      |
 | `MAIL_USERNAME`                   | `resend`                             | No      |
 | `MAIL_PASSWORD`                   | Clave de la API de Resend            | **Sí**  |
-| `MAIL_FROM_ADDRESS`               | `notificaciones@municas.site`        | No      |
+| `MAIL_FROM_ADDRESS`               | `notificaciones@<DOMINIO>`           | No      |
 | `MAIL_FROM_NAME`                  | `MuniCAS`                            | No      |
 | `INERTIA_SSR_ENABLED`             | `true`                               | No      |
-| `MUNICAS_CORREO_CONTACTO`         | `contacto@municas.site`              | No      |
+| `MUNICAS_CORREO_CONTACTO`         | `contacto@<DOMINIO>`                 | No      |
 | `MUNICAS_PRECIOS_REFERENCIALES`   | `true`                               | No      |
 | `MUNICAS_REGISTRO_POSTULANTES`    | `cerrado`                            | No      |
 | `MUNICAS_CACHE_PLANES`            | `true`                               | No      |
@@ -69,18 +69,20 @@ El archivo vive solo en `/var/www/municas/shared/.env` (modo 640, `deploy:www-da
 
 ## Registros DNS en Cloudflare
 
-| Tipo | Nombre                | Contenido                                            | Proxy     |
-| ---- | --------------------- | ---------------------------------------------------- | --------- |
-| A    | `@`                   | IP del VPS                                           | Activado  |
-| A    | `www`                 | IP del VPS                                           | Activado  |
-| TXT  | `resend._domainkey`   | El que indique Resend (DKIM)                         | Sin proxy |
-| MX   | `send`                | El que indique Resend                                | Sin proxy |
-| TXT  | `send`                | El que indique Resend (SPF)                          | Sin proxy |
-| MX   | `@`                   | Los de Email Routing (automático)                    | Sin proxy |
-| TXT  | `@`                   | SPF de Email Routing (automático)                    | Sin proxy |
-| TXT  | `cf2024-1._domainkey` | DKIM de Email Routing (automático)                   | Sin proxy |
-| TXT  | `_dmarc`              | `v=DMARC1; p=none; rua=mailto:contacto@municas.site` | Sin proxy |
+En la zona del dominio existente; los nombres se escriben completos.
+
+| Tipo | Nombre                          | Contenido                                           | Proxy     |
+| ---- | ------------------------------- | --------------------------------------------------- | --------- |
+| A    | `<DOMINIO>`                     | IP del VPS                                          | Activado  |
+| A    | `www.<DOMINIO>`                 | IP del VPS (solo si el dominio configurado es raíz) | Activado  |
+| TXT  | `resend._domainkey.<DOMINIO>`   | El que indique Resend (DKIM)                        | Sin proxy |
+| MX   | `send.<DOMINIO>`                | El que indique Resend                               | Sin proxy |
+| TXT  | `send.<DOMINIO>`                | El que indique Resend (SPF)                         | Sin proxy |
+| MX   | `<DOMINIO>`                     | Los de Email Routing del subdominio (automático)    | Sin proxy |
+| TXT  | `<DOMINIO>`                     | SPF de Email Routing (automático)                   | Sin proxy |
+| TXT  | `cf2024-1._domainkey.<DOMINIO>` | DKIM de Email Routing (automático)                  | Sin proxy |
+| TXT  | `_dmarc.<DOMINIO>`              | `v=DMARC1; p=none; rua=mailto:contacto@<DOMINIO>`   | Sin proxy |
 
 ## Procedimientos de `docs/operacion.md`
 
-Despliegue manual de emergencia (FR-024) · vuelta atrás (FR-024) · regla de migraciones compatibles (FR-021) · actualización de rangos de Cloudflare (FR-008) · separar la base de datos (FR-014) · restauración de respaldos (FR-034) · abrir y volver a cerrar el registro (FR-038b) · revisión de trabajos fallidos (FR-027) · reinicios por actualizaciones de seguridad.
+Despliegue manual de emergencia (FR-024) · vuelta atrás (FR-024) · regla de migraciones compatibles (FR-021) · actualización de rangos de Cloudflare (FR-008) · separar la base de datos (FR-014) · restauración de respaldos (FR-034) · abrir y volver a cerrar el registro (FR-038b) · revisión de trabajos fallidos (FR-027) · reinicios por actualizaciones de seguridad · migrar a un dominio propio sin cambiar código (FR-006a).

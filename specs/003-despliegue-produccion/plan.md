@@ -6,11 +6,11 @@
 
 ## Summary
 
-Publicar MuniCAS en https://municas.site detrás de Cloudflare, en un VPS de Contabo con Nginx, PHP-FPM 8.3, MySQL 8.4 y Redis, y hacer que cada fusión a `main` que pase el CI se despliegue sola, sin cortar el servicio y con vuelta atrás automática. Incluye colas y programador siempre activos, secretos fuera del repositorio, respaldos cifrados en R2, correo real con SPF, DKIM y DMARC, caché medible del catálogo de planes, una nueva medición de Lighthouse y el cierre del registro de postulantes en producción hasta que exista un acuerdo de tratamiento de datos.
+Publicar MuniCAS en el dominio configurado (`https://<DOMINIO>`, un subdominio de un dominio que el usuario ya tiene, fijado en `APP_URL`) detrás de Cloudflare, en un VPS de Contabo con Nginx, PHP-FPM 8.3, MySQL 8.4 y Redis, y hacer que cada fusión a `main` que pase el CI se despliegue sola, sin cortar el servicio y con vuelta atrás automática. Incluye colas y programador siempre activos, secretos fuera del repositorio, respaldos cifrados en R2, correo real con SPF, DKIM y DMARC, caché medible del catálogo de planes, una nueva medición de Lighthouse y el cierre del registro de postulantes en producción hasta que exista un acuerdo de tratamiento de datos.
 
 Enfoque técnico: un script propio en bash activa cada versión con un enlace simbólico atómico; el artefacto se construye en GitHub Actions y el usuario `deploy` no necesita privilegios de root. En la aplicación hay cuatro cambios pequeños, con pruebas Pest: IP real con `trustProxies` limitado a los rangos de Cloudflare, salud con `DiagnosingHealth`, caché del catálogo con invalidación después del commit, y el interruptor `MUNICAS_REGISTRO_POSTULANTES`. Sin dependencias nuevas de Composer ni npm. Las decisiones y sus alternativas están en [research.md](./research.md).
 
-**Decisiones confirmadas por el usuario el 2026-11-08**: R-45 (sesiones en Redis; FR-042 y US5-3 se limitan a la caché), R-51 (7 diarios y 4 semanales, máximo 30 días) y R-58 (carpeta base `deploy/` aprobada).
+**Decisiones confirmadas por el usuario el 2026-11-08**: R-45 (sesiones en Redis; FR-042 y US5-3 se limitan a la caché), R-51 (7 diarios y 4 semanales, máximo 30 días) y R-58 (carpeta base `deploy/` aprobada). **El 2026-11-15**: R-60 (subdominio de un dominio existente en lugar de comprar `municas.site`; el dominio es solo configuración).
 
 ## Technical Context
 
@@ -22,7 +22,7 @@ Enfoque técnico: un script propio en bash activa cada versión con un enlace si
 
 **Testing**: Pest sobre MySQL para los cambios de la aplicación (matriz en [quickstart.md](./quickstart.md)); `shellcheck` en el CI para los scripts; lista de verificación manual para lo que vive en el servidor y en paneles externos (Complexity Tracking).
 
-**Target Platform**: Contabo Cloud VPS 4 (4 vCPU, 8 GB de RAM, 100 GB SSD, Estados Unidos Este), Ubuntu 24.04 LTS, detrás de Cloudflare (plan gratuito).
+**Target Platform**: Contabo Cloud VPS 4 (4 vCPU, 8 GB de RAM, 100 GB SSD, Estados Unidos Este), Ubuntu 24.04 LTS, detrás de Cloudflare (plan gratuito). Dominio: un subdominio de un dominio del usuario con DNS en Cloudflare (R-60); el código no lo menciona: lo leen `APP_URL`, los scripts (desde el `.env` del servidor) y la plantilla de Nginx (marcador `__DOMINIO__`).
 
 **Project Type**: Aplicación web monolítica (Laravel + Inertia/React) más scripts de operación.
 
@@ -82,7 +82,7 @@ deploy/                            # NUEVA carpeta base, aprobada por el usuario
     ├── rangos-cloudflare.txt      # fuente única para ufw y Laravel
     ├── aplicar-rangos-cloudflare.sh
     ├── respaldar.sh
-    ├── nginx-municas.conf
+    ├── nginx-municas.conf         # marcador __DOMINIO__, se reemplaza al instalar
     ├── php-municas.ini            # OPcache y límites
     ├── php-fpm-municas.conf
     ├── mysql-municas.cnf

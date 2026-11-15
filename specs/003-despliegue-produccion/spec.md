@@ -8,6 +8,8 @@
 
 **Input**: User description: "Despliegue base de MuniCAS en producción (spec 003). Objetivo: que MuniCAS quede publicado en https://municas.site, detrás de Cloudflare, y que cada fusión a main se despliegue sola, para que las specs siguientes (convocatorias, postulación, evaluación) salgan a producción sin un «gran despliegue» al final. Es una spec corta: infraestructura y operación, sin funciones nuevas de negocio salvo una caché medible. Núcleo en un solo VPS Contabo Cloud VPS 4 (4 vCPU, 8 GB de RAM, 100 GB SSD, Estados Unidos Este, Ubuntu 24.04 LTS) con Nginx, PHP-FPM 8.3, MySQL 8.4 y Redis, preparado para separar la base de datos después cambiando solo variables de entorno, con un límite de memoria para MySQL. Borde en Cloudflare (plan gratuito): DNS con proxy, SSL Full (strict) con certificado de origen, Brotli y caché de recursos estáticos. R2 para respaldos (y, en otra spec, archivos de postulantes). Despliegue de Workers con wrangler solo preparado en el CI. D1 no se usa. Historias: US1 publicación con SSR y servidor endurecido; US2 despliegue continuo sin corte con vuelta atrás; US3 colas y programador siempre activos; US4 secretos, respaldos cifrados en R2 y correo real con SPF, DKIM y DMARC; US5 caché medible del catálogo de planes; US6 nueva medición de Lighthouse. Restricciones: sin dependencias nuevas de Composer o npm salvo aprobación; las pruebas automáticas no usan Redis, SSR ni R2; ningún dato personal real de postulantes en producción hasta un acuerdo de tratamiento de datos; las contraseñas y llaves las maneja el usuario. Fuera de alcance: alta disponibilidad, réplica de base de datos, pruebas E2E y k6, archivos de postulantes en R2 y el chatbot."
 
+> **Nota (2026-11-15)**: el dominio `municas.site` del input ya no se compra. MuniCAS se publica en **el dominio configurado**, un subdominio de un dominio que el usuario ya tiene; ver la sesión 2026-11-15 de Clarifications.
+
 ## Clarifications
 
 ### Session 2026-11-08
@@ -17,20 +19,27 @@
 - Q: ¿Cómo se concilia la retención de 30 días con la retención diaria y semanal pedida en el plan? → A: 7 respaldos diarios y 4 semanales, con un máximo de 30 días (FR-031). Reemplaza el valor de la respuesta anterior.
 - Q: Las sesiones también viven en Redis: ¿qué cubre el requisito de tolerancia a fallos de la caché? → A: Sesiones en Redis, como fija la constitución, con Redis supervisado y reiniciado solo. FR-042 y el escenario 3 de la historia 5 se limitan a la caché: si Redis falla al servir el catálogo de planes, se lee de MySQL sin error para el visitante.
 
+### Session 2026-11-15
+
+- Q: ¿En qué dominio se publica MuniCAS? → A: En **el dominio configurado**: un subdominio de un dominio que el usuario ya tiene (por ejemplo `municas.<su-dominio>`), con DNS en Cloudflare: un registro con proxy si el dominio ya está en Cloudflare, o moviendo antes sus nameservers a Cloudflare. No se compra `municas.site`. El dominio vive solo en `APP_URL` y en la configuración del servidor; la documentación lo escribe con el marcador `<DOMINIO>`. El servidor sigue siendo el Contabo Cloud VPS 4 (4 vCPU, 8 GB, Ubuntu 24.04).
+- Q: ¿Desde dónde sale el correo? → A: Desde direcciones del subdominio (`notificaciones@<DOMINIO>`), con SPF, DKIM y DMARC publicados para ese subdominio (FR-035, FR-036).
+- Q: ¿Qué pasa con la variante `www`? → A: Solo existe si el dominio configurado es un dominio raíz. En un subdominio no se publica: el certificado gratuito del borde de Cloudflare no cubre un segundo nivel (`www.municas.<su-dominio>`). FR-002 queda condicionado a eso.
+- Q: ¿Y si después se compra un dominio propio? → A: Migrar MUST requerir solo configuración (variables, DNS, certificado de origen y la plantilla de Nginx con el nuevo dominio), sin cambiar código, con el procedimiento documentado (FR-006a).
+
 ## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - MuniCAS publicado y protegido (Priority: P1)
 
-Un funcionario municipal escribe municas.site en su navegador y ve la landing con conexión segura y contenido ya dibujado desde la primera respuesta. El servidor solo atiende tráfico web que llega por Cloudflare y solo se puede administrar con llave.
+Un funcionario municipal escribe la dirección de MuniCAS (el dominio configurado) en su navegador y ve la landing con conexión segura y contenido ya dibujado desde la primera respuesta. El servidor solo atiende tráfico web que llega por Cloudflare y solo se puede administrar con llave.
 
 **Why this priority**: sin publicación no hay nada que desplegar; y un servidor expuesto no puede quedar en línea ni un día.
 
-**Independent Test**: abrir https://municas.site y https://www.municas.site desde una red externa; ver el HTML de la landing y del inicio de sesión sin ejecutar JavaScript; intentar entrar directo a la IP del servidor por web y por SSH con contraseña y como root.
+**Independent Test**: abrir `https://<DOMINIO>` y su versión http desde una red externa (y `www.<DOMINIO>` si el dominio configurado es raíz); ver el HTML de la landing y del inicio de sesión sin ejecutar JavaScript; intentar entrar directo a la IP del servidor por web y por SSH con contraseña y como root.
 
 **Acceptance Scenarios**:
 
-1. **Given** un visitante, **When** abre https://municas.site, **Then** carga la landing con un certificado válido.
-2. **Given** un visitante, **When** abre http://municas.site o cualquier ruta en www.municas.site, **Then** llega a la misma ruta y consulta en https://municas.site con una redirección permanente.
+1. **Given** un visitante, **When** abre `https://<DOMINIO>`, **Then** carga la landing con un certificado válido.
+2. **Given** un visitante, **When** abre cualquier ruta en `http://<DOMINIO>` (o en `www.<DOMINIO>` si el dominio configurado es raíz), **Then** llega a la misma ruta y consulta en `https://<DOMINIO>` con una redirección permanente.
 3. **Given** las páginas públicas (landing, inicio de sesión), **When** se pide su HTML sin ejecutar JavaScript, **Then** el contenido principal ya viene dibujado.
 4. **Given** el proceso de dibujado en el servidor caído, **When** un visitante abre una página pública, **Then** la página sigue funcionando dibujada en el navegador.
 5. **Given** una petición web directa a la IP del servidor que no viene de Cloudflare, **When** llega, **Then** no se atiende.
@@ -93,7 +102,7 @@ El operador sabe que ningún secreto está en el repositorio, que cada día hay 
 3. **Given** un respaldo más antiguo que la retención, **When** corre la limpieza, **Then** se elimina.
 4. **Given** un respaldo que falla, **When** ocurre, **Then** el operador recibe un aviso ese mismo día.
 5. **Given** el último respaldo, **When** se sigue el procedimiento documentado de restauración en una base aparte, **Then** los datos se recuperan completos y se registra cuánto tardó.
-6. **Given** una invitación real, **When** se envía desde una dirección @municas.site, **Then** llega a la bandeja de entrada con SPF, DKIM y DMARC aprobados.
+6. **Given** una invitación real, **When** se envía desde una dirección del dominio configurado, **Then** llega a la bandeja de entrada con SPF, DKIM y DMARC aprobados.
 
 ---
 
@@ -120,7 +129,7 @@ Con el sitio desplegado, con dibujado en el servidor y compresión, el equipo vu
 
 **Why this priority**: cierra una medición pendiente de la 002; no bloquea la operación.
 
-**Independent Test**: correr Lighthouse móvil sobre https://municas.site y comparar con las metas de la 002.
+**Independent Test**: correr Lighthouse móvil sobre `https://<DOMINIO>` y comparar con las metas de la 002.
 
 **Acceptance Scenarios**:
 
@@ -145,6 +154,7 @@ Con el sitio desplegado, con dibujado en el servidor y compresión, el equipo vu
 - Se pide salud a través del borde: la respuesta nunca se sirve desde caché.
 - La variable del registro falta o tiene un valor no reconocido en producción: el registro queda cerrado.
 - Tras la demo se vuelve a cerrar el registro: las cuentas creadas con datos ficticios siguen existiendo y pueden iniciar sesión.
+- Se cambia el dominio configurado: el dominio anterior redirige de forma permanente al nuevo; las sesiones abiertas se pierden y las llaves de acceso registradas con el dominio anterior dejan de servir (están ligadas a él), así que esas cuentas entran con contraseña y doble factor y registran otra llave.
 
 ## Requirements _(mandatory)_
 
@@ -152,12 +162,13 @@ Con el sitio desplegado, con dibujado en el servidor y compresión, el equipo vu
 
 **Publicación y borde**
 
-- **FR-001**: MuniCAS MUST responder en https://municas.site con un certificado válido y redirigir HTTP a HTTPS.
-- **FR-002**: www.municas.site MUST redirigir de forma permanente a https://municas.site, conservando ruta y consulta.
+- **FR-001**: MuniCAS MUST responder en `https://<DOMINIO>`, el dominio configurado en `APP_URL`, con un certificado válido y redirigir HTTP a HTTPS.
+- **FR-002**: Si el dominio configurado es un dominio raíz, `www.<DOMINIO>` MUST redirigir de forma permanente a `https://<DOMINIO>`, conservando ruta y consulta. En un subdominio no se publica variante `www`.
 - **FR-003**: La conexión entre Cloudflare y el servidor MUST ir cifrada y con el certificado de origen validado (modo Full strict).
 - **FR-004**: La landing y el inicio de sesión MUST entregar su contenido dibujado desde el servidor. Si ese proceso no está disponible, las páginas MUST seguir funcionando dibujadas en el navegador.
 - **FR-005**: El borde MUST comprimir con Brotli y guardar en caché solo recursos estáticos versionados. El HTML, las respuestas con sesión y la verificación de salud MUST NOT guardarse en la caché del borde.
-- **FR-006**: La aplicación MUST correr en modo producción, sin información de depuración visible, y las funciones que dependen del dominio (cookies seguras, llaves de acceso, enlaces en correos) MUST funcionar con municas.site.
+- **FR-006**: La aplicación MUST correr en modo producción, sin información de depuración visible, y las funciones que dependen del dominio (cookies seguras, llaves de acceso, enlaces en correos) MUST funcionar con el dominio configurado.
+- **FR-006a**: Cambiar el dominio configurado, por ejemplo al migrar a un dominio propio, MUST requerir solo configuración: `APP_URL` y las variables de correo y contacto, los registros DNS, el certificado de origen y la plantilla de Nginx generada con el nuevo dominio. MUST NOT requerir cambios de código. El procedimiento MUST estar documentado, incluida la redirección permanente del dominio anterior y el efecto sobre las llaves de acceso ya registradas.
 - **FR-007**: La aplicación MUST identificar la IP real del visitante detrás de Cloudflare, de modo que los límites por IP existentes (inicio de sesión, solicitudes de demo) distingan visitantes, y MUST confiar en ese dato solo cuando la petición viene de Cloudflare.
 
 **Endurecimiento del servidor**
@@ -204,8 +215,8 @@ Con el sitio desplegado, con dibujado en el servidor y compresión, el equipo vu
 
 **Correo**
 
-- **FR-035**: El correo saliente MUST enviarse por un proveedor SMTP real desde una dirección @municas.site; cambiar de proveedor MUST requerir solo cambios de configuración.
-- **FR-036**: El dominio MUST publicar SPF, DKIM y DMARC, y los mensajes enviados MUST aprobar los tres.
+- **FR-035**: El correo saliente MUST enviarse por un proveedor SMTP real desde una dirección del dominio configurado; cambiar de proveedor MUST requerir solo cambios de configuración.
+- **FR-036**: El dominio configurado MUST publicar sus propios SPF, DKIM y DMARC (en un subdominio, a nombre del subdominio), y los mensajes enviados MUST aprobar los tres.
 - **FR-037**: La dirección de contacto publicada en la landing y la política de privacidad (FR-022b de la 002) MUST poder recibir correo.
 
 **Datos en producción**
@@ -256,7 +267,7 @@ Con el sitio desplegado, con dibujado en el servidor y compresión, el equipo vu
 
 ## Assumptions
 
-- La cuenta de Cloudflare, el VPS, el dominio y el proveedor SMTP los gestiona el usuario; todo paso que requiera credenciales lo ejecuta el usuario.
+- La cuenta de Cloudflare, el VPS, el dominio y el proveedor SMTP los gestiona el usuario. El dominio ya existe y no se compra: MuniCAS usa un subdominio suyo. Si la zona de Cloudflare la comparten otros sitios del usuario, los ajustes de esta spec se limitan al subdominio con reglas por nombre de host cuando Cloudflare lo permite; los que son de toda la zona se documentan como tales; todo paso que requiera credenciales lo ejecuta el usuario.
 - El proveedor SMTP se elige antes de implementar la parte de correo; los requisitos no dependen de cuál sea.
 - Además del usuario de despliegue habrá una cuenta personal de administración, con llave SSH y sudo con contraseña, porque sin root por SSH alguien debe poder administrar el servidor; la consola de Contabo queda como último recurso.
 - Cerrar el registro en producción es una excepción temporal a la regla de `AGENTS.md` («el registro público de Fortify queda ACTIVO»); se registra como decisión en `research.md` del plan. Con el registro abierto (local y pruebas) el inicio de sesión conserva su enlace «Crear cuenta», como en la 002.

@@ -1,6 +1,6 @@
 # Research: Despliegue base de MuniCAS en producción
 
-No quedaron marcas `NEEDS CLARIFICATION` en la spec (aclarada el 2026-11-08). Este documento fija las decisiones técnicas que la spec dejó abiertas. Se numeran desde R-39 para no chocar con los R-01 a R-38 de las features 001 y 002, que siguen vigentes. Las decisiones R-45, R-51 y R-58 las confirmó el usuario el 2026-11-08; la spec se ajustó en consecuencia (FR-031, FR-042 y US5-3).
+No quedaron marcas `NEEDS CLARIFICATION` en la spec (aclarada el 2026-11-08). Este documento fija las decisiones técnicas que la spec dejó abiertas. Se numeran desde R-39 para no chocar con los R-01 a R-38 de las features 001 y 002, que siguen vigentes. Las decisiones R-45, R-51 y R-58 las confirmó el usuario el 2026-11-08; la spec se ajustó en consecuencia (FR-031, FR-042 y US5-3). El 2026-11-15 el usuario cambió el dominio: R-60 reemplaza `municas.site` por el dominio configurado (`<DOMINIO>`) en todo el documento.
 
 ## R-39 Despliegue: script propio en bash por SSH (FR-016, FR-022, FR-023)
 
@@ -83,7 +83,7 @@ No quedaron marcas `NEEDS CLARIFICATION` en la spec (aclarada el 2026-11-08). Es
 
 ## R-47 Borde de Cloudflare (FR-001 a FR-005)
 
-- **TLS**: modo Full (strict), certificado de origen para `municas.site` y `*.municas.site`, «Always Use HTTPS» y TLS mínimo 1.2. La redirección de `www` la hace Nginx (301 conservando ruta y consulta), versionada en el repositorio.
+- **TLS**: modo Full (strict) para `<DOMINIO>`, certificado de origen para `<DOMINIO>`, «Always Use HTTPS» y TLS mínimo 1.2 (estos dos son de toda la zona; ver R-60). La redirección de `www` la hace Nginx (301 conservando ruta y consulta) y solo aplica si el dominio configurado es raíz.
 - **Compresión**: en el plan gratuito Cloudflare usa **Zstandard por defecto**, no Brotli. Para cumplir FR-005 se crea una regla de compresión que prefiere Brotli. Nginx no comprime hacia Cloudflare.
 - **Caché**: solo `/build/*`, con `Cache-Control: public, max-age=31536000, immutable` desde Nginx. No se usa «Cache Everything»: Cloudflare no guarda HTML por defecto y la landing lleva una marca anti-spam distinta en cada carga.
 - **Ajustes que se apagan**:
@@ -106,7 +106,7 @@ No quedaron marcas `NEEDS CLARIFICATION` en la spec (aclarada el 2026-11-08). Es
 
 - **Decisión**: se conserva `/up` de Laravel y se añade un listener de `DiagnosingHealth` que abre la conexión de escritura con `DB::connection()->getPdo()` y hace una lectura y escritura con `Cache`. Si algo falla, la ruta responde 500 con el texto genérico del framework, sin detalles.
 - **Por qué**: no usa SQL crudo (la prueba de arquitectura lo prohíbe) y `Cache` funciona con `array` en pruebas, sin Redis (FR-047). `/up` no pasa por el grupo `web`, así que no depende de sesión.
-- **El script** comprueba `https://municas.site/up` desde el servidor, cada 5 segundos durante un máximo de 60. Debe recorrer Cloudflare para detectar también errores de certificado o del borde.
+- **El script** comprueba `<APP_URL>/up` (leído del `.env` compartido) desde el servidor, cada 5 segundos durante un máximo de 60. Debe recorrer Cloudflare para detectar también errores de certificado o del borde.
 
 ## R-50 Respaldos (FR-030, FR-032 a FR-034)
 
@@ -132,9 +132,9 @@ No quedaron marcas `NEEDS CLARIFICATION` en la spec (aclarada el 2026-11-08). Es
 | Brevo      | 300 al día                                            | Sí       | Mayor cupo diario, pero una fuente indica que añade su marca en el plan gratuito; IP compartidas                                        |
 | SMTP2GO    | 1 000 al mes (las fuentes difieren en el tope diario) | Sí       | Menor volumen mensual                                                                                                                   |
 
-- **Decisión**: Resend, puerto 587 con STARTTLS, remitente `notificaciones@municas.site`. El volumen de esta etapa (invitaciones y avisos) es de decenas al día. La postulación, con acuses masivos, puede necesitar otro nivel; cambiarlo es solo editar variables (FR-035). No se instala su SDK: el mailer `smtp` de Laravel basta.
-- **Registros**: los que muestra el panel de Resend (DKIM en `resend._domainkey`; MX y SPF en `send`), todos **sin proxy**. DMARC en `_dmarc`: empieza con `p=none` y un `rua` a la dirección de contacto, y sube a `p=quarantine` tras revisar los informes.
-- **Recepción (FR-037)**: Cloudflare Email Routing, gratuito, reenvía `contacto@municas.site` al buzón del usuario. Añade MX y SPF en la raíz; no choca porque Resend usa el subdominio `send`.
+- **Decisión**: Resend, puerto 587 con STARTTLS, remitente `notificaciones@<DOMINIO>`; en Resend se registra el subdominio, no el dominio raíz. El volumen de esta etapa (invitaciones y avisos) es de decenas al día. La postulación, con acuses masivos, puede necesitar otro nivel; cambiarlo es solo editar variables (FR-035). No se instala su SDK: el mailer `smtp` de Laravel basta.
+- **Registros**: los que muestra el panel de Resend, bajo el subdominio (DKIM en `resend._domainkey.<DOMINIO>`; MX y SPF en `send.<DOMINIO>`), todos **sin proxy**. DMARC propio en `_dmarc.<DOMINIO>`, que prevalece sobre el del dominio raíz: empieza con `p=none` y un `rua` a la dirección de contacto, y sube a `p=quarantine` tras revisar los informes.
+- **Recepción (FR-037)**: Cloudflare Email Routing, gratuito, reenvía `contacto@<DOMINIO>` al buzón del usuario; se activa para el subdominio, así que añade MX y SPF en `<DOMINIO>` sin tocar el correo del dominio raíz, y no choca con Resend, que usa `send.<DOMINIO>`.
 - **Alternativas**: servidor SMTP propio (la reputación de una IP de VPS es mala y el mantenimiento alto); Amazon SES (sin nivel gratuito permanente y con salida de sandbox manual); Mailgun (las fuentes no coinciden en si aún tiene plan gratuito).
 
 ## R-53 Caché del catálogo de planes (FR-040 a FR-043)
@@ -150,8 +150,8 @@ No quedaron marcas `NEEDS CLARIFICATION` en la spec (aclarada el 2026-11-08). Es
 
 ## R-54 Mediciones (FR-044, FR-045)
 
-- **Caché**: `deploy/medir-landing.sh` hace 100 peticiones con `curl --resolve municas.site:443:127.0.0.1` desde el propio servidor, descarta la primera y calcula mediana y percentil 95 de `time_starttransfer`. Se mide primero con caché y después sin ella (`MUNICAS_CACHE_PLANES=false` y `config:cache`), y se repite el primer caso para descartar deriva. Medir desde el servidor aísla la aplicación de la red. Una consulta de planes es pequeña: la mejora puede ser de milisegundos y se registra tal cual (SC-011).
-- **Lighthouse**: mismas condiciones de la 002 (móvil, Slow 3G, 390 px), mediana de 3 corridas contra `https://municas.site`, registradas en la verificación manual de la 003.
+- **Caché**: `deploy/medir-landing.sh` hace 100 peticiones con `curl --resolve <host de APP_URL>:443:127.0.0.1` desde el propio servidor, descarta la primera y calcula mediana y percentil 95 de `time_starttransfer`. Se mide primero con caché y después sin ella (`MUNICAS_CACHE_PLANES=false` y `config:cache`), y se repite el primer caso para descartar deriva. Medir desde el servidor aísla la aplicación de la red. Una consulta de planes es pequeña: la mejora puede ser de milisegundos y se registra tal cual (SC-011).
+- **Lighthouse**: mismas condiciones de la 002 (móvil, Slow 3G, 390 px), mediana de 3 corridas contra `https://<DOMINIO>`, registradas en la verificación manual de la 003.
 
 ## R-55 Interruptor del registro de postulantes (FR-038 a FR-038c)
 
@@ -183,6 +183,16 @@ No quedaron marcas `NEEDS CLARIFICATION` en la spec (aclarada el 2026-11-08). Es
 ## R-59 Verificación de la infraestructura (Principio VI)
 
 - **Decisión**: lo que vive en la app lleva pruebas Pest (R-48, R-49, R-53, R-55). Lo que vive en el servidor o en paneles externos se verifica con una lista manual en `checklists/verificacion-manual.md`, con evidencia y fecha, como en la 002. Los scripts pasan `shellcheck` en el CI. Ver Complexity Tracking en `plan.md`.
+
+## R-60 Dominio configurable: un subdominio de un dominio existente (FR-001, FR-002, FR-006a, FR-035, FR-036)
+
+- **Decisión (del usuario, 2026-11-15)**: MuniCAS se publica en un subdominio de primer nivel (`municas.<su-dominio>`) de un dominio que el usuario ya tiene, con DNS en Cloudflare. No se compra `municas.site`. Si la zona ya está en Cloudflare basta un registro A con proxy; si no, se agrega la zona y se mueven sus nameservers en el registrador, después de comprobar que Cloudflare importó todos los registros existentes. El servidor sigue siendo el Contabo Cloud VPS 4.
+- **Solo configuración**: el dominio no aparece en el código ni en los scripts. Laravel lo toma de `APP_URL` (URL absolutas, enlaces de correo; la cookie de sesión queda ligada al host con `SESSION_DOMAIN` vacío; `config/fortify.php` deriva de `APP_URL` el identificador de las llaves de acceso). `MAIL_FROM_ADDRESS` y `MUNICAS_CORREO_CONTACTO` llevan direcciones del subdominio. `desplegar.sh` y `medir-landing.sh` leen `APP_URL` del `.env` del servidor; `nginx-municas.conf` lleva el marcador `__DOMINIO__`, que se reemplaza con `sed` al instalarlo. La documentación usa `<DOMINIO>`.
+- **Primer nivel**: el certificado universal gratuito del borde cubre el dominio raíz y `*.<su-dominio>`, no un segundo nivel. Por eso el subdominio es de primer nivel y no hay variante `www.<DOMINIO>` (FR-002 aplica solo a un dominio raíz).
+- **Zona compartida**: la zona puede tener otros sitios del usuario. Lo que admite reglas por nombre de host se limita a `<DOMINIO>`: Configuration Rules (Email Obfuscation y Rocket Loader apagados, SSL Full (strict)), Cache Rules (Browser TTL) y Compression Rules (Brotli). Bot Fight Mode, «Always Use HTTPS» y TLS mínimo son de toda la zona; la guía lo advierte y Nginx igual redirige HTTP a HTTPS.
+- **Correo**: Resend con el subdominio como dominio de envío; SPF, DKIM y DMARC propios del subdominio (R-52). Email Routing activado para el subdominio.
+- **Migración a un dominio propio**: sin cambiar código. Se repiten DNS, certificado, correo y la plantilla de Nginx con el dominio nuevo, se cambian tres variables y se recargan las cachés; el dominio anterior queda con una redirección 301 al nuevo. Efectos aceptados: se pierden las sesiones abiertas y las llaves de acceso registradas (ligadas al dominio anterior); el personal entra con contraseña y doble factor y registra otra. Procedimiento en `quickstart.md` y en `docs/operacion.md`.
+- **Alternativas**: comprar `municas.site` (costo sin necesidad hoy; queda como la migración descrita); configuración parcial por CNAME sin mover nameservers (requiere un plan de pago de Cloudflare); subdominio de segundo nivel (exige Advanced Certificate Manager, de pago).
 
 ## Fuentes consultadas (2026-11-08)
 
