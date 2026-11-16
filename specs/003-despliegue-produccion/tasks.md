@@ -36,7 +36,7 @@ description: 'Lista de tareas de la feature 003: despliegue base de MuniCAS en p
 
 - [x] T223 [P] Crear `deploy/servidor/rangos-cloudflare.txt` con los rangos oficiales de https://www.cloudflare.com/ips-v4 e https://www.cloudflare.com/ips-v6, uno por línea, sin comentarios (FR-007, FR-008, R-46).
 - [x] T224 Ampliar `config/municas.php` con: `registro_postulantes_abierto` (`match (env('MUNICAS_REGISTRO_POSTULANTES'))`: `'abierto'` ⇒ `true`, `'cerrado'` ⇒ `false`, y por defecto `in_array(env('APP_ENV'), ['local', 'testing'], true)`), `cache_planes` = `(bool) env('MUNICAS_CACHE_PLANES', true)`, `cache_planes_segundos` = `3600` y `rangos_cloudflare` (líneas no vacías de `deploy/servidor/rangos-cloudflare.txt`). Documentar las dos variables en `.env.example` y agregar `<env name="MUNICAS_CACHE_PLANES" value="false"/>` a `phpunit.xml` (FR-038, FR-043, R-53, R-55; depende de T223).
-- [x] T225 [P] Crear `specs/003-despliegue-produccion/checklists/verificacion-manual.md` con las 27 comprobaciones de la tabla de validación de `quickstart.md` y columnas Resultado, Evidencia y Fecha. Las capturas no van al repositorio; se citan por nombre (SC-001 a SC-014, R-59).
+- [x] T225 [P] Crear `specs/003-despliegue-produccion/checklists/verificacion-manual.md` con las 28 comprobaciones de la tabla de validación de `quickstart.md` y columnas Resultado, Evidencia y Fecha. Las capturas no van al repositorio; se citan por nombre (SC-001 a SC-014, R-59).
 - [x] T226 [P] Crear `docs/operacion.md` con un título por cada procedimiento listado en `contracts/operacion.md`, para completarlos en las historias (FR-024, R-58).
 
 ---
@@ -176,13 +176,13 @@ description: 'Lista de tareas de la feature 003: despliegue base de MuniCAS en p
 
 - [ ] T260 🧑 USUARIO [US1] **PC**: generar las llaves SSH y la llave de `age` (Fase 1 de `quickstart.md`; FR-009, FR-032).
 - [ ] T261 🧑 USUARIO [US1] **Contabo**: contratar el VPS (Fase 2 de `quickstart.md`; FR-001, FR-013).
-- [ ] T262 🧑 USUARIO [US1] **Cloudflare**: registro A con proxy para el subdominio en la zona del dominio existente (o, si el dominio aún no está en Cloudflare, agregarlo y mover sus nameservers en su registrador), apagar Bot Fight Mode, Email Obfuscation y Rocket Loader, y crear la regla de Brotli (Fase 3 de `quickstart.md`; FR-001 a FR-005, R-60).
+- [ ] T262 🧑 USUARIO [US1] **Cloudflare**: registro A con proxy para el subdominio en la zona del dominio existente (o, si el dominio aún no está en Cloudflare, agregarlo y mover sus nameservers en su registrador), y ajustes limitados al subdominio con reglas por nombre de host (filtro «Hostname equals `<DOMINIO>`»): Configuration Rule con Email Obfuscation y Rocket Loader apagados (y SSL Full (strict) si la zona tiene otros sitios), Cache Rule con Browser TTL «Respect origin» y Compression Rule que prefiera Brotli; apagar Bot Fight Mode, que es de toda la zona y afecta a los otros sitios del dominio (Fase 3 de `quickstart.md`; FR-001 a FR-005, R-60).
 - [ ] T263 🧑 USUARIO [US1] **Servidor**: base, endurecimiento, stack, MySQL, Redis y `.env` (Fases 4, 5 y 6 de `quickstart.md`; FR-008 a FR-014, FR-028; requiere T234–T238 y T275).
 - [ ] T264 🧑 USUARIO [US1] **Cloudflare y servidor**: certificado de origen, Nginx y Full (strict) (Fases 7 y 8 de `quickstart.md`; FR-001, FR-003, FR-005a).
 - [ ] T265 🧑 USUARIO [US4] **Resend, Cloudflare y servidor**: dominio, claves, SPF, DKIM, DMARC, Email Routing y `MAIL_PASSWORD` (Fase 9 de `quickstart.md`; FR-035 a FR-037).
 - [ ] T266 🧑 USUARIO [US2] **GitHub**: secretos `DEPLOY_*`, y luego `git push`, pull request y fusión a `main` para el primer despliegue (Fases 10 y 11 de `quickstart.md`; FR-015, FR-028; requiere T259 y T263–T264).
 - [ ] T267 🧑 USUARIO [US3] **Servidor, Cloudflare R2 y PC**: Supervisor, planes y Súper Admin, bucket, reglas de 7 y 28 días, token, `rclone`, primer respaldo y cron (Fases 12 a 15 de `quickstart.md`; FR-026, FR-030 a FR-034, FR-039; requiere T265–T266).
-- [ ] T268 🧑 USUARIO [US1] Validar y registrar las filas 1 a 12, 24 y 27 en `specs/003-despliegue-produccion/checklists/verificacion-manual.md` (FR-001 a FR-013, FR-005a, FR-038a, SC-001 a SC-003, SC-014).
+- [ ] T268 🧑 USUARIO [US1] Validar y registrar las filas 1 a 12, 24, 27 y 28 en `specs/003-despliegue-produccion/checklists/verificacion-manual.md` (FR-001 a FR-013, FR-005a, FR-038a, SC-001 a SC-003, SC-014).
 - [ ] T269 🧑 USUARIO [US2] Validar y registrar las filas 13 a 16: sonda durante una fusión, CI en rojo, versión con salud defectuosa, despliegue manual y vuelta atrás (FR-015 a FR-024, SC-004 a SC-006).
 - [ ] T270 🧑 USUARIO [US3] Validar y registrar la fila 17 y la ejecución de `municas:anonimizar-demos` (FR-026, FR-027, FR-042, SC-007).
 - [ ] T271 🧑 USUARIO [US4] Validar y registrar las filas 19 a 23: 7 días de respaldos, aviso de fallo, restauración, correo a Gmail y Outlook, y buzón de contacto (FR-030 a FR-037, SC-009, SC-010).
