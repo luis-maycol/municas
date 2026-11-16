@@ -4,10 +4,13 @@ namespace App\Services;
 
 use App\Enums\PeriodoContratado;
 use App\Models\Plan;
+use Illuminate\Support\Facades\Cache;
+use Throwable;
 
 /**
  * Único lugar que arma los datos públicos de un plan para la landing y «Mi plan» (FR-012,
- * FR-012a, R-24). Es una lectura de catálogo: puede ir a la réplica.
+ * FR-012a, R-24). Es una lectura de catálogo: puede ir a la réplica. Solo la landing lo lee
+ * desde la caché (spec 003, FR-040 a FR-043, R-53).
  *
  * @phpstan-type PrecioPublico array{centimos: int, ahorro_porcentaje: int|null}
  * @phpstan-type PlanPublico array{
@@ -30,7 +33,83 @@ class CatalogoDePlanes
      */
     public function visibles(): array
     {
-        return array_values(Plan::query()
+        return $this->leer(desdeElPrimario: false);
+    }
+
+    /**
+     * Los mismos planes que `visibles()`, desde la caché (FR-040). Si falta, se rellena con
+     * datos del Primary y vence como red de seguridad; cada cambio de plan la borra después del
+     * commit (FR-041). Una falla de la caché al leer o al guardar no llega al visitante: se
+     * reporta y los planes salen de MySQL (FR-042). La caché se puede apagar para medir
+     * (FR-043). No usa `Cache::remember`, que mezclaría los errores de la caché con los de la
+     * consulta.
+     *
+     * @return list<PlanPublico>
+     */
+    public function visiblesParaLanding(): array
+    {
+        if (! config('municas.cache_planes')) {
+            return $this->visibles();
+        }
+
+        try {
+            $enCache = Cache::get($this->claveDeCache());
+        } catch (Throwable $falla) {
+            report($falla);
+
+            return $this->leer(desdeElPrimario: true);
+        }
+
+        if (is_array($enCache)) {
+            /** @var list<PlanPublico> $enCache */
+            return $enCache;
+        }
+
+        $planes = $this->leer(desdeElPrimario: true);
+
+        try {
+            Cache::put($this->claveDeCache(), $planes, (int) config('municas.cache_planes_segundos'));
+        } catch (Throwable $falla) {
+            report($falla);
+        }
+
+        return $planes;
+    }
+
+    /**
+     * Borra el catálogo en caché. Se llama después del commit de cada cambio de plan
+     * (FR-041). Si la caché no responde, se reporta y el vencimiento acota el dato viejo.
+     */
+    public function olvidarCache(): void
+    {
+        try {
+            Cache::forget($this->claveDeCache());
+        } catch (Throwable $falla) {
+            report($falla);
+        }
+    }
+
+    /**
+     * Una clave por versión desplegada (nombre de su carpeta): una versión nueva nunca lee un
+     * catálogo guardado con otra estructura (caso límite de la spec 003, R-53).
+     */
+    private function claveDeCache(): string
+    {
+        return 'catalogo-planes:'.basename(base_path());
+    }
+
+    /**
+     * @return list<PlanPublico>
+     */
+    private function leer(bool $desdeElPrimario): array
+    {
+        $consulta = Plan::query();
+
+        if ($desdeElPrimario) {
+            $consulta->useWritePdo();
+        }
+
+        return array_values($consulta
             ->where('visible', true)
             ->orderBy('orden')
             ->orderBy('id')
