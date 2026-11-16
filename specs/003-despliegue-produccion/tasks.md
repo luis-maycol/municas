@@ -139,7 +139,7 @@ description: 'Lista de tareas de la feature 003: despliegue base de MuniCAS en p
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T253 [P] [US5] `tests/Feature/Landing/CacheDelCatalogoTest.php` (rojo hasta T256), con `municas.cache_planes` activo y driver `array`: la segunda carga no consulta `planes`; crear, editar precio, ocultar, reordenar, marcar recomendado y eliminar se ven en la siguiente carga; la clave solo se borra después del commit; un error de `Cache::get` o `Cache::put` lee de MySQL con 200; con el interruptor apagado no se usa la caché; «Mi plan» no usa la caché (FR-040 a FR-043, R-53).
+- [x] T253 [P] [US5] `tests/Feature/Landing/CacheDelCatalogoTest.php` (rojo hasta T256), con `municas.cache_planes` activo y driver `array`: la segunda carga no consulta `planes`; crear, editar precio, ocultar, reordenar, marcar recomendado y eliminar se ven en la siguiente carga; la clave solo se borra después del commit; un error de `Cache::get` o `Cache::put` lee de MySQL con 200; con el interruptor apagado no se usa la caché; «Mi plan» no usa la caché (FR-040 a FR-043, R-53).
 
 ### Implementation for User Story 5
 
