@@ -146,7 +146,7 @@ description: 'Lista de tareas de la feature 003: despliegue base de MuniCAS en p
 - [x] T254 [US5] En `app/Services/CatalogoDePlanes.php`: agregar `visiblesParaLanding()` (clave `catalogo-planes:` + `basename(base_path())`, `cache_planes_segundos`, relleno con `useWritePdo()`, `Cache::get` y `Cache::put` en `try/catch` separados de la consulta y con `report`) y `olvidarCache()`. No usar `Cache::remember` (FR-040, FR-042, R-53).
 - [x] T255 [US5] Usar `visiblesParaLanding()` en `app/Http/Controllers/LandingController.php` y actualizar su comentario, que hoy dice «sin caché» (FR-040).
 - [x] T256 [US5] Invalidar con `DB::afterCommit` en `app/Actions/Planes/GuardarPlan.php` y `app/Actions/Planes/EliminarPlan.php`, y al terminar `database/seeders/PlanSeeder.php` (FR-041; deja en verde T253).
-- [ ] T257 [P] [US5] Crear `deploy/medir-landing.sh <etiqueta>`: 100 peticiones con `curl --insecure --resolve <host>:443:127.0.0.1` (solo en loopback: el certificado de origen no es de una CA pública y se mide tiempo, no seguridad), se ejecuta como `deploy`, con el host tomado de `APP_URL` en el `.env` de la versión activa, descarta la primera e imprime mediana y percentil 95 de `time_starttransfer` (FR-044, R-54, R-60).
+- [x] T257 [P] [US5] Crear `deploy/medir-landing.sh <etiqueta>`: 100 peticiones con `curl --insecure --resolve <host>:443:127.0.0.1` (solo en loopback: el certificado de origen no es de una CA pública y se mide tiempo, no seguridad), se ejecuta como `deploy`, con el host tomado de `APP_URL` en el `.env` de la versión activa, descarta la primera e imprime mediana y percentil 95 de `time_starttransfer` (FR-044, R-54, R-60).
 
 ---
 
