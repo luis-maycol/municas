@@ -111,7 +111,7 @@ description: 'Lista de tareas de la feature 003: despliegue base de MuniCAS en p
 
 ### Implementation for User Story 3
 
-- [ ] T247 [P] [US3] Crear `deploy/servidor/supervisor-municas.conf`: programas `municas-cola` (`queue:work redis --tries=3 --max-time=3600 --timeout=60`, `numprocs=2`, `stopwaitsecs=90`) y `municas-ssr` (`inertia:start-ssr`, `numprocs=1`), con `autorestart=true`, usuario `www-data`, `umask=002`, directorio `/var/www/municas/current` y rotación de registros (FR-004, FR-026, FR-027, R-44).
+- [x] T247 [P] [US3] Crear `deploy/servidor/supervisor-municas.conf`: programas `municas-cola` (`queue:work redis --tries=3 --max-time=3600 --timeout=60`, `numprocs=2`, `stopwaitsecs=90`) y `municas-ssr` (`inertia:start-ssr`, `numprocs=1`), con `autorestart=true`, usuario `www-data`, `umask=002`, directorio `/var/www/municas/current` y rotación de registros (FR-004, FR-026, FR-027, R-44).
 - [ ] T248 [P] [US3] Crear `deploy/servidor/cron-municas`: `* * * * * www-data` con `schedule:run` en `/var/www/municas/current`, y `30 8 * * * respaldos` con `deploy/servidor/respaldar.sh` (FR-026, FR-030, R-44, R-50).
 - [ ] T249 [US3] Completar en `docs/operacion.md`: revisión y reintento de trabajos fallidos con `queue:failed` (FR-027).
 
