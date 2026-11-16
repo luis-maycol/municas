@@ -35,3 +35,21 @@ Comprobaciones de la infraestructura de [quickstart.md](../quickstart.md) (tabla
 | 25  | `sudo -u deploy bash deploy/medir-landing.sh` con y sin caché                                     | Mediana y p95 registrados                               | FR-044, SC-011              |                     |                                                                                                                                                                                                                                                                                                                                                                                                                     |            |
 | 26  | Lighthouse móvil, Slow 3G, 390 px, mediana de 3 corridas                                          | Resultado registrado, cumpla o no                       | FR-045, SC-012              |                     |                                                                                                                                                                                                                                                                                                                                                                                                                     |            |
 | 27  | **PC**: `curl -sI` a `https://<DOMINIO>/`, `/login`, `/no-existe` y un archivo de `/build/`       | Las 5 cabeceras de `contracts/rutas-http.md` en las 4   | FR-005a, SC-014             |                     |                                                                                                                                                                                                                                                                                                                                                                                                                     |            |
+
+## 2. Lighthouse de la landing desplegada (fila 26)
+
+Mismas condiciones que la 002: Lighthouse móvil en Chrome, regulación «Slow 3G» y 390 px de ancho, contra `https://<DOMINIO>/` en producción (con SSR y Brotli), sin sesión iniciada. Tres corridas y su mediana (FR-045, SC-012, research R-54). Se registra cumpla o no.
+
+Metas: SC-003 de [la spec 002](../../002-planes-precios-landing/spec.md): contenido útil en menos de 3 s en 3G lenta y menos de 500 KB transferidos sin contar tipografías. La verificación manual de la 002 llama a esta meta SC-002.
+
+| Corrida | Fecha | Contenido útil (LCP, s) | Transferido sin tipografías (KB) | Transferido total (KB) | Rendimiento | Captura |
+| ------- | ----- | ----------------------- | -------------------------------- | ---------------------- | ----------- | ------- |
+| 1       |       |                         |                                  |                        |             |         |
+| 2       |       |                         |                                  |                        |             |         |
+| 3       |       |                         |                                  |                        |             |         |
+| Mediana |       |                         |                                  |                        |             |         |
+
+| Meta (SC-003 de la 002)  | Valor de la mediana | ¿Cumple? |
+| ------------------------ | ------------------- | -------- |
+| Contenido útil < 3 s     |                     |          |
+| < 500 KB sin tipografías |                     |          |

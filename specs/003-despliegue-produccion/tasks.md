@@ -158,7 +158,7 @@ description: 'Lista de tareas de la feature 003: despliegue base de MuniCAS en p
 
 ### Implementation for User Story 6
 
-- [ ] T258 [US6] Agregar a `specs/003-despliegue-produccion/checklists/verificacion-manual.md` la tabla de Lighthouse: 3 corridas y mediana, móvil, Slow 3G y 390 px; metas de SC-003 de la spec 002 (contenido útil < 3 s y < 500 KB sin tipografías), con la nota de que su verificación manual lo llama SC-002 (FR-045, R-54).
+- [x] T258 [US6] Agregar a `specs/003-despliegue-produccion/checklists/verificacion-manual.md` la tabla de Lighthouse: 3 corridas y mediana, móvil, Slow 3G y 390 px; metas de SC-003 de la spec 002 (contenido útil < 3 s y < 500 KB sin tipografías), con la nota de que su verificación manual lo llama SC-002 (FR-045, R-54).
 
 ---
 
