@@ -90,3 +90,45 @@ test('dos visitantes detrás de Cloudflare no comparten el límite de demos por 
 
     expect(SolicitudDemo::query()->count())->toBe(4);
 });
+
+/**
+ * Intento de login como lo reenvía Cloudflare: desde uno de sus rangos, con la IP del
+ * visitante en CF-Connecting-IP y en X-Forwarded-For.
+ */
+function loginDetrasDeCloudflare(string $visitante, string $correo, string $clave = 'clave-incorrecta'): TestResponse
+{
+    return test()->withServerVariables(['REMOTE_ADDR' => IP_DE_CLOUDFLARE])
+        ->withHeaders(['CF-Connecting-IP' => $visitante, 'X-Forwarded-For' => $visitante])
+        ->postJson(route('login.store'), ['email' => $correo, 'password' => $clave]);
+}
+
+test('el visitante que agota los intentos de login queda limitado y otro detrás de Cloudflare no', function () {
+    $correo = crearPostulante()->user->email;
+
+    foreach (range(1, 5) as $intento) {
+        loginDetrasDeCloudflare('203.0.113.9', $correo)->assertUnprocessable();
+    }
+
+    loginDetrasDeCloudflare('203.0.113.9', $correo, 'password')->assertTooManyRequests();
+    $this->assertGuest();
+
+    loginDetrasDeCloudflare('203.0.113.50', $correo, 'password')->assertOk();
+    $this->assertAuthenticated();
+});
+
+test('fuera de Cloudflare, cambiar X-Forwarded-For en cada intento no evita el límite de login', function () {
+    $correo = crearPostulante()->user->email;
+
+    foreach (range(1, 5) as $intento) {
+        test()->withServerVariables(['REMOTE_ADDR' => IP_AJENA_A_CLOUDFLARE])
+            ->withHeaders(['X-Forwarded-For' => "203.0.113.{$intento}", 'CF-Connecting-IP' => "203.0.113.{$intento}"])
+            ->postJson(route('login.store'), ['email' => $correo, 'password' => 'clave-incorrecta'])
+            ->assertUnprocessable();
+    }
+
+    test()->withServerVariables(['REMOTE_ADDR' => IP_AJENA_A_CLOUDFLARE])
+        ->withHeaders(['X-Forwarded-For' => '203.0.113.99', 'CF-Connecting-IP' => '203.0.113.99'])
+        ->postJson(route('login.store'), ['email' => $correo, 'password' => 'password'])
+        ->assertTooManyRequests();
+    $this->assertGuest();
+});
