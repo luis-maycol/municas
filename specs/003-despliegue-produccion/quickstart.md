@@ -307,18 +307,30 @@ AVISO_REMITENTE=notificaciones@<DOMINIO>
 RESEND_API_KEY_RESPALDOS=<clave municas-respaldos>
 ```
 
+Los logos (`shared/storage/app`) los crea PHP con permiso solo para `www-data`. Esta regla permite a `respaldos` ejecutar como `www-data` **solo** el `tar` de lectura de esa carpeta (research R-50):
+
 ```bash
+sudo install -m 440 -o root -g root /var/www/municas/current/deploy/servidor/sudoers-respaldos /etc/sudoers.d/municas-respaldos
+sudo visudo -cf /etc/sudoers.d/municas-respaldos                     # parsed OK
 stat -c '%a %U:%G' /etc/municas/respaldo.env      # 600 respaldos:respaldos
 sudo -u respaldos bash /var/www/municas/current/deploy/servidor/respaldar.sh
 ```
 
-Debe aparecer el archivo en `diario/`. Luego comprueba el aviso con un fallo simulado, que no toca la base de datos ni R2:
+Deben aparecer dos archivos en `diario/`: `municas-<fecha>.sql.gz.age` (base de datos) y `municas-archivos-<fecha>.tar.gz.age` (logos). Luego comprueba el aviso con un fallo simulado, que no toca la base de datos ni R2:
 
 ```bash
 sudo -u respaldos env MUNICAS_RESPALDO_SIMULAR_FALLO=1 bash /var/www/municas/current/deploy/servidor/respaldar.sh; echo "salida: $?"
 ```
 
-Debe terminar con una salida distinta de 0 y, en unos minutos, llegarte a `<tu correo>` el aviso «Falló el respaldo de MuniCAS», enviado desde `notificaciones@<DOMINIO>`. Haz la prueba de restauración siguiendo `docs/operacion.md` y registra el resultado.
+Debe terminar con una salida distinta de 0 y, en unos minutos, llegarte a `<tu correo>` el aviso «Falló el respaldo de MuniCAS», enviado desde `notificaciones@<DOMINIO>`. Haz la prueba de restauración siguiendo `docs/operacion.md` (base de datos y archivos) y registra el resultado.
+
+**Comprobación de los archivos** en la prueba de restauración. **Servidor**, justo después del respaldo: `sudo find /var/www/municas/shared/storage/app -type f | wc -l`. **PC**, con el `municas-archivos-<fecha>.tar.gz.age` descargado de R2:
+
+```bash
+age -d -i municas-respaldos.key municas-archivos-AAAAMMDD-HHMMSS.tar.gz.age | tar -tzf - | grep -vc '/$'
+```
+
+Ambos números deben coincidir (FR-030a).
 
 ## Fase 15. Programador y respaldo diario
 
@@ -365,9 +377,9 @@ Se registra en `checklists/verificacion-manual.md`, con fecha y evidencia.
 | 16  | Seguir el despliegue manual y la vuelta atrás de `docs/operacion.md`                              | Funcionan                                               | FR-024                      |
 | 17  | **Servidor**: matar con `kill -9` un procesador, el SSR y Redis; reiniciar el servidor            | Todo vuelve en menos de 1 min                           | FR-026, SC-007              |
 | 18  | Búsqueda de secretos en todo el historial                                                         | 0 hallazgos                                             | FR-028, SC-008              |
-| 19  | Revisar 7 días de archivos en R2; descargar uno e intentar leerlo sin la llave                    | Uno por día, ilegible                                   | FR-030, SC-009              |
+| 19  | Revisar 7 días en R2 (base y archivos); descargar uno e intentar leerlo sin la llave              | Dos por día, ilegibles                                  | FR-030, SC-009              |
 | 20  | Forzar un fallo del respaldo (`MUNICAS_RESPALDO_SIMULAR_FALLO=1`, fase 14)                        | Llega el correo de aviso                                | FR-033                      |
-| 21  | Restaurar en `municas_restauracion` y comparar conteos                                            | Coinciden; duración registrada                          | FR-034, SC-009              |
+| 21  | Restaurar en `municas_restauracion` y comparar conteos; contar los archivos del respaldo          | Coinciden; duración registrada                          | FR-030a, FR-034, SC-009     |
 | 22  | Enviar una invitación a Gmail y Outlook; ver «Mostrar original»                                   | Bandeja de entrada; SPF, DKIM y DMARC aprobados         | FR-036, SC-010              |
 | 23  | Escribir desde fuera a `contacto@<DOMINIO>`                                                       | Llega al buzón                                          | FR-037                      |
 | 24  | Con registro cerrado, abrir `/register`, y `/login`                                               | Aviso visible; sin «Crear cuenta»                       | FR-038a                     |

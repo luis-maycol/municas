@@ -118,6 +118,8 @@ No quedaron marcas `NEEDS CLARIFICATION` en la spec (aclarada el 2026-11-08). Es
 - **Restauración (FR-034)**: se descarga el archivo, se descifra **en la PC** y el contenido viaja por SSH a una base `municas_restauracion`. Así la llave privada nunca entra al servidor. Se comparan conteos de tablas contra producción y se registra la duración.
 - **Alternativas**: Percona XtraBackup o volcado físico (más complejo y sin necesidad a este tamaño); snapshots de Contabo (quedan en el mismo proveedor y sin cifrado propio); `spatie/laravel-backup` (dependencia nueva, prohibida por FR-030).
 
+- **Archivos (FR-030a, corrección del 2026-11-15)**: la misma corrida empaqueta `shared/storage/app` (los logos de las municipalidades, en el disco `local`) con `tar | gzip | age -r` a otro temporal y lo sube como `municas-archivos-<fecha>.tar.gz.age` a los mismos prefijos, así que lo cubren las mismas reglas de ciclo de vida (R-51). Laravel crea esas carpetas con visibilidad privada (0700, de `www-data`), y meter a `respaldos` en el grupo `www-data` le daría lectura del `.env` de la app. Por eso una regla de sudoers (`deploy/servidor/sudoers-respaldos`) le permite **solo** ejecutar como `www-data` ese `tar` exacto, de lectura. La aplicación no cambia.
+
 ## R-51 Retención diaria y semanal (FR-031)
 
 - **Decisión (confirmada por el usuario el 2026-11-08)**: 7 diarios y 4 semanales, con un máximo de 30 días. Prefijos `diario/` (vencen a los 7 días) y `semanal/` (copia de cada domingo; vencen a los 28 días, lo que deja 4 copias), con **reglas de ciclo de vida de R2** que borran por prefijo.

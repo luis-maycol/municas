@@ -137,10 +137,18 @@ unset CLAVE
     diff ~/conteos-produccion.txt ~/conteos-restauracion.txt && echo "Coinciden"
     ```
 
-5. Registra en la fila 21 de la verificación manual: fecha, archivo restaurado, número de tablas, si coinciden y la duración que mostró `time`.
-6. **Limpieza**: la base restaurada tiene datos personales. Vacíala con `mysql -e "DROP DATABASE municas_restauracion; CREATE DATABASE municas_restauracion CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"` y borra `~/conteos-*.txt` y el archivo descargado.
+5. **Archivos (logos)**. **Servidor**, justo después del respaldo del paso 1: `sudo find /var/www/municas/shared/storage/app -type f | wc -l`. **PC**, con el `municas-archivos-AAAAMMDD-HHMMSS.tar.gz.age` del mismo día descargado de R2 (y la llave en `municas-respaldos.key`, antes de borrarla):
 
-**Si se perdió el servidor**: prepara uno nuevo con el quickstart (fases 4 a 8) y, en el paso 3, envía el contenido a la base `municas` con un usuario con permisos sobre ella. Se pierden como máximo los datos desde el último respaldo (SC-009).
+    ```bash
+    age -d -i municas-respaldos.key municas-archivos-AAAAMMDD-HHMMSS.tar.gz.age | tar -tzf - | grep -vc '/$'
+    ```
+
+    Ambos números deben coincidir (FR-030a).
+
+6. Registra en la fila 21 de la verificación manual: fecha, archivos restaurados, número de tablas, si coinciden las filas y los archivos, y la duración que mostró `time`.
+7. **Limpieza**: la base restaurada tiene datos personales. Vacíala con `mysql -e "DROP DATABASE municas_restauracion; CREATE DATABASE municas_restauracion CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"` y borra `~/conteos-*.txt` y el archivo descargado.
+
+**Si se perdió el servidor**: prepara uno nuevo con el quickstart (fases 4 a 8) y, en el paso 3, envía el contenido a la base `municas` con un usuario con permisos sobre ella. Los archivos se recuperan descifrando en la PC (`age -d -i municas-respaldos.key municas-archivos-<fecha>.tar.gz.age > archivos.tar.gz`), copiando `archivos.tar.gz` con `scp` a `/tmp/` del servidor y, en una sesión SSH normal, con `sudo -u www-data tar -xzf /tmp/archivos.tar.gz -C /var/www/municas/shared/storage && rm /tmp/archivos.tar.gz`; después borra `archivos.tar.gz` de la PC. Se pierden como máximo los datos desde el último respaldo (SC-009).
 
 ## Abrir y volver a cerrar el registro de postulantes
 

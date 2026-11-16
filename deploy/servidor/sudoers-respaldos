@@ -1,0 +1,8 @@
+# sudoers de MuniCAS para los respaldos (spec 003: FR-030a; research R-50). Se instala como
+# /etc/sudoers.d/municas-respaldos, modo 440, y se valida con visudo -cf (quickstart, fase 14).
+#
+# Laravel crea las carpetas de storage/app con permiso solo para www-data. El usuario
+# respaldos puede ejecutar como www-data únicamente este tar de lectura, con estos argumentos
+# exactos: no obtiene acceso al .env ni a nada más.
+
+respaldos ALL=(www-data) NOPASSWD: /usr/bin/tar --create --file=- --directory=/var/www/municas/shared/storage app

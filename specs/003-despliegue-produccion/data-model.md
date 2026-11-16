@@ -28,6 +28,7 @@ publicada → (nueva versión)  → anterior; disponible para volver atrás
 | Bucket        | `municas-respaldos` (privado, sin acceso público)                                                                  |
 | Nombre diario | `diario/municas-<AAAAMMDD-HHMMSS>.sql.gz.age`                                                                      |
 | Copia semanal | `semanal/municas-<AAAAMMDD-HHMMSS>.sql.gz.age` (domingos, hora de Lima)                                            |
+| Archivos      | `diario/` y `semanal/municas-archivos-<AAAAMMDD-HHMMSS>.tar.gz.age`: `shared/storage/app` (logos), FR-030a         |
 | Cifrado       | `age` con destinatario X25519; llave privada fuera del servidor y de R2                                            |
 | Vencimiento   | Reglas de ciclo de vida por prefijo: `diario/` a los 7 días y `semanal/` a los 28 ([research R-51](./research.md)) |
 

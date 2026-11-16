@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Respaldo diario cifrado de la base de datos en Cloudflare R2 (spec 003: FR-030 a FR-033;
-# research R-50 y R-51). Lo ejecuta el usuario de sistema respaldos desde /etc/cron.d/municas,
+# Respaldo diario cifrado de la base de datos y de los archivos del servidor en Cloudflare R2
+# (spec 003: FR-030 a FR-033; research R-50 y R-51). Lo ejecuta el usuario de sistema respaldos desde /etc/cron.d/municas,
 # a las 03:30 de Lima.
 #
 # mysqldump consistente (sin bloquear) → gzip → age con la llave PÚBLICA → archivo temporal →
 # rclone a diario/ (y a semanal/ los domingos de Lima). El servidor no tiene la llave privada:
 # no puede leer sus propios respaldos. Las reglas de ciclo de vida de R2 borran lo vencido.
+# En la misma corrida, shared/storage/app (los logos) va como tar | gzip | age a los mismos
+# prefijos (FR-030a); el tar corre como www-data gracias a sudoers-respaldos.
 # Si algo falla, avisa por correo el mismo día (FR-033).
 #
 # Configuración, fuera del repositorio:
@@ -13,6 +15,7 @@
 #     RESEND_API_KEY_RESPALDOS (clave de Resend solo para estos avisos).
 #   /etc/municas/respaldo.cnf (600, respaldos): usuario de MySQL de solo lectura.
 #   ~respaldos/.config/rclone/rclone.conf: remoto r2 con un token limitado al bucket.
+#   /etc/sudoers.d/municas-respaldos: el único tar que respaldos ejecuta como www-data.
 #
 # MUNICAS_RESPALDO_SIMULAR_FALLO=1 fuerza un fallo, sin tocar MySQL ni R2, para probar el aviso.
 set -euo pipefail
@@ -25,6 +28,8 @@ CREDENCIALES_MYSQL="${MUNICAS_RESPALDO_CNF:-/etc/municas/respaldo.cnf}"
 BASE_DE_DATOS="${MUNICAS_BD:-municas}"
 REMOTO="${MUNICAS_RESPALDO_REMOTO:-r2:municas-respaldos}"
 SMTP='smtp://smtp.resend.com:587'
+# Debe coincidir exactamente con la regla de sudoers-respaldos.
+ALMACENAMIENTO='/var/www/municas/shared/storage'
 
 AGE_RECIPIENT=""
 AVISO_CORREO=""
@@ -33,6 +38,7 @@ RESEND_API_KEY_RESPALDOS=""
 
 paso_actual="lectura de la configuración"
 temporal=""
+temporal_archivos=""
 
 registrar() {
     printf '[%s] %s\n' "$(date -u '+%Y-%m-%d %H:%M:%S')" "$*"
@@ -77,6 +83,9 @@ al_salir() {
     if [[ -n ${temporal} ]]; then
         rm -f -- "${temporal}"
     fi
+    if [[ -n ${temporal_archivos} ]]; then
+        rm -f -- "${temporal_archivos}"
+    fi
     if ((estado != 0)); then
         registrar "Respaldo FALLIDO en el paso «${paso_actual}» (código ${estado})."
         avisar_fallo "${estado}" || true
@@ -115,13 +124,15 @@ if [[ ${MUNICAS_RESPALDO_SIMULAR_FALLO:-0} == 1 ]]; then
 fi
 
 paso_actual="comprobación de herramientas"
-for herramienta in mysqldump gzip age rclone curl; do
+for herramienta in mysqldump gzip tar sudo age rclone curl; do
     command -v "${herramienta}" > /dev/null
 done
 
 fecha="$(date -u +%Y%m%d-%H%M%S)"
 nombre="municas-${fecha}.sql.gz.age"
+nombre_archivos="municas-archivos-${fecha}.tar.gz.age"
 temporal="$(mktemp "${TMPDIR:-/tmp}/municas-respaldo.XXXXXX")"
+temporal_archivos="$(mktemp "${TMPDIR:-/tmp}/municas-archivos.XXXXXX")"
 
 # --single-transaction: copia consistente sin bloquear las tablas InnoDB (FR-030). Con
 # pipefail, un mysqldump a medias hace fallar todo y no se sube nada truncado (R-50).
@@ -139,15 +150,31 @@ if [[ ! -s ${temporal} ]]; then
     exit 1
 fi
 
+# Archivos del servidor (logos): solo lectura, como www-data, con la regla de sudoers.
+paso_actual="archivos: empaquetado y cifrado"
+registrar "Empaquetando ${ALMACENAMIENTO}/app."
+sudo -n -u www-data /usr/bin/tar --create --file=- --directory="${ALMACENAMIENTO}" app \
+    | gzip -c \
+    | age -r "${AGE_RECIPIENT}" > "${temporal_archivos}"
+
+if [[ ! -s ${temporal_archivos} ]]; then
+    paso_actual="comprobación del archivo de archivos"
+    registrar "El respaldo cifrado de los archivos quedó vacío."
+    exit 1
+fi
+
 paso_actual="subida a R2 (diario)"
 rclone copyto "${temporal}" "${REMOTO}/diario/${nombre}"
 registrar "Subido diario/${nombre} ($(stat -c %s "${temporal}") bytes)."
+rclone copyto "${temporal_archivos}" "${REMOTO}/diario/${nombre_archivos}"
+registrar "Subido diario/${nombre_archivos} ($(stat -c %s "${temporal_archivos}") bytes)."
 
-# Copia semanal de los domingos en hora de Lima (R-51).
+# Copia semanal de los domingos en hora de Lima (R-51), con la misma retención para ambos.
 if [[ $(TZ=America/Lima date +%u) == 7 ]]; then
     paso_actual="subida a R2 (semanal)"
     rclone copyto "${temporal}" "${REMOTO}/semanal/${nombre}"
-    registrar "Subido semanal/${nombre}."
+    rclone copyto "${temporal_archivos}" "${REMOTO}/semanal/${nombre_archivos}"
+    registrar "Subidos semanal/${nombre} y semanal/${nombre_archivos}."
 fi
 
 registrar "Respaldo terminado."

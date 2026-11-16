@@ -210,6 +210,7 @@ Con el sitio desplegado, con dibujado en el servidor y compresión, el equipo vu
 **Respaldos**
 
 - **FR-030**: La base de datos MUST respaldarse a diario en la madrugada de Lima, de forma consistente y sin interrumpir el servicio, cifrada antes de salir del servidor y guardada en un bucket privado de Cloudflare R2, sin dependencias nuevas en la aplicación.
+- **FR-030a**: Los archivos que la aplicación guarda en el servidor (`shared/storage/app`, hoy los logos de las municipalidades) MUST respaldarse en la misma corrida, cifrados con la misma llave, en el mismo bucket y con la misma retención que la base de datos (FR-031). La prueba de restauración MUST comprobar también esos archivos.
 - **FR-031**: Los respaldos MUST tener retención diaria y semanal: 7 diarios y 4 semanales, ninguno por más de 30 días (plazos configurables), y MUST eliminarse automáticamente al vencer.
 - **FR-032**: La llave para descifrar MUST guardarse fuera del servidor y fuera de R2, de modo que siga disponible si el servidor se pierde.
 - **FR-033**: Un respaldo fallido MUST avisar al operador el mismo día.
@@ -246,7 +247,7 @@ Con el sitio desplegado, con dibujado en el servidor y compresión, el equipo vu
 ### Key Entities _(include if feature involves data)_
 
 - **Versión desplegada**: una copia inmutable de la aplicación, identificada por su commit; una sola está activa y las anteriores permiten volver atrás.
-- **Respaldo**: copia cifrada de la base de datos con fecha, ubicación en el bucket y vencimiento.
+- **Respaldo**: copia cifrada de la base de datos y de los archivos del servidor (`storage/app`), con fecha, ubicación en el bucket y vencimiento.
 - **Catálogo público en caché**: copia de los planes visibles, sin datos de municipalidades ni personales; no pertenece a ningún tenant.
 
 ## Success Criteria _(mandatory)_
