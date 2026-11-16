@@ -145,3 +145,38 @@ jobs:
       - name: Borrar la llave del runner
         if: always()
         run: rm -f ~/.ssh/municas_deploy
+
+  # Workers de Cloudflare (spec 003: FR-025; research R-57). Preparado e inactivo: sin una
+  # configuración de wrangler en workers/, los pasos se saltan. No usa D1 ni toca package.json.
+  workers:
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Sin Workers en el repositorio
+        if: hashFiles('workers/**/wrangler.toml', 'workers/**/wrangler.json', 'workers/**/wrangler.jsonc') == ''
+        run: echo "No hay configuración de wrangler en workers/, no se despliega ningún Worker."
+
+      - name: Setup Node
+        if: hashFiles('workers/**/wrangler.toml', 'workers/**/wrangler.json', 'workers/**/wrangler.jsonc') != ''
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Desplegar Workers con wrangler
+        if: hashFiles('workers/**/wrangler.toml', 'workers/**/wrangler.json', 'workers/**/wrangler.jsonc') != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          find workers -name 'wrangler.toml' -o -name 'wrangler.json' -o -name 'wrangler.jsonc' \
+            | xargs -r -n 1 dirname | sort -u | while read -r carpeta; do
+              echo "Desplegando ${carpeta}"
+              (cd "${carpeta}" && npx --yes wrangler@4.20.0 deploy)
+            done
