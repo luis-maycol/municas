@@ -166,7 +166,7 @@ description: 'Lista de tareas de la feature 003: despliegue base de MuniCAS en p
 
 **Purpose**: cerrar el código antes de tocar el servidor.
 
-- [ ] T259 Ejecutar `composer check` y `npm run check` completos, con la salida a un archivo; confirmar en local con `npm run build:ssr` que el paquete SSR arranca con dependencias de producción, y ajustar R-40 si es autónomo (FR-046, FR-047).
+- [x] T259 Ejecutar `composer check` y `npm run check` completos, con la salida a un archivo; confirmar en local con `npm run build:ssr` que el paquete SSR arranca con dependencias de producción, y ajustar R-40 si es autónomo (FR-046, FR-047).
 
 ---
 
