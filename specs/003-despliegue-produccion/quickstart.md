@@ -122,8 +122,11 @@ sudo mkdir -p /etc/systemd/system/mysql.service.d
 sudo cp mysql-memoria.conf /etc/systemd/system/mysql.service.d/
 sudo systemctl daemon-reload && sudo systemctl restart mysql
 sudo install -d -m 755 -o deploy -g www-data /var/www/municas
-sudo -u deploy install -d /var/www/municas/releases /var/www/municas/shared/storage
+sudo -u deploy install -d /var/www/municas/releases
 sudo usermod -aG www-data deploy
+id deploy                        # debe incluir el grupo www-data
+# storage compartido: grupo www-data con setgid (2775), así los archivos nuevos heredan el grupo
+sudo install -d -m 2775 -o deploy -g www-data /var/www/municas/shared/storage \n  /var/www/municas/shared/storage/app /var/www/municas/shared/storage/app/public \n  /var/www/municas/shared/storage/app/private /var/www/municas/shared/storage/framework \n  /var/www/municas/shared/storage/framework/cache /var/www/municas/shared/storage/framework/sessions \n  /var/www/municas/shared/storage/framework/views /var/www/municas/shared/storage/logs
 sudo install -m 640 -o deploy -g www-data /dev/null /var/www/municas/shared/.env
 sudo install -d -m 755 /etc/municas
 sudo install -m 600 -o respaldos -g respaldos /dev/null /etc/municas/respaldo.cnf
@@ -154,7 +157,7 @@ sudo cp redis-municas.conf /etc/redis/
 echo 'include /etc/redis/redis-municas.conf' | sudo tee -a /etc/redis/redis.conf > /dev/null
 sudo systemctl restart redis-server
 echo "APP_KEY=base64:$(openssl rand -base64 32)" | sudo -u deploy tee -a /var/www/municas/shared/.env > /dev/null
-sudo -u deploy chmod 2775 /var/www/municas/shared/storage
+stat -c '%a %U:%G %n' /var/www/municas/shared/storage     # 2775 deploy:www-data
 sudo -u deploy nano /var/www/municas/shared/.env
 ```
 
@@ -174,7 +177,11 @@ sudo nano /etc/ssl/municas/origen.key     # pega la llave privada
 sudo chmod 600 /etc/ssl/municas/origen.key
 sudo cp php-municas.ini /etc/php/8.3/fpm/conf.d/90-municas.ini
 sudo cp php-fpm-municas.conf /etc/php/8.3/fpm/pool.d/zz-municas.conf
-sudo systemctl restart php8.3-fpm
+# PHP-FPM no tiene umask por pool: lo hereda de systemd (archivos 664, ver research R-41)
+sudo mkdir -p /etc/systemd/system/php8.3-fpm.service.d
+sudo cp php-fpm-umask.conf /etc/systemd/system/php8.3-fpm.service.d/umask.conf
+sudo systemctl daemon-reload && sudo systemctl restart php8.3-fpm
+grep Umask /proc/$(pgrep -f 'php-fpm: pool' | head -n1)/status     # Umask: 0002
 sed -i "s/__DOMINIO__/<DOMINIO>/g" nginx-municas.conf
 grep -c __DOMINIO__ nginx-municas.conf      # debe ser 0
 sudo cp nginx-municas.conf /etc/nginx/sites-available/municas
@@ -214,6 +221,16 @@ Crea una segunda clave de Resend para los avisos de respaldo; se usa en la fase 
 ## Fase 11. Primer despliegue
 
 Fusiona la rama a `main` y observa la ejecución en la pestaña Actions. El job `desplegar` debe terminar en verde y `https://<DOMINIO>/up` debe responder 200.
+
+**Servidor**: comprueba que los archivos que crea PHP-FPM quedan con permiso de grupo. La página `/up` compila su vista con PHP-FPM, así que tras abrirla debe haber archivos de `www-data` en `framework/views` con `664` y grupo `www-data`:
+
+```bash
+find /var/www/municas/shared/storage/framework/views -user www-data -printf '%m %u:%g %f
+' | head -n 3
+stat -c '%a %G %n' /var/www/municas/current/bootstrap/cache     # 2775 www-data (lo fija desplegar.sh)
+```
+
+Si aparece `644`, revisa el override de la fase 7.
 
 Si falla: en el primer despliegue no hay versión anterior. Revisa `/var/www/municas/shared/storage/logs/despliegues/`, corrige y vuelve a ejecutar el job.
 

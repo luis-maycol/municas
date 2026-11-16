@@ -27,7 +27,7 @@ No quedaron marcas `NEEDS CLARIFICATION` en la spec (aclarada el 2026-11-08). Es
 - **Decisión**: el usuario `deploy` no tiene `sudo`. Nada del despliegue lo necesita:
     - Nginx pasa `$realpath_root` a PHP-FPM: cada versión es una ruta real distinta y OPcache no sirve código viejo, sin recargar FPM.
     - `queue:restart` avisa por caché y `inertia:stop-ssr --graceful` detiene el proceso; Supervisor los levanta otra vez desde `current`.
-- **Permisos**: `deploy` pertenece al grupo `www-data`; `shared/storage` con setgid y `umask 0002`; `.env` en 640 `deploy:www-data`.
+- **Permisos**: `deploy` pertenece al grupo `www-data`; `shared/storage` y `bootstrap/cache` de cada versión con grupo `www-data` y setgid (2775); `umask 0002` en PHP-FPM, colas y SSR; `.env` en 640 `deploy:www-data`. PHP-FPM no admite umask por pool: se fija con un override de systemd (`UMask=0002`, decisión del usuario del 2026-11-15); Supervisor lo fija por programa.
 - **Alternativa**: `sudo` limitado a `systemctl reload php8.3-fpm`: funciona, pero contradice «sin privilegios de root» y no hace falta.
 
 ## R-42 Flujo de GitHub Actions (FR-015, FR-020, FR-022)
