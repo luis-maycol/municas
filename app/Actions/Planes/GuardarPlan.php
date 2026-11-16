@@ -4,6 +4,7 @@ namespace App\Actions\Planes;
 
 use App\Models\Plan;
 use App\Services\Auditor;
+use App\Services\CatalogoDePlanes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -33,7 +34,10 @@ class GuardarPlan
         'orden',
     ];
 
-    public function __construct(private readonly Auditor $auditor) {}
+    public function __construct(
+        private readonly Auditor $auditor,
+        private readonly CatalogoDePlanes $catalogo,
+    ) {}
 
     /**
      * Sin `$plan` crea uno nuevo: visible, no recomendado y al final de la lista salvo que
@@ -45,9 +49,15 @@ class GuardarPlan
      */
     public function ejecutar(array $datos, ?Plan $plan = null, ?int $version = null): Plan
     {
-        return DB::transaction(fn (): Plan => $plan === null
-            ? $this->crear($datos)
-            : $this->actualizar($plan, $datos, $version ?? $plan->version));
+        return DB::transaction(function () use ($datos, $plan, $version): Plan {
+            // La landing ve el cambio en su siguiente carga, nunca antes del commit (spec 003,
+            // FR-041). Si la transacción se revierte, la caché no se toca.
+            DB::afterCommit(fn () => $this->catalogo->olvidarCache());
+
+            return $plan === null
+                ? $this->crear($datos)
+                : $this->actualizar($plan, $datos, $version ?? $plan->version);
+        });
     }
 
     /**

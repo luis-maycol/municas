@@ -4,6 +4,7 @@ use App\Actions\Planes\EliminarPlan;
 use App\Actions\Planes\GuardarPlan;
 use App\Models\Plan;
 use App\Services\CatalogoDePlanes;
+use Database\Seeders\PlanSeeder;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Database\Events\QueryExecuted;
@@ -168,6 +169,7 @@ test('un cambio del catálogo se ve en la siguiente carga de la landing', functi
     'reordenar' => [fn (Plan $basico) => guardarPlanCon($basico, ['orden' => 9])],
     'marcar como recomendado' => [fn (Plan $basico) => guardarPlanCon($basico, ['recomendado' => true])],
     'eliminar' => [fn (Plan $basico) => consultarSinAislamiento(fn () => app(EliminarPlan::class)->ejecutar($basico))],
+    'cargar los planes iniciales' => [fn () => app(PlanSeeder::class)->run()],
 ]);
 
 test('la caché se invalida solo después de confirmar el cambio', function () {
