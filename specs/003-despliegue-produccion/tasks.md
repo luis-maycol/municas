@@ -88,7 +88,7 @@ description: 'Lista de tareas de la feature 003: despliegue base de MuniCAS en p
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T240 [P] [US2] `tests/Feature/Despliegue/RutaDeSaludTest.php` (rojo hasta T241), con `app.debug` en falso: `GET /up` responde 200 con todo activo; responde 500 si falla la base de datos o la caché; el cuerpo nunca contiene el mensaje de la excepción (FR-019, R-49).
+- [x] T240 [P] [US2] `tests/Feature/Despliegue/RutaDeSaludTest.php` (rojo hasta T241), con `app.debug` en falso: `GET /up` responde 200 con todo activo; responde 500 si falla la base de datos o la caché; el cuerpo nunca contiene el mensaje de la excepción (FR-019, R-49).
 
 ### Implementation for User Story 2
 
