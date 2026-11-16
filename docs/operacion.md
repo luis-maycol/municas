@@ -93,6 +93,55 @@ Cloudflare publica sus rangos en https://www.cloudflare.com/ips-v4 e https://www
 
 ## Restauración de un respaldo
 
+Se prueba al menos una vez en una base separada de producción, registrando resultado y duración (FR-034, SC-009), y es el mismo camino si se pierde el servidor. El respaldo se descifra **en tu PC**: la llave privada de `age` nunca entra al servidor (FR-032, research R-50).
+
+**Preparación, una sola vez. Servidor**, como administrador. Crea la base de prueba y un usuario de MySQL que solo puede tocarla, para cargar datos por SSH sin `sudo`:
+
+```bash
+CLAVE=$(openssl rand -hex 24)
+sudo mysql <<SQL
+CREATE DATABASE municas_restauracion CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'restauracion'@'localhost' IDENTIFIED BY '$CLAVE';
+GRANT ALL PRIVILEGES ON municas_restauracion.* TO 'restauracion'@'localhost';
+SQL
+printf '[client]\nuser=restauracion\npassword=%s\n' "$CLAVE" > ~/.my.cnf && chmod 600 ~/.my.cnf
+unset CLAVE
+```
+
+**Prueba**:
+
+1. **Servidor**: para comparar contra datos que no cambian, haz un respaldo justo antes, en un momento tranquilo, y anota los conteos de producción:
+
+    ```bash
+    sudo -u respaldos bash /var/www/municas/current/deploy/servidor/respaldar.sh
+    sudo mysql -N municas -e "SHOW TABLES" | while read -r t; do echo "$t $(sudo mysql -N municas -e "SELECT COUNT(*) FROM \`$t\`")"; done > ~/conteos-produccion.txt
+    ```
+
+2. **Panel de Cloudflare**, R2 → `municas-respaldos` → `diario/`: descarga el archivo más reciente (`municas-AAAAMMDD-HHMMSS.sql.gz.age`).
+3. **PC**: copia la llave privada de tu gestor de contraseñas a `municas-respaldos.key`, descifra y envía el contenido por SSH, midiendo la duración:
+
+    ```bash
+    time ( age -d -i municas-respaldos.key municas-AAAAMMDD-HHMMSS.sql.gz.age \
+      | gunzip -c \
+      | sed -E 's/DEFINER=`[^`]+`@`[^`]+`//g' \
+      | ssh -i ~/.ssh/municas_admin <ADMIN>@<IP_DEL_VPS> "mysql municas_restauracion" )
+    rm municas-respaldos.key
+    ```
+
+    El `sed` quita los `DEFINER` de rutinas o disparadores, si los hubiera, que el usuario `restauracion` no puede asignar. Sin la llave el archivo es ilegible: compruébalo una vez con `age -d` sin `-i` o con otra llave (fila 19).
+
+4. **Servidor**: compara las tablas y las filas:
+
+    ```bash
+    mysql -N municas_restauracion -e "SHOW TABLES" | while read -r t; do echo "$t $(mysql -N municas_restauracion -e "SELECT COUNT(*) FROM \`$t\`")"; done > ~/conteos-restauracion.txt
+    diff ~/conteos-produccion.txt ~/conteos-restauracion.txt && echo "Coinciden"
+    ```
+
+5. Registra en la fila 21 de la verificación manual: fecha, archivo restaurado, número de tablas, si coinciden y la duración que mostró `time`.
+6. **Limpieza**: la base restaurada tiene datos personales. Vacíala con `mysql -e "DROP DATABASE municas_restauracion; CREATE DATABASE municas_restauracion CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"` y borra `~/conteos-*.txt` y el archivo descargado.
+
+**Si se perdió el servidor**: prepara uno nuevo con el quickstart (fases 4 a 8) y, en el paso 3, envía el contenido a la base `municas` con un usuario con permisos sobre ella. Se pierden como máximo los datos desde el último respaldo (SC-009).
+
 ## Abrir y volver a cerrar el registro de postulantes
 
 Producción no admite datos personales reales de postulantes hasta el acuerdo de tratamiento de datos: el registro está cerrado (FR-038). Para una demostración se abre de forma temporal y se vuelve a cerrar al terminar (FR-038b).
