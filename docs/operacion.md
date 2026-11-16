@@ -113,6 +113,22 @@ Sin la variable, o con un valor no reconocido, el registro queda cerrado en prod
 
 ## Revisión de trabajos fallidos
 
+Las colas reintentan cada trabajo hasta 3 veces (`--tries=3`). Los que fallan las 3 quedan en la tabla `failed_jobs` con su excepción, sin perderse (FR-027). Un correo que no sale (proveedor caído, clave revocada) termina aquí.
+
+**Servidor**, como `deploy`, desde `/var/www/municas/current`, al menos una vez por semana y siempre después de un incidente:
+
+```bash
+php artisan queue:failed                  # lista: identificador, cola, clase y fecha
+php artisan queue:retry <ID>              # reintenta uno, ya corregida la causa
+php artisan queue:retry all               # reintenta todos
+php artisan queue:forget <ID>             # descarta uno que ya no tiene sentido reintentar
+```
+
+- Antes de reintentar, revisa la causa en `shared/storage/logs/` y en `/var/log/supervisor/municas-cola.log`. Reintentar sin corregir solo vuelve a fallar.
+- Una invitación cuyo enlace ya venció no se reintenta: se envía otra desde el panel.
+- `php artisan queue:prune-failed --hours=720` borra los fallidos de más de 30 días. No uses `queue:flush` sin revisar antes la lista.
+- Para ver si los procesadores trabajan: `sudo supervisorctl status municas-cola:*` (todos `RUNNING`).
+
 ## Reinicios por actualizaciones de seguridad
 
 `unattended-upgrades` instala solo las actualizaciones de seguridad de Ubuntu y nunca reinicia solo (research R-43). MySQL viene del repositorio de Oracle, que queda fuera, así que no se actualiza ni se reinicia sin aviso.
