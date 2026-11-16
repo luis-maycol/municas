@@ -97,7 +97,7 @@ description: 'Lista de tareas de la feature 003: despliegue base de MuniCAS en p
 - [x] T243 [P] [US2] Crear `deploy/revertir.sh [versión]`: activa la versión indicada o la anterior con el mismo cambio atómico, reinicia colas y SSR y comprueba la salud (FR-024, `contracts/operacion.md`).
 - [x] T244 [US2] Agregar a `.github/workflows/tests.yml` el job `desplegar` (`needs: ci`, solo `push` a `main`, `concurrency: { group: produccion, cancel-in-progress: false }`): construye según R-40 (`composer install --no-dev` antes de compilar, porque el plugin de Wayfinder ejecuta `php artisan`), empaqueta sin `tests/`, `.github/` ni `.env`, copia a `releases/` con `DEPLOY_SSH_KEY` y `DEPLOY_KNOWN_HOSTS`, y ejecuta `bash deploy/desplegar.sh`. Acciones fijadas por SHA (FR-015, FR-020, FR-022, R-40, R-42).
 - [x] T245 [US2] Agregar a `.github/workflows/tests.yml` el job `workers`, inactivo si `hashFiles('workers/**/wrangler.*')` está vacío; si no, `npx wrangler@<versión exacta> deploy` con `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`, sin tocar `package.json` (FR-025, R-57).
-- [ ] T246 [US2] Completar en `docs/operacion.md`: despliegue manual de emergencia, vuelta atrás y regla de migraciones compatibles con la versión anterior, en dos despliegues si es destructiva (FR-021, FR-024).
+- [x] T246 [US2] Completar en `docs/operacion.md`: despliegue manual de emergencia, vuelta atrás y regla de migraciones compatibles con la versión anterior, en dos despliegues si es destructiva (FR-021, FR-024).
 
 **Checkpoint**: la parte de código de US2 está lista. Falta la primera fusión (Fase 10).
 

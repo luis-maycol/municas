@@ -8,9 +8,57 @@ Procedimientos del servidor de producción (spec 003, [contrato de operación](.
 
 ## Despliegue manual de emergencia
 
+Para cuando GitHub Actions no está disponible (FR-024). Se publica exactamente lo mismo que el CI: el artefacto se construye en tu PC, nunca en el servidor (research R-40). La llave de despliegue vive solo en GitHub, así que se copia con tu llave de administración.
+
+1. **PC**, en Git Bash, en una carpeta aparte (no en tu copia de trabajo, para no perder sus dependencias de desarrollo):
+
+    ```bash
+    git clone --branch main <URL_DEL_REPOSITORIO> municas-emergencia && cd municas-emergencia
+    composer install --no-dev --optimize-autoloader --no-interaction
+    npm ci && npm run build:ssr && npm prune --omit=dev
+    VERSION="$(date -u +%Y%m%d-%H%M%S)-$(git rev-parse --short=7 HEAD)"
+    tar -czf "../${VERSION}.tar.gz" --exclude=./.git --exclude=./.github --exclude=./tests --exclude=./.env .
+    scp -i ~/.ssh/municas_admin "../${VERSION}.tar.gz" <ADMIN>@<IP_DEL_VPS>:/tmp/
+    echo "${VERSION}"
+    ```
+
+2. **Servidor**, como administrador, con el nombre que imprimió el paso anterior:
+
+    ```bash
+    V=<VERSION>
+    sudo -u deploy mkdir /var/www/municas/releases/$V
+    sudo -u deploy tar -xzf /tmp/$V.tar.gz -C /var/www/municas/releases/$V && rm /tmp/$V.tar.gz
+    sudo -u deploy bash /var/www/municas/releases/$V/deploy/desplegar.sh $V
+    ```
+
+3. El script hace lo mismo que en el CI: migraciones, cambio atómico, salud y vuelta atrás si la salud falla. Su salida queda en `/var/www/municas/shared/storage/logs/despliegues/<VERSION>.log`.
+
 ## Vuelta atrás
 
+Vuelve a una versión anterior con el mismo cambio atómico, sin compilar nada (FR-024). Se conservan las 5 últimas versiones publicadas. **No revierte migraciones** (ver la regla siguiente).
+
+**Servidor**, como administrador:
+
+```bash
+ls /var/www/municas/releases                        # versiones disponibles, AAAAMMDD-HHMMSS-sha7
+readlink -f /var/www/municas/current                # la activa
+sudo -u deploy bash /var/www/municas/current/deploy/revertir.sh               # a la anterior
+sudo -u deploy bash /var/www/municas/current/deploy/revertir.sh <VERSION>     # a una en particular
+```
+
+El script reinicia colas y SSR y comprueba `/up`; termina con 0 si la salud responde. Su salida queda en `shared/storage/logs/despliegues/reversiones.log`. El siguiente despliegue desde `main` vuelve a publicar la versión nueva: corrige antes el problema en `main` (o revierte el commit).
+
 ## Migraciones compatibles con la versión anterior
+
+Las migraciones corren **antes** de activar la versión nueva, y la vuelta atrás no las revierte (FR-017, FR-021). Durante unos segundos, y después de cualquier vuelta atrás, la versión anterior trabaja con el esquema nuevo. Por eso cada migración MUST funcionar con el código de la versión anterior:
+
+- **Permitido en un despliegue**: crear tablas, agregar columnas que acepten `NULL` o tengan valor por defecto, agregar índices, ampliar un tipo (por ejemplo, más caracteres).
+- **En dos despliegues** (primero agregar, después quitar):
+    - Renombrar una columna: (1) agregar la nueva, escribir en ambas y copiar los datos; (2) cuando ningún código lea la vieja, eliminarla.
+    - Eliminar una columna o tabla: (1) quitar todo uso en el código; (2) eliminarla en un despliegue posterior.
+    - Volver obligatoria una columna: (1) agregarla con valor por defecto y llenarla; (2) quitar el valor por defecto o agregar la restricción.
+- **Nunca** en una migración: borrar datos que la versión anterior necesita, ni cambiar el significado de una columna existente.
+- Una migración que falla deja la versión anterior activa (el script se detiene antes del cambio). Corrige con una migración nueva; no edites una que ya corrió en producción.
 
 ## Actualización de los rangos de Cloudflare
 
