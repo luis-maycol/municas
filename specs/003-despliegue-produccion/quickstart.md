@@ -349,8 +349,7 @@ Fusiona la rama a `main` y observa la ejecución en la pestaña Actions. El job 
 **Servidor**: comprueba que los archivos que crea PHP-FPM quedan con permiso de grupo. La página `/up` compila su vista con PHP-FPM, así que tras abrirla debe haber archivos de `www-data` en `framework/views` con `664` y grupo `www-data`:
 
 ```bash
-find /var/www/municas/shared/storage/framework/views -user www-data -printf '%m %u:%g %f
-' | head -n 3
+find /var/www/municas/shared/storage/framework/views -user www-data -printf '%m %u:%g %f\n' | head -n 3
 stat -c '%a %G %n' /var/www/municas/current/bootstrap/cache     # 2775 www-data (lo fija desplegar.sh)
 ```
 

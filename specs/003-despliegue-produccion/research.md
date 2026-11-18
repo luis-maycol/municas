@@ -128,15 +128,15 @@ No quedaron marcas `NEEDS CLARIFICATION` en la spec (aclarada el 2026-11-08). Es
 
 ## R-52 Correo: Resend por SMTP (FR-035 a FR-037)
 
-| Proveedor  | Nivel gratuito                                        | Dominios | Observaciones                                                                                                                           |
-| ---------- | ----------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| **Resend** | 3 000 al mes, 100 al día (página oficial)             | 3        | SMTP en `smtp.resend.com` (usuario `resend`, la clave como contraseña); registros en el subdominio `send`, sin chocar con Email Routing |
-| Brevo      | 300 al día                                            | Sí       | Mayor cupo diario, pero una fuente indica que añade su marca en el plan gratuito; IP compartidas                                        |
-| SMTP2GO    | 1 000 al mes (las fuentes difieren en el tope diario) | Sí       | Menor volumen mensual                                                                                                                   |
+| Proveedor  | Nivel gratuito                                        | Dominios | Observaciones                                                                                                                                      |
+| ---------- | ----------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Resend** | 3 000 al mes, 100 al día (página oficial)             | 3        | SMTP en `smtp.resend.com` (usuario `resend`, la clave como contraseña); registros en `send` y `rsend`, sin MX propio, sin chocar con Email Routing |
+| Brevo      | 300 al día                                            | Sí       | Mayor cupo diario, pero una fuente indica que añade su marca en el plan gratuito; IP compartidas                                                   |
+| SMTP2GO    | 1 000 al mes (las fuentes difieren en el tope diario) | Sí       | Menor volumen mensual                                                                                                                              |
 
 - **Decisión**: Resend, puerto 587 con STARTTLS, remitente `notificaciones@<DOMINIO>`; en Resend se registra el subdominio, no el dominio raíz. El volumen de esta etapa (invitaciones y avisos) es de decenas al día. La postulación, con acuses masivos, puede necesitar otro nivel; cambiarlo es solo editar variables (FR-035). No se instala su SDK: el mailer `smtp` de Laravel basta.
-- **Registros**: los que muestra el panel de Resend, bajo el subdominio (DKIM en `resend._domainkey.<DOMINIO>`; MX y SPF en `send.<DOMINIO>`), todos **sin proxy**. DMARC propio en `_dmarc.<DOMINIO>`, que prevalece sobre el del dominio raíz: empieza con `p=none` y un `rua` a la dirección de contacto, y sube a `p=quarantine` tras revisar los informes.
-- **Recepción (FR-037)**: Cloudflare Email Routing, gratuito, reenvía `contacto@<DOMINIO>` al buzón del usuario; se activa para el subdominio, así que añade MX y SPF en `<DOMINIO>` sin tocar el correo del dominio raíz, y no choca con Resend, que usa `send.<DOMINIO>`.
+- **Registros**: los que muestra el panel de Resend, bajo el subdominio: CNAME `send.<DOMINIO>` y `rsend.<DOMINIO>` y TXT `resend._domainkey.<DOMINIO>` (DKIM), todos **sin proxy** (DNS only). «Enable receiving» queda apagado, así que Resend no crea ningún MX. DMARC propio en `_dmarc.<DOMINIO>`, que prevalece sobre el del dominio raíz: empieza con `p=none` y un `rua` a la dirección de contacto, y sube a `p=quarantine` tras revisar los informes.
+- **Recepción (FR-037)**: Cloudflare Email Routing, gratuito, reenvía `contacto@<DOMINIO>` al buzón del usuario; se activa para el subdominio, así que añade MX y SPF en `<DOMINIO>` sin tocar el correo del dominio raíz, y no choca con Resend, que usa `send.<DOMINIO>` y `rsend.<DOMINIO>` y no tiene MX propio (recepción apagada).
 - **Alternativas**: servidor SMTP propio (la reputación de una IP de VPS es mala y el mantenimiento alto); Amazon SES (sin nivel gratuito permanente y con salida de sandbox manual); Mailgun (las fuentes no coinciden en si aún tiene plan gratuito).
 
 ## R-53 Caché del catálogo de planes (FR-040 a FR-043)
