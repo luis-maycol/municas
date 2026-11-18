@@ -155,7 +155,7 @@ test('el nombre por defecto de la aplicación es MuniCAS y no Laravel', function
 function archivosDeTratoNeutro(): array
 {
     $delPostulante = [
-        'pages/postulante/', 'pages/auth/register.tsx', 'pages/legal/', 'layouts/postulante-layout.tsx',
+        'pages/postulante/', 'pages/auth/register.tsx', 'pages/auth/registro-cerrado.tsx', 'pages/legal/', 'layouts/postulante-layout.tsx',
         // Cabecera pública del registro y la política: es del área del postulante.
         'layouts/publico-layout.tsx',
         'components/aviso-cambio-correo.tsx', 'components/contador-del-tope.tsx',

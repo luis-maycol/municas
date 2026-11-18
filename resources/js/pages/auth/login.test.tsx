@@ -22,3 +22,9 @@ test('el login agrega el saludo, campos y botón de 48 px, sombra en el botón y
     );
     expect(fuente).toContain('pie: <PieDelLogin />');
 });
+
+test('«Crear cuenta» solo aparece con el registro de postulantes abierto', () => {
+    expect(fuente).toMatch(
+        /\{registroAbierto && \(\s*<p[^>]*>\s*¿Sin cuenta de postulante\?/,
+    );
+});

@@ -41,6 +41,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Shellcheck de los scripts de despliegue
+        run: find deploy -name '*.sh' -print0 | xargs -0 -r shellcheck
+
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
@@ -64,3 +67,116 @@ jobs:
 
       - name: Build del frontend
         run: npm run build
+
+  # Despliegue a producción (spec 003: FR-015, FR-020, FR-022; research R-40 y R-42). Solo en un
+  # push a main y solo si ci pasó. Los despliegues van de a uno y nunca se cancelan a medias.
+  desplegar:
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+
+    concurrency:
+      group: produccion
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      # Composer primero: el plugin de Wayfinder ejecuta php artisan al compilar (R-40).
+      - name: Dependencias de PHP sin las de desarrollo
+        run: composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
+
+      - name: Build del frontend y del SSR
+        run: |
+          npm ci
+          npm run build:ssr
+
+      # node_modules de producción va en el artefacto: el SSR lo usa en el servidor (R-40).
+      - name: Quitar dependencias de desarrollo de Node
+        run: npm prune --omit=dev
+
+      - name: Empaquetar la versión
+        id: version
+        run: |
+          version="$(date -u +%Y%m%d-%H%M%S)-${GITHUB_SHA::7}"
+          tar -czf "${RUNNER_TEMP}/${version}.tar.gz" \
+            --exclude=./.git --exclude=./.github --exclude=./tests --exclude=./.env .
+          echo "nombre=${version}" >> "${GITHUB_OUTPUT}"
+
+      # Llave y huella del servidor desde los secretos; nunca ssh-keyscan en cada corrida (R-42).
+      - name: Preparar SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "${DEPLOY_SSH_KEY}" > ~/.ssh/municas_deploy
+          chmod 600 ~/.ssh/municas_deploy
+          printf '%s\n' "${DEPLOY_KNOWN_HOSTS}" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Copiar y activar en el servidor
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          VERSION: ${{ steps.version.outputs.nombre }}
+        run: |
+          opciones=(-i ~/.ssh/municas_deploy -o StrictHostKeyChecking=yes -o BatchMode=yes)
+          scp "${opciones[@]}" "${RUNNER_TEMP}/${VERSION}.tar.gz" \
+            "${DEPLOY_USER}@${DEPLOY_HOST}:/var/www/municas/releases/"
+          ssh "${opciones[@]}" "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "set -euo pipefail; cd /var/www/municas/releases; mkdir ${VERSION}; tar -xzf ${VERSION}.tar.gz -C ${VERSION}; rm ${VERSION}.tar.gz; bash ${VERSION}/deploy/desplegar.sh ${VERSION}"
+
+      - name: Borrar la llave del runner
+        if: always()
+        run: rm -f ~/.ssh/municas_deploy
+
+  # Workers de Cloudflare (spec 003: FR-025; research R-57). Preparado e inactivo: sin una
+  # configuración de wrangler en workers/, los pasos se saltan. No usa D1 ni toca package.json.
+  workers:
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Sin Workers en el repositorio
+        if: hashFiles('workers/**/wrangler.toml', 'workers/**/wrangler.json', 'workers/**/wrangler.jsonc') == ''
+        run: echo "No hay configuración de wrangler en workers/, no se despliega ningún Worker."
+
+      - name: Setup Node
+        if: hashFiles('workers/**/wrangler.toml', 'workers/**/wrangler.json', 'workers/**/wrangler.jsonc') != ''
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Desplegar Workers con wrangler
+        if: hashFiles('workers/**/wrangler.toml', 'workers/**/wrangler.json', 'workers/**/wrangler.jsonc') != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          find workers -name 'wrangler.toml' -o -name 'wrangler.json' -o -name 'wrangler.jsonc' \
+            | xargs -r -n 1 dirname | sort -u | while read -r carpeta; do
+              echo "Desplegando ${carpeta}"
+              (cd "${carpeta}" && npx --yes wrangler@4.20.0 deploy)
+            done

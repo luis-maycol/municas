@@ -1,0 +1,26 @@
+# MySQL 8.4 de MuniCAS (spec 003: FR-010, FR-012, FR-013, FR-014; research R-43).
+# Se instala en /etc/mysql/mysql.conf.d/ con el mismo nombre (quickstart, fase 6).
+
+[mysqld]
+# Solo local: la base de datos no es accesible desde Internet (FR-010). Para separarla a
+# otra máquina se cambia aquí y en el firewall (docs/operacion.md, FR-014).
+bind-address = 127.0.0.1
+mysqlx = OFF
+
+# Hora en UTC: CURRENT_TIMESTAMP(6) del Primary decide los plazos (Principio II, FR-012).
+default_time_zone = '+00:00'
+
+character-set-server = utf8mb4
+collation-server = utf8mb4_unicode_ci
+skip-name-resolve = ON
+
+# Memoria (R-43): el buffer pool es la mayor parte; el override de systemd
+# (mysql-memoria.conf) pone el techo duro de 4 GB (FR-013).
+innodb_buffer_pool_size = 2500M
+max_connections = 100
+tmp_table_size = 32M
+max_heap_table_size = 32M
+
+# El registro binario (activo por defecto en 8.4) servirá para la réplica; se limita a 7
+# días para no llenar el disco.
+binlog_expire_logs_seconds = 604800

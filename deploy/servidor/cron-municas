@@ -1,0 +1,14 @@
+# Tareas periódicas de MuniCAS (spec 003: FR-026, FR-030; research R-44 y R-50). Se instala como
+# /etc/cron.d/municas, modo 644 (quickstart, fase 15). El servidor está en UTC.
+#
+# - Programador de Laravel cada minuto, como www-data y con umask 002 (archivos 664 en storage).
+#   Ejecuta, entre otras, municas:anonimizar-demos a las 03:00 de Lima.
+# - Respaldo diario a las 08:30 UTC (03:30 de Lima, después de la anonimización), como el
+#   usuario de sistema respaldos. Si falla, el propio script avisa por correo; su salida va al
+#   diario del sistema (journalctl -t municas-respaldo).
+
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+* * * * * www-data umask 002; cd /var/www/municas/current && php artisan schedule:run > /dev/null 2>&1
+30 8 * * * respaldos bash /var/www/municas/current/deploy/servidor/respaldar.sh 2>&1 | logger -t municas-respaldo

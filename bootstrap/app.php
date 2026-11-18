@@ -7,6 +7,7 @@ use App\Http\Middleware\ExigirDobleFactor;
 use App\Http\Middleware\ExpirarSesionPorInactividad;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ModoSoloLectura;
+use App\Http\Middleware\RegistroAbierto;
 use App\Http\Middleware\ResolverMunicipalidad;
 use App\Http\Middleware\UsuarioActivo;
 use App\Http\Responses\PaginaDeError;
@@ -45,6 +46,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['sidebar_state']);
 
+        // Detrás de Cloudflare: IP del visitante y esquema, nunca el host reenviado (FR-007, R-48).
+        // Los rangos de confianza se fijan en AppServiceProvider, cuando ya existe la configuración.
+        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
+
         $middleware->alias([
             'usuario.activo' => UsuarioActivo::class,
             'doble.factor' => ExigirDobleFactor::class,
@@ -54,6 +59,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'municipalidad' => ResolverMunicipalidad::class,
             'contexto.global' => ContextoGlobalDeSuperAdmin::class,
             'contexto.acotado' => ContextoGlobal::class,
+            'registro.abierto' => RegistroAbierto::class,
         ]);
 
         $middleware->web(append: [

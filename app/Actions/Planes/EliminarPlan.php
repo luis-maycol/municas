@@ -4,6 +4,7 @@ namespace App\Actions\Planes;
 
 use App\Models\Plan;
 use App\Services\Auditor;
+use App\Services\CatalogoDePlanes;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -18,7 +19,10 @@ class EliminarPlan
 {
     private const EN_USO = 'Este plan está en uso; solo puede ocultarse';
 
-    public function __construct(private readonly Auditor $auditor) {}
+    public function __construct(
+        private readonly Auditor $auditor,
+        private readonly CatalogoDePlanes $catalogo,
+    ) {}
 
     /**
      * @throws ValidationException si el plan está en uso.
@@ -31,6 +35,9 @@ class EliminarPlan
 
         try {
             DB::transaction(function () use ($plan): void {
+                // Después del commit, como al guardar (spec 003, FR-041).
+                DB::afterCommit(fn () => $this->catalogo->olvidarCache());
+
                 $plan->delete();
 
                 $this->auditor->registrar('plan.eliminado', $plan, ['nombre' => $plan->nombre]);

@@ -116,6 +116,7 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
             'canResetPassword' => Features::enabled(Features::resetPasswords()),
             'status' => $request->session()->get('status'),
+            'registroAbierto' => (bool) config('municas.registro_postulantes_abierto'),
         ]));
 
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/reset-password', [
@@ -132,10 +133,15 @@ class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::registerView(fn () => Inertia::render('auth/register', [
-            'passwordRules' => Password::defaults()->toPasswordRulesString(),
-            'politicaVersion' => config('municas.politica_privacidad_version'),
-        ]));
+        // Cerrado, la página solo avisa que abrirá pronto; abierto en producción (demo), pide usar
+        // solo datos ficticios hasta el acuerdo de tratamiento de datos (FR-038a, FR-038b, R-55).
+        Fortify::registerView(fn () => config('municas.registro_postulantes_abierto')
+            ? Inertia::render('auth/register', [
+                'passwordRules' => Password::defaults()->toPasswordRulesString(),
+                'politicaVersion' => config('municas.politica_privacidad_version'),
+                'avisoDatosFicticios' => app()->isProduction(),
+            ])
+            : Inertia::render('auth/registro-cerrado'));
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
 
@@ -195,11 +201,12 @@ class FortifyServiceProvider extends ServiceProvider
             );
         });
 
-        // Fortify no ofrece limitador configurable para POST /register: se añade a su ruta.
+        // Fortify no ofrece limitador configurable para POST /register: se añade a su ruta, junto al
+        // interruptor del registro de postulantes, que corta antes de validar (FR-038a, R-55).
         $this->app->booted(function (): void {
             $rutas = Route::getRoutes();
             $rutas->refreshNameLookups();
-            $rutas->getByName('register.store')?->middleware('throttle:registro');
+            $rutas->getByName('register.store')?->middleware(['throttle:registro', 'registro.abierto']);
         });
     }
 

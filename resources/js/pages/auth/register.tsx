@@ -5,6 +5,7 @@ import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { politicaPrivacidad } from '@/routes';
@@ -13,6 +14,7 @@ import { store } from '@/routes/register';
 type Props = {
     passwordRules: string;
     politicaVersion: string;
+    avisoDatosFicticios: boolean;
 };
 
 type CampoProps = {
@@ -89,7 +91,11 @@ function enfocarPrimerError(errores: Record<string, string>): void {
     }
 }
 
-export default function Register({ passwordRules, politicaVersion }: Props) {
+export default function Register({
+    passwordRules,
+    politicaVersion,
+    avisoDatosFicticios,
+}: Props) {
     return (
         <>
             <Head title="Crear cuenta" />
@@ -101,6 +107,15 @@ export default function Register({ passwordRules, politicaVersion }: Props) {
                 Con una sola cuenta puedes postular a convocatorias de cualquier
                 municipalidad. Tus datos personales se registran una vez.
             </p>
+
+            {avisoDatosFicticios && (
+                <Alert variant="warning" role="note" className="mb-7">
+                    <AlertDescription>
+                        Registro abierto solo para una demostración: usa solo
+                        datos ficticios, no los tuyos ni los de otra persona.
+                    </AlertDescription>
+                </Alert>
+            )}
 
             <Form
                 {...store.form()}

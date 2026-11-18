@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Plan;
+use App\Services\CatalogoDePlanes;
 use Illuminate\Database\Seeder;
 
 class PlanSeeder extends Seeder
@@ -21,5 +22,8 @@ class PlanSeeder extends Seeder
         foreach ($planes as $plan) {
             Plan::query()->updateOrCreate(['nombre' => $plan['nombre']], $plan);
         }
+
+        // La landing no debe seguir mostrando el catálogo anterior (spec 003, FR-041).
+        app(CatalogoDePlanes::class)->olvidarCache();
     }
 }

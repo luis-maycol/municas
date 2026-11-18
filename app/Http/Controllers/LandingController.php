@@ -11,15 +11,15 @@ use Inertia\Response;
 
 /**
  * Landing comercial pública (`/`) para municipalidades (FR-011 a FR-016, R-28). Los planes
- * se leen en cada petición, sin caché, para que un precio cambiado se vea en la siguiente
- * carga (SC-004).
+ * salen de la caché del catálogo (spec 003, FR-040, R-53), que cada cambio de plan borra después
+ * del commit: un precio cambiado se ve en la siguiente carga (SC-004 de la 002).
  */
 class LandingController extends Controller
 {
     public function __invoke(Request $request, CatalogoDePlanes $catalogo): Response
     {
         return Inertia::render('landing', [
-            'planes' => $catalogo->visibles(),
+            'planes' => $catalogo->visiblesParaLanding(),
             'precios_referenciales' => (bool) config('municas.precios_referenciales'),
             'correo_contacto' => $this->correoDeContacto(),
             'conservacion_meses' => (int) config('municas.demo_conservacion_meses'),
