@@ -1,6 +1,6 @@
 # Contrato de operación
 
-Los valores secretos nunca aparecen aquí ni en el repositorio: solo sus nombres (FR-028, FR-029). `<DOMINIO>` es el dominio configurado: un subdominio de un dominio existente del usuario (research R-60).
+Los valores secretos nunca aparecen aquí ni en el repositorio: solo sus nombres (FR-028, FR-029). `<DOMINIO>` es el dominio configurado: un subdominio de un dominio existente del usuario o un dominio raíz propio con su registro `www` (research R-60).
 
 ## Variables del `.env` de producción
 
@@ -69,19 +69,19 @@ El archivo vive solo en `/var/www/municas/shared/.env` (modo 640, `deploy:www-da
 
 ## Registros DNS en Cloudflare
 
-En la zona del dominio existente; los nombres se escriben completos.
+Los nombres se escriben completos. Con un **subdominio**, los registros van en la zona del dominio existente; con un **dominio raíz**, en su propia zona, que es solo de MuniCAS. En Resend, «Enable receiving» queda apagado: no se crea ningún MX de Resend, para no chocar con el de Email Routing.
 
-| Tipo | Nombre                          | Contenido                                           | Proxy     |
-| ---- | ------------------------------- | --------------------------------------------------- | --------- |
-| A    | `<DOMINIO>`                     | IP del VPS                                          | Activado  |
-| A    | `www.<DOMINIO>`                 | IP del VPS (solo si el dominio configurado es raíz) | Activado  |
-| TXT  | `resend._domainkey.<DOMINIO>`   | El que indique Resend (DKIM)                        | Sin proxy |
-| MX   | `send.<DOMINIO>`                | El que indique Resend                               | Sin proxy |
-| TXT  | `send.<DOMINIO>`                | El que indique Resend (SPF)                         | Sin proxy |
-| MX   | `<DOMINIO>`                     | Los de Email Routing del subdominio (automático)    | Sin proxy |
-| TXT  | `<DOMINIO>`                     | SPF de Email Routing (automático)                   | Sin proxy |
-| TXT  | `cf2024-1._domainkey.<DOMINIO>` | DKIM de Email Routing (automático)                  | Sin proxy |
-| TXT  | `_dmarc.<DOMINIO>`              | `v=DMARC1; p=none; rua=mailto:contacto@<DOMINIO>`   | Sin proxy |
+| Tipo  | Nombre                          | Contenido                                                      | Proxy     |
+| ----- | ------------------------------- | -------------------------------------------------------------- | --------- |
+| A     | `<DOMINIO>`                     | IP del VPS                                                     | Activado  |
+| CNAME | `www.<DOMINIO>`                 | `<DOMINIO>` (solo si el dominio configurado es raíz)           | Activado  |
+| CNAME | `send.<DOMINIO>`                | El que indique Resend                                          | Sin proxy |
+| CNAME | `rsend.<DOMINIO>`               | El que indique Resend                                          | Sin proxy |
+| TXT   | `resend._domainkey.<DOMINIO>`   | El que indique Resend (DKIM)                                   | Sin proxy |
+| MX    | `<DOMINIO>`                     | Los de Email Routing (automático)                              | Sin proxy |
+| TXT   | `<DOMINIO>`                     | SPF de Email Routing (automático)                              | Sin proxy |
+| TXT   | `cf2024-1._domainkey.<DOMINIO>` | DKIM de Email Routing (automático)                             | Sin proxy |
+| TXT   | `_dmarc.<DOMINIO>`              | `v=DMARC1; p=none; rua=mailto:contacto@<DOMINIO>` (**a mano**) | Sin proxy |
 
 ## Procedimientos de `docs/operacion.md`
 

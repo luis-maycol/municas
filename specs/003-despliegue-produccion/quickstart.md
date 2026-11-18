@@ -5,7 +5,7 @@ Guía para preparar el servidor por primera vez, en orden. Cada fase indica **d�
 ## Antes de empezar
 
 - **Ninguna contraseña, llave privada o token va al chat, al repositorio ni a un archivo de esta guía.** Los escribes solo en los paneles, en tu gestor de contraseñas o directamente en el servidor. Los comandos generan varias claves sin mostrarlas. Las llaves **públicas** (SSH y `age`) no son secretas.
-- Reemplaza `<IP_DEL_VPS>`, `<ADMIN>` (tu usuario de administración, por ejemplo `luis`) y `<DOMINIO>` (el subdominio completo donde se publica MuniCAS, por ejemplo `municas.<tu-dominio>`). El dominio no está escrito en el código: vive en `APP_URL` y en la plantilla de Nginx, que lleva el marcador `__DOMINIO__`.
+- Reemplaza `<IP_DEL_VPS>`, `<ADMIN>` (tu usuario de administración, por ejemplo `luis`) y `<DOMINIO>` (el nombre completo donde se publica MuniCAS). `<DOMINIO>` puede ser un **subdominio** de un dominio que ya tienes (por ejemplo `municas.<tu-dominio>`) o un **dominio raíz** propio, que lleva además su registro `www`; las fases 3, 7 y 9 indican qué cambia en cada caso. El dominio no está escrito en el código: vive en `APP_URL` y en la plantilla de Nginx, que lleva el marcador `__DOMINIO__`.
 - Necesitas un gestor de contraseñas y Git Bash en tu PC. Los comandos marcados **PC** van en Git Bash; los marcados **Servidor**, por SSH.
 - Las fases 1 a 3 se pueden hacer ya. Desde la fase 4 hacen falta los archivos de `deploy/servidor/`, que crea la implementación de la 003.
 - **No fusiones la rama a `main` antes de la fase 11**: la fusión dispara el despliegue.
@@ -31,9 +31,14 @@ Guarda el contenido de `municas-respaldos.key` en tu gestor de contraseñas, haz
 2. Define la contraseña de root desde tu gestor; si el pedido lo permite, agrega el contenido de `~/.ssh/municas_admin.pub`.
 3. Anota la IP.
 
-## Fase 3. Cloudflare: el subdominio
+## Fase 3. Cloudflare: el dominio
 
-MuniCAS se publica en un subdominio de primer nivel de un dominio que ya tienes (por ejemplo `municas.<tu-dominio>`). Ese nombre completo es `<DOMINIO>`. No se compra ningún dominio.
+`<DOMINIO>` es el nombre completo donde se publica MuniCAS. Hay dos casos:
+
+- **Subdominio** de un dominio que ya tienes (por ejemplo `municas.<tu-dominio>`): no se compra nada y la zona puede tener otros sitios tuyos.
+- **Dominio raíz** propio (un dominio comprado solo para MuniCAS): la zona es solo de MuniCAS y lleva también `www.<DOMINIO>`, que Nginx redirige a `<DOMINIO>` (spec FR-002).
+
+### Caso A: subdominio
 
 **Panel de Cloudflare**:
 
@@ -47,9 +52,27 @@ MuniCAS se publica en un subdominio de primer nivel de un dominio que ya tienes 
 - Rules → Configuration Rules, una regla para `<DOMINIO>`: **Email Address Obfuscation apagado** y **Rocket Loader apagado**.
 - Security → Bots: **Bot Fight Mode apagado**. Es un ajuste de toda la zona (no admite reglas por nombre); afecta también a tus otros sitios del dominio.
 - Rules → Cache Rules, una regla para `<DOMINIO>`: Browser TTL «Respect origin» (o, si toda la zona ya usa «Respect Existing Headers», no hace falta). No crees reglas de «Cache Everything».
-- Rules → Compression Rules: una regla para `<DOMINIO>` que prefiera **Brotli** (el plan gratuito usa Zstandard por defecto).
+- Rules → Compression Rules: una regla para `<DOMINIO>` con la acción **Enable Brotli and Gzip Compression** (el plan gratuito usa Zstandard por defecto).
+
+### Caso B: dominio raíz
+
+**Panel de Cloudflare**: agrega `<DOMINIO>` en el plan gratuito y anota sus dos nameservers. En el panel de tu registrador, reemplaza los nameservers por los dos de Cloudflare. En DNS crea, ambos con proxy activado (nube naranja):
+
+1. Un registro A con el nombre `@` (`<DOMINIO>`) y el contenido `<IP_DEL_VPS>`.
+2. Un registro CNAME con el nombre `www` y el contenido `<DOMINIO>`.
+
+**PC**: `nslookup -type=NS <DOMINIO>` debe mostrar los nameservers de Cloudflare, y `nslookup <DOMINIO>` y `nslookup www.<DOMINIO>` deben responder con IP de Cloudflare (no la del VPS).
+
+**Panel de Cloudflare** (ajustes; el SSL va en la fase 8). Como la zona es solo de MuniCAS, los ajustes se hacen a nivel de zona, sin reglas por nombre:
+
+- **Email Address Obfuscation apagado** y **Rocket Loader apagado**.
+- Caching → Configuration: Browser Cache TTL **«Respect Existing Headers»**. No crees reglas de «Cache Everything».
+- Security → Bots: **Bot Fight Mode apagado**.
+- Rules → Compression Rules: una regla con la condición **«Default Content Types»** y la acción **«Enable Brotli and Gzip Compression»** (el plan gratuito usa Zstandard por defecto).
 
 ## Fase 4. Base del servidor y endurecimiento
+
+**Si no puedes entrar como root**: Contabo puede dejar la contraseña de root inutilizable. La vía que funcionó fue reinstalar Ubuntu 24.04 desde el panel de Contabo con la llave `municas_admin.pub` ya cargada y entrar con `ssh -i ~/.ssh/municas_admin root@<IP_DEL_VPS>`. La reinstalación cambia la llave del servidor: antes de conectarte, en la **PC**, borra la anterior con `ssh-keygen -R <IP_DEL_VPS>`.
 
 **Servidor**, como root (`ssh root@<IP_DEL_VPS>`):
 
@@ -71,6 +94,18 @@ echo '/swapfile none swap sw 0 0' >> /etc/fstab
 ```
 
 **PC**: en **otra ventana**, sin cerrar la sesión de root, comprueba que entras con `ssh -i ~/.ssh/municas_admin <ADMIN>@<IP_DEL_VPS>` y que `sudo whoami` responde `root`. **No sigas si esto falla**: podrías quedarte fuera. La consola de Contabo es el último recurso.
+
+**PC**: agrega esta entrada a `~/.ssh/config` para entrar con `ssh municas`. Sin `ServerAliveInterval` la sesión se corta cuando queda inactiva:
+
+```text
+Host municas
+    HostName <IP_DEL_VPS>
+    User <ADMIN>
+    IdentityFile ~/.ssh/municas_admin
+    IdentitiesOnly yes
+    ServerAliveInterval 30
+    ServerAliveCountMax 4
+```
 
 **PC**, desde la raíz del repositorio: `scp -i ~/.ssh/municas_admin -r deploy/servidor <ADMIN>@<IP_DEL_VPS>:~/municas-servidor`
 
@@ -96,7 +131,7 @@ Comprueba otra vez, desde una ventana nueva, que puedes entrar antes de cerrar l
 
 ## Fase 5. Instalar el stack
 
-**Servidor**. Para MySQL 8.4, descarga de dev.mysql.com la versión vigente de `mysql-apt-config` (Ubuntu 24.04 solo trae 8.0):
+**Servidor**:
 
 ```bash
 sudo apt install -y nginx supervisor redis-server age unzip curl \
@@ -105,11 +140,22 @@ sudo apt install -y nginx supervisor redis-server age unzip curl \
 curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
 sudo apt install -y nodejs
 curl -fsSL https://rclone.org/install.sh | sudo bash
-sudo dpkg -i mysql-apt-config_<versión>_all.deb    # elige mysql-8.4-lts
-sudo apt update && sudo apt install -y mysql-server
 ```
 
-Si el instalador de MySQL pide contraseña de root, déjala vacía: se usará autenticación por socket. Comprueba con `mysql --version` que sea 8.4.
+Para MySQL 8.4 hace falta el repositorio oficial (Ubuntu 24.04 solo trae 8.0). En dev.mysql.com/downloads/repo/apt mira el nombre del paquete `mysql-apt-config` vigente y su **MD5** publicado (en la instalación fue `mysql-apt-config_0.8.40-1_all.deb`). Descárgalo de repo.mysql.com y compara la suma antes de instalarlo:
+
+```bash
+cd /tmp
+curl -fsSLO https://repo.mysql.com/mysql-apt-config_<versión>_all.deb
+md5sum mysql-apt-config_<versión>_all.deb          # debe ser igual al MD5 publicado; si no, no lo instales
+sudo dpkg -i mysql-apt-config_<versión>_all.deb    # elige mysql-8.4-lts
+sudo apt update && sudo apt install -y mysql-server
+rm mysql-apt-config_<versión>_all.deb
+mysql --version                                    # 8.4
+sudo mysql -e "SELECT user,host,plugin FROM mysql.user WHERE user='root'"     # plugin auth_socket
+```
+
+Si el instalador de MySQL pide contraseña de root, déjala vacía: root queda con autenticación por socket (`auth_socket`), es decir, solo entra con `sudo mysql` desde el servidor.
 
 ## Fase 6. Configurar MySQL y Redis
 
@@ -126,7 +172,10 @@ sudo -u deploy install -d /var/www/municas/releases
 sudo usermod -aG www-data deploy
 id deploy                        # debe incluir el grupo www-data
 # storage compartido: grupo www-data con setgid (2775), así los archivos nuevos heredan el grupo
-sudo install -d -m 2775 -o deploy -g www-data /var/www/municas/shared/storage \n  /var/www/municas/shared/storage/app /var/www/municas/shared/storage/app/public \n  /var/www/municas/shared/storage/app/private /var/www/municas/shared/storage/framework \n  /var/www/municas/shared/storage/framework/cache /var/www/municas/shared/storage/framework/sessions \n  /var/www/municas/shared/storage/framework/views /var/www/municas/shared/storage/logs
+S=/var/www/municas/shared/storage
+sudo install -d -m 2775 -o deploy -g www-data /var/www/municas/shared $S \
+  $S/app $S/app/public $S/app/private \
+  $S/framework $S/framework/cache $S/framework/sessions $S/framework/views $S/logs
 sudo install -m 640 -o deploy -g www-data /dev/null /var/www/municas/shared/.env
 sudo install -d -m 755 /etc/municas
 sudo install -m 600 -o respaldos -g respaldos /dev/null /etc/municas/respaldo.cnf
@@ -158,23 +207,70 @@ echo 'include /etc/redis/redis-municas.conf' | sudo tee -a /etc/redis/redis.conf
 sudo systemctl restart redis-server
 echo "APP_KEY=base64:$(openssl rand -base64 32)" | sudo -u deploy tee -a /var/www/municas/shared/.env > /dev/null
 stat -c '%a %U:%G %n' /var/www/municas/shared/storage     # 2775 deploy:www-data
-sudo -u deploy nano /var/www/municas/shared/.env
 ```
 
-En el editor agrega el resto de variables de [contracts/operacion.md](./contracts/operacion.md). `MAIL_PASSWORD` se agrega en la fase 9.
+El resto de variables de [contracts/operacion.md](./contracts/operacion.md) se agrega con un heredoc, sin editor. Reemplaza `<DOMINIO>` **antes** de pegarlo: con `'EOF'` entre comillas no se expande nada. `MAIL_PASSWORD` se agrega en la fase 9 y `DB_READ_HOST` queda sin definir:
+
+```bash
+sudo -u deploy tee -a /var/www/municas/shared/.env > /dev/null <<'EOF'
+APP_NAME=MuniCAS
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://<DOMINIO>
+APP_LOCALE=es
+LOG_STACK=daily
+LOG_DAILY_DAYS=14
+LOG_LEVEL=warning
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=municas
+DB_USERNAME=municas_app
+SESSION_DRIVER=redis
+SESSION_SECURE_COOKIE=true
+CACHE_STORE=redis
+QUEUE_CONNECTION=redis
+REDIS_CLIENT=phpredis
+REDIS_HOST=127.0.0.1
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.resend.com
+MAIL_PORT=587
+MAIL_USERNAME=resend
+MAIL_FROM_ADDRESS=notificaciones@<DOMINIO>
+MAIL_FROM_NAME=MuniCAS
+INERTIA_SSR_ENABLED=true
+MUNICAS_CORREO_CONTACTO=contacto@<DOMINIO>
+MUNICAS_PRECIOS_REFERENCIALES=true
+MUNICAS_REGISTRO_POSTULANTES=cerrado
+MUNICAS_CACHE_PLANES=true
+EOF
+sudo -u deploy cut -d= -f1 /var/www/municas/shared/.env | sort | uniq -d     # no debe imprimir nada
+sudo -u deploy grep -c '=' /var/www/municas/shared/.env                     # 33 (34 tras la fase 9)
+sudo -u deploy grep -c '<DOMINIO>' /var/www/municas/shared/.env             # 0
+```
+
+Si `uniq -d` muestra un nombre, está repetido: deja solo una línea. Si el conteo no coincide, revisa con `sudo -u deploy cut -d= -f1 /var/www/municas/shared/.env`, que lista los nombres sin mostrar los valores.
 
 ## Fase 7. PHP y Nginx con el certificado de origen
 
-**Panel de Cloudflare**: SSL/TLS → Origin Server → Create Certificate, solo para `<DOMINIO>` (si algún día el dominio configurado es raíz, también `www.<DOMINIO>`). Se muestra una sola vez: deja la pestaña abierta.
+**Panel de Cloudflare**: SSL/TLS → Origin Server → Create Certificate con estos nombres:
 
-**Servidor**:
+- **Subdominio**: solo `<DOMINIO>`.
+- **Dominio raíz**: `<DOMINIO>` y `www.<DOMINIO>`.
+
+Se muestra una sola vez: deja la pestaña abierta.
+
+**Servidor**. Cada archivo se guarda con `sudo tee`: pega el contenido, pulsa Enter para terminar en una línea nueva y luego **Ctrl+D**. No uses nano: en la terminal de VS Code, Ctrl+O no guarda.
 
 ```bash
 cd ~/municas-servidor
 sudo install -d -m 750 /etc/ssl/municas
-sudo nano /etc/ssl/municas/origen.pem     # pega el certificado
-sudo nano /etc/ssl/municas/origen.key     # pega la llave privada
-sudo chmod 600 /etc/ssl/municas/origen.key
+sudo tee /etc/ssl/municas/origen.pem > /dev/null     # pega el certificado, Enter, Ctrl+D
+sudo install -m 600 /dev/null /etc/ssl/municas/origen.key
+sudo tee /etc/ssl/municas/origen.key > /dev/null     # pega la llave privada, Enter, Ctrl+D
+# el certificado y la llave son pareja si las dos sumas son iguales
+sudo openssl x509 -in /etc/ssl/municas/origen.pem -noout -pubkey | sha256sum
+sudo openssl pkey -in /etc/ssl/municas/origen.key -pubout | sha256sum
 sudo cp php-municas.ini /etc/php/8.3/fpm/conf.d/90-municas.ini
 sudo cp php-fpm-municas.conf /etc/php/8.3/fpm/pool.d/zz-municas.conf
 # PHP-FPM no tiene umask por pool: lo hereda de systemd (archivos 664, ver research R-41)
@@ -196,31 +292,59 @@ sudo nginx -t && sudo systemctl reload nginx
 
 - **Full (strict)** para `<DOMINIO>`: si la zona solo tiene a MuniCAS, en SSL/TLS → Overview; si tiene otros sitios con otro modo, en la Configuration Rule de la fase 3 (ajuste «SSL: Full (strict)»), para no cambiarlos.
 - SSL/TLS → Edge Certificates: **Always Use HTTPS** y TLS mínimo 1.2. Ambos son de toda la zona: actívalos si tus otros sitios lo soportan. Si no, MuniCAS no depende de ellos: Nginx ya redirige HTTP a HTTPS.
-- **PC**: `curl -sI https://<DOMINIO>` no debe dar error de certificado (el certificado universal del borde cubre los subdominios de primer nivel).
+- **PC**: `curl -sI https://<DOMINIO>` no debe dar error de certificado (el certificado universal del borde cubre el dominio raíz, `www` y los subdominios de primer nivel).
 
 ## Fase 9. Correo
 
-**Panel de Resend**: crea la cuenta, agrega como dominio el subdominio `<DOMINIO>` (no tu dominio raíz) y una clave con permiso de envío limitada a ese dominio. El correo sale desde `notificaciones@<DOMINIO>`.
+**Panel de Resend**: crea la cuenta, agrega como dominio `<DOMINIO>` (en el caso subdominio, el subdominio, no tu dominio raíz) y una clave con permiso de envío limitada a ese dominio. El correo sale desde `notificaciones@<DOMINIO>`. Deja **«Enable receiving» apagado**: si se activa, Resend pide un MX en `<DOMINIO>` que choca con el de Email Routing.
 
-**Panel de Cloudflare**, DNS de tu zona: crea sin proxy los registros que indique Resend (quedan bajo el subdominio: `resend._domainkey.<DOMINIO>` y `send.<DOMINIO>`) y este DMARC propio del subdominio (TXT en `_dmarc.<DOMINIO>`): `v=DMARC1; p=none; rua=mailto:contacto@<DOMINIO>`. Prevalece sobre el DMARC de tu dominio raíz, si existe. Espera a que Resend marque el dominio como verificado.
+**Panel de Cloudflare**, DNS de la zona: crea **sin proxy** (DNS only) los registros que indique Resend: los CNAME `send.<DOMINIO>` y `rsend.<DOMINIO>` y el TXT `resend._domainkey.<DOMINIO>` (DKIM). Si usas la configuración automática de Resend, revisa que todos hayan quedado DNS only.
 
-**Panel de Cloudflare**, Email → Email Routing: en Settings agrega el subdominio `<DOMINIO>` (crea sus MX y SPF en el subdominio, sin tocar el correo de tu dominio raíz), verifica tu buzón personal y crea la dirección `contacto@<DOMINIO>` que reenvía a él.
+El DMARC **no** lo crea la configuración automática: créalo a mano, sin proxy, como TXT en `_dmarc.<DOMINIO>` con el valor `v=DMARC1; p=none; rua=mailto:contacto@<DOMINIO>`. En el caso subdominio prevalece sobre el DMARC de tu dominio raíz, si existe. Espera a que Resend marque el dominio como verificado.
 
-**Servidor**: `sudo -u deploy nano /var/www/municas/shared/.env` y escribe `MAIL_PASSWORD` con la clave de Resend.
+**Panel de Cloudflare**, Email → Email Routing:
+
+- **Subdominio**: en Settings agrega el subdominio `<DOMINIO>` (crea sus MX y SPF en el subdominio, sin tocar el correo de tu dominio raíz).
+- **Dominio raíz**: activa Email Routing en la zona; crea los MX, el SPF y el DKIM en `<DOMINIO>`.
+
+En ambos casos verifica tu buzón personal y crea la dirección `contacto@<DOMINIO>` que reenvía a él.
+
+**Servidor**: agrega `MAIL_PASSWORD` sin editor. `read -rs` no muestra lo que pegas:
+
+```bash
+read -rs CLAVE           # pega la clave de Resend y pulsa Enter
+echo "MAIL_PASSWORD=$CLAVE" | sudo -u deploy tee -a /var/www/municas/shared/.env > /dev/null
+unset CLAVE
+sudo -u deploy cut -d= -f1 /var/www/municas/shared/.env | sort | uniq -d     # no debe imprimir nada
+sudo -u deploy grep -c '=' /var/www/municas/shared/.env                     # 34
+```
 
 La clave de Resend para los avisos de respaldo es otra, distinta de la de la app; se crea en la fase 14.
 
 ## Fase 10. Secretos de GitHub
 
-**Servidor**: anota la huella de `sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
+La línea de `DEPLOY_KNOWN_HOSTS` se toma del propio servidor. No uses `ssh-keyscan <IP_DEL_VPS> | ssh-keygen -lf -` en PowerShell 5: el pipe cambia la codificación y falla.
 
-**PC**: `ssh-keyscan -t ed25519 <IP_DEL_VPS>`, y comprueba la huella antes de usarla con `ssh-keyscan -t ed25519 <IP_DEL_VPS> | ssh-keygen -lf -`.
+**Servidor**:
 
-**GitHub**, Settings → Secrets and variables → Actions, crea los cuatro `DEPLOY_*` de [contracts/operacion.md](./contracts/operacion.md). En `DEPLOY_SSH_KEY` pega el contenido de `~/.ssh/municas_deploy` y luego borra esa llave privada de la PC.
+```bash
+sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub        # anota la huella SHA256:...
+echo "<IP_DEL_VPS> $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)"     # esta línea es DEPLOY_KNOWN_HOSTS
+```
+
+**PC** (Git Bash): `ssh-keygen -lF <IP_DEL_VPS>` muestra la huella que guardó tu PC al conectarte; la de ED25519 debe ser igual a la anotada en el servidor.
+
+**PC** (PowerShell): copia la llave privada de despliegue al portapapeles sin abrirla:
+
+```powershell
+Get-Content $env:USERPROFILE\.ssh\municas_deploy -Raw | Set-Clipboard
+```
+
+**GitHub**, Settings → Secrets and variables → Actions, crea los cuatro `DEPLOY_*` de [contracts/operacion.md](./contracts/operacion.md). En `DEPLOY_SSH_KEY` pega el portapapeles. **No borres todavía** `~/.ssh/municas_deploy`: se borra cuando el primer despliegue (fase 11) termine en verde.
 
 ## Fase 11. Primer despliegue
 
-Fusiona la rama a `main` y observa la ejecución en la pestaña Actions. El job `desplegar` debe terminar en verde y `https://<DOMINIO>/up` debe responder 200.
+Fusiona la rama a `main` y observa la ejecución en la pestaña Actions. El job `desplegar` debe terminar en verde y `https://<DOMINIO>/up` debe responder 200. Con el job en verde, borra la llave privada de despliegue de la PC (`~/.ssh/municas_deploy`): ya vive solo en el secreto `DEPLOY_SSH_KEY`.
 
 **Servidor**: comprueba que los archivos que crea PHP-FPM quedan con permiso de grupo. La página `/up` compila su vista con PHP-FPM, así que tras abrirla debe haber archivos de `www-data` en `framework/views` con `664` y grupo `www-data`:
 
