@@ -346,14 +346,14 @@ Get-Content $env:USERPROFILE\.ssh\municas_deploy -Raw | Set-Clipboard
 
 Fusiona la rama a `main` y observa la ejecución en la pestaña Actions. El job `desplegar` debe terminar en verde y `https://<DOMINIO>/up` debe responder 200. Con el job en verde, borra la llave privada de despliegue de la PC (`~/.ssh/municas_deploy`): ya vive solo en el secreto `DEPLOY_SSH_KEY`.
 
-**Servidor**: comprueba que los archivos que crea PHP-FPM quedan con permiso de grupo. La página `/up` compila su vista con PHP-FPM, así que tras abrirla debe haber archivos de `www-data` en `framework/views` con `664` y grupo `www-data`:
+**Servidor**: comprueba que los archivos que crea PHP-FPM quedan con permiso de grupo. La página `/up` compila su vista con PHP-FPM, así que tras abrirla debe haber archivos de `www-data` en `framework/views` con escritura de grupo y grupo `www-data`. Laravel escribe las vistas compiladas con `Filesystem::replace`, que les da `0777 - umask`: con el umask `0002` de la fase 7 quedan en `775`, no en `664`. Lo que importa es la escritura de grupo (el segundo dígito, `7`) y el grupo `www-data`:
 
 ```bash
-find /var/www/municas/shared/storage/framework/views -user www-data -printf '%m %u:%g %f\n' | head -n 3
+find /var/www/municas/shared/storage/framework/views -user www-data -printf '%m %u:%g %f\n' | head -n 3     # 775 www-data:www-data
 stat -c '%a %G %n' /var/www/municas/current/bootstrap/cache     # 2775 www-data (lo fija desplegar.sh)
 ```
 
-Si aparece `644`, revisa el override de la fase 7.
+Si aparece `755` (sin escritura de grupo), revisa el override de la fase 7.
 
 Si falla: en el primer despliegue no hay versión anterior. Revisa `/var/www/municas/shared/storage/logs/despliegues/`, corrige y vuelve a ejecutar el job.
 
@@ -436,13 +436,15 @@ Los logos (`shared/storage/app`) los crea PHP con permiso solo para `www-data`. 
 sudo install -m 440 -o root -g root /var/www/municas/current/deploy/servidor/sudoers-respaldos /etc/sudoers.d/municas-respaldos
 sudo visudo -cf /etc/sudoers.d/municas-respaldos                     # parsed OK
 stat -c '%a %U:%G' /etc/municas/respaldo.env      # 600 respaldos:respaldos
-sudo -u respaldos bash /var/www/municas/current/deploy/servidor/respaldar.sh
+sudo -u respaldos -H bash /var/www/municas/current/deploy/servidor/respaldar.sh
 ```
+
+En las pruebas manuales se usa `sudo -u respaldos -H`: `-H` pone `HOME=/home/respaldos`, así `rclone` encuentra su configuración en `~/.config/rclone/rclone.conf`, igual que cuando lo ejecuta el cron.
 
 Deben aparecer dos archivos en `diario/`: `municas-<fecha>.sql.gz.age` (base de datos) y `municas-archivos-<fecha>.tar.gz.age` (logos). Luego comprueba el aviso con un fallo simulado, que no toca la base de datos ni R2:
 
 ```bash
-sudo -u respaldos env MUNICAS_RESPALDO_SIMULAR_FALLO=1 bash /var/www/municas/current/deploy/servidor/respaldar.sh; echo "salida: $?"
+sudo -u respaldos -H env MUNICAS_RESPALDO_SIMULAR_FALLO=1 bash /var/www/municas/current/deploy/servidor/respaldar.sh; echo "salida: $?"
 ```
 
 Debe terminar con una salida distinta de 0 y, en unos minutos, llegarte a `<tu correo>` el aviso «Falló el respaldo de MuniCAS», enviado desde `notificaciones@<DOMINIO>`. Haz la prueba de restauración siguiendo `docs/operacion.md` (base de datos y archivos) y registra el resultado.
@@ -463,6 +465,14 @@ Ambos números deben coincidir (FR-030a).
 sudo cp ~/municas-servidor/cron-municas /etc/cron.d/municas
 sudo chmod 644 /etc/cron.d/municas
 rm -rf ~/municas-servidor
+```
+
+**Comprobación del cron**. El diario de cron solo lo lee un administrador, por eso va con `sudo`. Un par de minutos después debe aparecer el programador de Laravel; al día siguiente, después de las 08:30 UTC, el respaldo y su salida:
+
+```bash
+sudo journalctl -u cron --since "5 min ago" | grep schedule:run          # una línea CMD por minuto, como www-data
+sudo journalctl -u cron --since today | grep respaldar.sh                # una línea CMD, como respaldos
+sudo journalctl -t municas-respaldo --since today                        # la salida del script
 ```
 
 ## Después: migrar a un dominio propio (sin cambiar código)
