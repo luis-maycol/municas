@@ -113,7 +113,7 @@ unset CLAVE
 1. **Servidor**: para comparar contra datos que no cambian, haz un respaldo justo antes, en un momento tranquilo, y anota los conteos de producción:
 
     ```bash
-    sudo -u respaldos bash /var/www/municas/current/deploy/servidor/respaldar.sh
+    sudo -u respaldos -H bash /var/www/municas/current/deploy/servidor/respaldar.sh
     sudo mysql -N municas -e "SHOW TABLES" | while read -r t; do echo "$t $(sudo mysql -N municas -e "SELECT COUNT(*) FROM \`$t\`")"; done > ~/conteos-produccion.txt
     ```
 
