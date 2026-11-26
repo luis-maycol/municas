@@ -65,7 +65,7 @@ _GATE: debe pasar antes de la Fase 0. Se reevaluó tras el diseño de la Fase 1.
 
 **Re-evaluación post-diseño**: sin violaciones. Puntos revisados con cuidado:
 
-1. La lectura pública entre municipalidades es una excepción explícita al aislamiento, aprobada y registrada como ADR-02 en research.md, limitada a un servicio de solo lectura y a campos públicos, con prueba de arquitectura.
+1. La lectura pública entre municipalidades es una excepción explícita al aislamiento, aprobada y registrada como ADR-09 en research.md, limitada a un servicio de solo lectura y a campos públicos, con prueba de arquitectura.
 2. El estado efectivo calculado en PHP solo sirve para mostrar; ninguna decisión lo usa (R-64).
 3. La marca `afectada_por_suspension` la escribe una acción de la 001 (`SuspenderMunicipalidad`) dentro de su transacción, con la hora de la BD.
 
@@ -80,7 +80,7 @@ _GATE: debe pasar antes de la Fase 0. Se reevaluó tras el diseño de la Fase 1.
 ```text
 specs/004-convocatorias-portal/
 ├── plan.md
-├── research.md            # R-62 a R-81 y ADR-02
+├── research.md            # R-62 a R-81 y ADR-09
 ├── data-model.md
 ├── quickstart.md          # validación, matriz de pruebas e infraestructura manual
 ├── contracts/

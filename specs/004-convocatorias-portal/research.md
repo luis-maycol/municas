@@ -90,9 +90,7 @@ Decisiones técnicas de la feature 004. La numeración sigue la de las features 
 - **Rutas públicas sin el middleware `municipalidad`**: ese middleware responde 404 al personal de otra municipalidad; un RRHH de A que abre el portal de B debe verlo como cualquier ciudadano. Las rutas públicas resuelven `{municipalidad:slug}` con un binding propio dentro del servicio y no fijan `MunicipalidadActual`.
 - **Borrador = inexistente**: el servicio filtra `estado <> 'borrador'` en la consulta; un borrador, una convocatoria de otra municipalidad bajo este slug o un documento ajeno responden 404 (FR-016, US3-7).
 
-### ADR-02 Lectura pública de convocatorias entre municipalidades
-
-> Número tentativo: si el informe ya usa ADR-02, se renumera al siguiente libre.
+### ADR-09 Lectura pública de convocatorias entre municipalidades
 
 - **Estado**: aceptada por el usuario el 2026-11-25.
 - **Contexto**: el Principio I exige que toda entidad de negocio se filtre por municipalidad con un Global Scope que falla cerrado. El portal (FR-029 a FR-033) muestra a visitantes sin sesión, y por tanto sin tenant, las convocatorias de todas las municipalidades, y la página `/{slug}` debe verse igual para cualquiera, incluido el personal de otra municipalidad (ADR-01).
