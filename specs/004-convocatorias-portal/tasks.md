@@ -10,7 +10,7 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 
 **Tests**: SÍ se incluyen (Principio VI y la matriz de [quickstart.md](./quickstart.md)). Cada prueba se escribe primero, en rojo hasta la tarea indicada. Lo visual, la accesibilidad y la infraestructura se verifican a mano en `checklists/verificacion-manual.md` (Complexity Tracking de `plan.md`).
 
-**Organization**: una fase por historia, en el orden de prioridad de la spec (US1 a US4 son P1, US5 y US6 son P2, US7 es P3). Las tareas manuales de infraestructura (bucket de R2, CORS, token y variables del `.env`) van en la historia que las necesita (US2) con la marca 🧑 USUARIO. La numeración sigue a la 003 (que terminó en T277) y empieza en T278.
+**Organization**: una fase por historia, en el orden de prioridad de la spec (US1 a US4 son P1, US5 y US6 son P2, US7 es P3). Las tareas manuales de infraestructura (bucket de R2, CORS, token y variables del `.env`) van en la historia que las necesita (US2) con la marca 🧑 USUARIO. La numeración sigue a la 003 (que terminó en T277) y empieza en T278. T366 y T367 se agregaron después del análisis y se ubican en su fase, como T275 en la 003.
 
 ## Formato: `[ID] [P?] [Story] Descripción`
 
@@ -106,7 +106,7 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
     - **`convocatorias`**:
         - `codigo VARCHAR(60)` con UNIQUE (`tenant_id`, `codigo`); `objeto TEXT`.
         - `estado VARCHAR(20)` por defecto `borrador`, con índices (`estado`, `postulacion_inicio_en`) y (`estado`, `postulacion_cierre_en`).
-        - `version INT UNSIGNED` por defecto 1; `origen_id` con `nullOnDelete`.
+        - `version INT UNSIGNED` por defecto 1; `origen_id` con `restrictOnDelete` (Principio IV).
         - `bonificacion_discapacidad` y `bonificacion_ffaa` por defecto `true`; `afectada_por_suspension` por defecto `false`.
         - `publicada_en` y `cancelada_en` nulas; las 14 fechas del cronograma en `DATETIME(6)` nulas.
         - Todos los `CHECK` del cronograma (dentro de cada etapa y entre etapas), `version >= 1`, `estado = 'borrador' OR publicada_en IS NOT NULL` y `estado <> 'cancelada' OR cancelada_en IS NOT NULL`.
@@ -137,7 +137,7 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
     - El código es único por municipalidad, y el mismo código se acepta en otra.
     - Agregar, editar, reordenar y quitar puestos y requisitos; los requisitos conservan su `id` al editar.
     - Rechazos: 0 plazas, remuneración `0`, más de 2 decimales y un puesto sin requisito de `formacion`.
-    - Eliminar un borrador quita sus hijos; una convocatoria con `publicada_en` no se elimina.
+    - Eliminar un borrador quita sus hijos; una convocatoria con `publicada_en` no se elimina; eliminar un borrador que es origen de una copia deja la copia con `origen_id` nulo, sin error de FK.
     - Una `version` desfasada da 422.
 - [ ] T294 [P] [US1] Prueba `tests/Feature/Convocatorias/AccesoTest.php` (rojo hasta T297) con un dataset de rutas `rrhh.convocatorias.*` y `rrhh.puestos.*` (FR-005, FR-038, SC-008):
     - 403 para un evaluador y un postulante.
@@ -163,7 +163,7 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 - [ ] T296 [US1] Crear en `app/Actions/Convocatorias/` las acciones `CrearConvocatoria`, `EditarConvocatoria`, `EliminarBorrador`, `GuardarPuesto`, `QuitarPuesto` y `OrdenarPuestos`, para el camino del borrador (R-66; `data-model.md`, «Eliminación de un borrador»; FR-001 a FR-004):
     - **Guarda**: `UPDATE` condicional con `version` y `estado = 'borrador'`.
     - **`GuardarPuesto`**: conserva los requisitos con `id`, crea los nuevos y borra los ausentes.
-    - **`EliminarBorrador`**: borrado explícito en orden con `publicada_en IS NULL`; los objetos del almacenamiento se borran después del commit.
+    - **`EliminarBorrador`**: en la misma transacción, primero `origen_id = NULL` en las convocatorias copiadas de este borrador, y luego el borrado explícito en orden con `publicada_en IS NULL`; los objetos del almacenamiento se borran después del commit.
     - **Auditoría**: `convocatoria.creada`, `.editada` (antes y después) y `.eliminada`.
 - [ ] T297 [US1] Crear `app/Http/Controllers/Rrhh/ConvocatoriaController.php` (`index`, `create`, `store`, `show`, `update`, `destroy`) y `app/Http/Controllers/Rrhh/PuestoController.php` (`store`, `update`, `destroy`, `ordenar`), según `contracts/rutas-http.md`, con `Inertia::render` y `Inertia::flash('toast')` (deja en verde T293 y T294).
     - Registrar las rutas en `routes/rrhh.php`.
@@ -191,17 +191,20 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
     - Error por etapa cuando se pisan o se invierten fechas.
     - El `CHECK` de MySQL rechaza un cronograma fuera de orden insertado directo con el modelo.
     - `2026-12-10T08:00` de Lima se guarda como `13:00:00` UTC y vuelve igual.
+    - Fin de plazo: un cierre ingresado `2026-12-10T23:59` de Lima se guarda como `2026-12-11 05:00:00` UTC (00:00:00 del día siguiente en Lima), las props de edición lo devuelven como `2026-12-10T23:59`, y lo mismo para las otras cinco columnas de fin; los inicios y las publicaciones de resultados no cambian (R-63).
+    - Un inicio igual al fin guardado de la etapa anterior (fin ingresado 23:59, inicio siguiente 00:00) cumple el orden.
     - El borrador acepta un cronograma incompleto.
-- [ ] T300 [P] [US2] Prueba `tests/Unit/DiasHabilesTest.php` (rojo hasta T310) (FR-009, R-81): semana completa, extremos en sábado o domingo, cambio de mes, mismo día y cuántos días faltan para 10.
+- [ ] T300 [P] [US2] Prueba `tests/Unit/DiasHabilesTest.php` (rojo hasta T310) (FR-009, R-81): el último día cuenta desde `difusion_fin_en` menos un segundo (fin 23:59 ingresado = ese mismo día), semana completa, extremos en sábado o domingo, cambio de mes, mismo día y cuántos días faltan para 10.
 - [ ] T301 [P] [US2] Prueba `tests/Feature/Convocatorias/EvaluacionTest.php` (rojo hasta T312) (US2-4; FR-011, FR-012):
     - Los pesos deben sumar 100.
     - `puntaje_minimo` no puede pasar de `puntaje_maximo`, y el máximo debe ser mayor que 0.
     - Las bonificaciones vienen activas por defecto y se pueden apagar.
-- [ ] T302 [P] [US2] Prueba `tests/Feature/Convocatorias/ComiteTest.php` (rojo hasta T313) (US2-6; FR-013, R-75):
+- [ ] T302 [P] [US2] Prueba `tests/Feature/Convocatorias/ComiteTest.php` (rojo hasta T313 y T366) (US2-6; FR-013, FR-014, R-75):
     - Exige los tres cargos y usuarios distintos.
     - Rechaza un usuario desactivado y uno de otra municipalidad (que no existe con el Global Scope).
     - Exige número (máximo 80) y fecha de resolución; el representante es opcional.
     - Los `UNIQUE` de vigentes impiden dos presidentes y un usuario en dos cargos.
+    - Reemplazo después de publicar (FR-014, rojo hasta T366): cierra la fila anterior con `reemplazado_en` (hora de la BD) y crea la nueva con su resolución en la misma transacción; los `UNIQUE` de vigentes siguen valiendo; se audita `comite.miembro_reemplazado` con el miembro anterior y el nuevo; en borrador se rechaza (se usa `GuardarComite`); un usuario de otra municipalidad o desactivado se rechaza.
 - [ ] T303 [P] [US2] Prueba `tests/Feature/Convocatorias/DocumentosTest.php` (rojo hasta T316), con `Storage::fake('archivos')` (US2-7; FR-015, R-67):
     - La URL prefirmada sale para una clave `tenants/{tenant_id}/convocatorias/{id}/{uuid}.pdf`; se rechaza un `tamano_bytes` de más de 10 MB.
     - `VerificarDocumento` acepta un PDF real (tamaño y SHA-256) y rechaza y borra un archivo sin `%PDF-` o de más de 10 MB.
@@ -213,7 +216,7 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
     - Lista de faltantes completa (puestos, cronograma, evaluación, comité, bases verificadas) y 7 días hábiles de difusión rechazados con «faltan 3».
     - Se rechaza un inicio de postulación ya pasado y una municipalidad suspendida o de baja.
     - Con límite 1 y una activa, el rechazo da el límite sin nombrar el plan.
-    - Dos publicaciones simultáneas: se simula la carrera con dos conexiones, como en las pruebas de límites de la 001; si no es posible, la prueba ejecuta las dos acciones en secuencia contra la misma lectura y verifica que solo una cuenta.
+    - Publicaciones simultáneas: con el registro de consultas (`DB::listen` o `DB::enableQueryLog()`), la prueba verifica que `PublicarConvocatoria` ejecuta el `SELECT … FOR UPDATE` sobre la fila de `municipalidades` antes de la consulta que cuenta las convocatorias activas; y, con límite 1, la segunda publicación en secuencia ve el conteo nuevo y se rechaza.
     - `MetricasDeUso` y «Mi plan» muestran la misma cifra.
 - [ ] T305 [P] [US2] Prueba `tests/Feature/Convocatorias/EdicionTrasPublicarTest.php` (rojo hasta T319) (US2-10; FR-006, FR-006a, R-73):
     - Publicada, antes del inicio: editar sin fe de erratas da 422; con fe de erratas guarda, crea el `Comunicado` de tipo `fe_de_erratas` y audita el antes y el después.
@@ -227,7 +230,7 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 - [ ] T308 [US2] Crear las migraciones de `etapas_evaluacion`, `comite_miembros`, `documentos_convocatoria` y `comunicados`, columna por columna según `data-model.md`:
     - **`etapas_evaluacion`**: UNIQUE (`convocatoria_id`, `tipo`); `peso_porcentaje TINYINT UNSIGNED` con `CHECK BETWEEN 0 AND 100`; `puntaje_maximo DECIMAL(5,2)` con `CHECK > 0`; `puntaje_minimo DECIMAL(5,2)` con `CHECK puntaje_minimo >= 0 AND puntaje_minimo <= puntaje_maximo`.
     - **`comite_miembros`**: columnas generadas `cargo_vigente` y `usuario_vigente`, cada una con UNIQUE junto a `convocatoria_id`; `resolucion_numero VARCHAR(80)`; `resolucion_fecha DATE`.
-    - **`documentos_convocatoria`**: `clave VARCHAR(255)` única; `tamano_bytes` con `CHECK <= 10485760`; `CHECK estado <> 'verificado' OR (sha256 IS NOT NULL AND tamano_bytes IS NOT NULL)`; columna generada `bases_vigentes` con UNIQUE (`convocatoria_id`, `bases_vigentes`).
+    - **`documentos_convocatoria`**: `clave VARCHAR(255)` única; `tamano_bytes` con `CHECK <= 52428800` (tope de plataforma de 50 MB; el límite efectivo de 10 MB es `documento_max_bytes`); `CHECK estado <> 'verificado' OR (sha256 IS NOT NULL AND tamano_bytes IS NOT NULL)`; columna generada `bases_vigentes` con UNIQUE (`convocatoria_id`, `bases_vigentes`).
     - **`comunicados`**: `titulo VARCHAR(150)`, `texto TEXT` e índice (`convocatoria_id`, `publicado_en`).
 
     (FR-011 a FR-015, FR-025, R-75.)
@@ -235,17 +238,18 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 - [ ] T309 [US2] Crear los modelos `EtapaEvaluacion`, `ComiteMiembro`, `DocumentoConvocatoria` y `Comunicado` con `BelongsToTenant`, sus factories y su entrada en el dataset `modelos_con_tenant` (FR-025).
     - `Comunicado` lanza una excepción en `updating` y `deleting`.
     - `app/Policies/ComunicadoPolicy.php` niega `update` y `delete`.
-- [ ] T310 [P] [US2] Crear `app/Services/DiasHabiles.php`: el método `entre()` cuenta en hora de Lima, con ambos días incluidos y sin feriados (FR-009, R-81; deja en verde T300).
+- [ ] T310 [P] [US2] Crear `app/Services/DiasHabiles.php`: el método `entre()` cuenta en hora de Lima, con ambos días incluidos (el último es el de `difusion_fin_en` menos un segundo) y sin feriados (FR-009, R-81; deja en verde T300).
 - [ ] T311 [US2] Crear el cronograma (deja en verde T299):
-    - `app/Http/Requests/Rrhh/GuardarCronogramaRequest.php`: las 14 fechas `AAAA-MM-DDTHH:MM` de Lima pasadas a UTC, con un error por etapa.
+    - `app/Http/Requests/Rrhh/GuardarCronogramaRequest.php`: las 14 fechas `AAAA-MM-DDTHH:MM` de Lima pasadas a UTC, con un error por etapa; en las seis de fin suma un minuto (último minuto incluido, R-63), y las props de edición lo restan.
     - La acción `GuardarCronograma` con la guarda de R-66.
     - `app/Http/Controllers/Rrhh/CronogramaController.php` (`update`) y la ruta `rrhh.cronograma.update`.
 
     (FR-007, FR-008, FR-010, R-63.)
 
 - [ ] T312 [US2] Crear la evaluación: `GuardarEvaluacionRequest`, la acción `GuardarEvaluacion` (suma de pesos 100, bonificaciones), `EvaluacionController` y la ruta `rrhh.evaluacion.update` (FR-011, FR-012; deja en verde T301).
-- [ ] T313 [US2] Crear el comité: `GuardarComiteRequest` (personal activo de la municipalidad, distinto; `resolucion_numero` máximo 80; `resolucion_fecha`), la acción `GuardarComite` (solo en borrador), `ComiteController` (`update`) y la ruta `rrhh.comite.update`. La prop `show` marca a los miembros desactivados (FR-013, R-75; deja en verde T302).
-- [ ] T314 [US2] Crear `app/Services/AlmacenDeDocumentos.php`, el puerto del disco `archivos`, con `claveNueva`, `urlDeSubida`, `urlDeDescarga`, `tamano`, `abrir` y `borrar`. Las URL vencen en `subida_minutos` y `descarga_minutos`; la descarga lleva `ResponseContentDisposition` y `ResponseContentType: application/pdf` (Principio V, R-67, R-68; `contracts/servicios-y-trabajos.md`).
+- [ ] T313 [US2] Crear el comité: `GuardarComiteRequest` (personal activo de la municipalidad, distinto; `resolucion_numero` máximo 80; `resolucion_fecha`), la acción `GuardarComite` (solo en borrador), `ComiteController` (`update`) y la ruta `rrhh.comite.update`. La prop `show` marca a los miembros desactivados (FR-013, R-75; deja en verde T302 salvo el reemplazo).
+- [ ] T366 [US2] Crear el reemplazo de miembros del comité: `ReemplazarMiembroComiteRequest` (`cargo` de `CargoComite`, `user_id` de personal activo de la municipalidad con el Global Scope, `resolucion_numero` máximo 80, `resolucion_fecha`, `version`), la acción `ReemplazarMiembroComite` (convocatoria que no es borrador; guarda de R-66; cierra la fila vigente con `reemplazado_en` de la hora de la BD y crea la nueva en la misma transacción; auditoría `comite.miembro_reemplazado` con el anterior y el nuevo), `ComiteController@reemplazar` y la ruta `rrhh.comite.reemplazar` (`POST convocatorias/{convocatoria}/comite/reemplazos`) (FR-014, R-75; deja en verde el reemplazo de T302).
+- [ ] T314 [US2] Crear `app/Services/AlmacenDeDocumentos.php`, el puerto del disco `archivos`, con `claveNueva`, `urlDeSubida`, `urlDeDescarga`, `tamano`, `abrir` y `borrar`. Las URL vencen en `subida_minutos` y `descarga_minutos` contados desde `REQUEST_TIME` de PHP (`$_SERVER['REQUEST_TIME']`), nunca con `now(` ni con la BD (R-67, R-68, Complexity Tracking de `plan.md`); la descarga lleva `ResponseContentDisposition` y `ResponseContentType: application/pdf` (Principio V, R-67, R-68; `contracts/servicios-y-trabajos.md`).
 - [ ] T315 [US2] Crear el flujo de subida (FR-015, Regla 4, R-67):
     - La acción `IniciarSubidaDeDocumento`: fila `pendiente` y URL prefirmada.
     - La acción `ConfirmarSubidaDeDocumento`, que despacha el job.
@@ -282,9 +286,9 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 - [ ] T320 [US2] Hacer que `app/Actions/Municipalidades/CorregirIdentificadorCorto.php` rechace la corrección si existe alguna convocatoria de la municipalidad con `publicada_en` no nula. Ampliar su prueba existente (FR-040; FR-002c de la 001).
 - [ ] T321 [P] [US2] Crear `resources/js/lib/subida-directa.ts`: `PUT` con `XMLHttpRequest` hacia la URL y las cabeceras que devuelve el servidor (no se escribe ninguna URL a mano), con avance, cancelación y error reintentable (R-67; deja en verde T306).
 - [ ] T322 [US2] Agregar a `resources/js/pages/rrhh/convocatorias/show.tsx` las pestañas «Cronograma», «Evaluación» y «Comité» con sus componentes en `resources/js/components/convocatorias/` (FR-007 a FR-013):
-    - Cronograma: campos `datetime-local` con etiqueta visible, hora de Lima indicada y error por etapa.
+    - Cronograma: campos `datetime-local` con etiqueta visible, hora de Lima indicada y error por etapa; en cada fin de plazo, la ayuda «23:59 acepta postulaciones hasta las 23:59:59» y la lectura «hasta las HH:MM:59» con `finDePlazo()` (R-63).
     - Evaluación: pesos y puntajes, y la suma visible.
-    - Comité: selectores de personal activo, resolución y aviso de miembro desactivado.
+    - Comité: selectores de personal activo, resolución y aviso de miembro desactivado; en una convocatoria que no es borrador, la opción «Reemplazar» por miembro, con un diálogo que pide el nuevo usuario y la resolución (T366).
 - [ ] T323 [US2] Agregar la pestaña «Documentos» y la publicación (FR-006, FR-015, FR-019):
     - Pestaña «Documentos»: subida con barra de progreso accesible (`progress` con etiqueta), estado `pendiente`, `verificado` o `rechazado` mediante recarga parcial `only: ['documentos']`, y vista previa.
     - Botón «Publicar» con diálogo de confirmación y lista de faltantes.
@@ -326,10 +330,11 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
     - Interruptor apagado.
     - La invalidación después del commit por cada acción existente de la lista de `contracts/servicios-y-trabajos.md` (US4 a US6 suman las suyas) y por las acciones de la 001 sobre la municipalidad.
     - Clave por versión desplegada.
-- [ ] T332 [P] [US3] Pruebas Vitest `resources/js/lib/cuenta-regresiva.test.ts` y `resources/js/components/portal/cuenta-regresiva.test.tsx` (rojo hasta T337) (FR-032, SC-006, R-71):
+- [ ] T332 [P] [US3] Pruebas Vitest `resources/js/lib/cuenta-regresiva.test.ts` y `resources/js/components/portal/cuenta-regresiva.test.tsx` (rojo hasta T337) (FR-010, FR-032, SC-006, R-63, R-71):
     - Cálculo con `hora_servidor` y `performance.now()` simulado, con el reloj del dispositivo 24 h adelantado.
     - Cero muestra «Postulación cerrada» o «Postulación abierta» sin recargar.
     - Hitos de anuncio en `aria-live` (carga, cada minuto en la última hora, 10 min, 1 min, cero); los dígitos van con `aria-hidden`.
+    - `resources/js/lib/fecha.test.ts` amplía la prueba existente con `finDePlazo()`: `2026-12-11T05:00:00Z` da «hasta las 23:59:59» del 10 de diciembre en hora de Lima; un fin a las 12:00 de Lima da «hasta las 11:59:59» (FR-010, R-63).
 - [ ] T333 [P] [US3] Prueba `tests/Feature/Landing/EnlaceConvocatoriasTest.php` (rojo hasta T339): la landing muestra «Ver convocatorias abiertas» hacia `portal.index` (FR-036).
 
 ### Implementation for User Story 3
@@ -347,7 +352,7 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
     - `app/Http/Controllers/PortalController.php` (`index`, `show`) con la prop `hora_servidor` de `RelojDeBaseDeDatos::ahora()`.
     - `app/Http/Controllers/DocumentoPublicoController.php`: 302 y `no-store`.
     - Confirmar que `tests/Arch/SlugsReservadosTest.php` sigue en verde.
-- [ ] T337 [US3] Crear `resources/js/lib/cuenta-regresiva.ts` y `resources/js/components/portal/cuenta-regresiva.tsx` (FR-032, R-71; deja en verde T332):
+- [ ] T337 [US3] Crear `resources/js/lib/cuenta-regresiva.ts`, `resources/js/components/portal/cuenta-regresiva.tsx` y `finDePlazo()` en `resources/js/lib/fecha.ts` (FR-010, FR-032, R-63, R-71; deja en verde T332):
     - La base es `hora_servidor`, que avanza con `performance.now()`, y se recalcula en `visibilitychange`.
     - En el SSR se pinta el tiempo calculado en el servidor.
     - Dígitos con `aria-hidden` y una región `aria-live="polite"` con los hitos.
@@ -380,7 +385,7 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
     - `schedule:list` incluye el comando cada minuto.
 - [ ] T341 [P] [US4] Prueba `tests/Feature/Convocatorias/ProrrogaTest.php` (rojo hasta T345) (US4-3 a US4-5; FR-022 a FR-024, SC-007):
     - Se rechaza un cierre anterior, igual o ya pasado, y una prórroga sin motivo o sin documento verificado.
-    - Una prórroga válida ajusta las etapas posteriores, crea el `Comunicado` de tipo `prorroga` con ambos cierres en hora de Lima, guarda la fila en `prorrogas` y audita.
+    - Una prórroga válida ajusta las etapas posteriores, crea el `Comunicado` de tipo `prorroga` con ambos cierres en hora de Lima en el formato «hasta las HH:MM:59» (R-63), guarda la fila en `prorrogas` y audita.
     - Reapertura solo con `afectada_por_suspension` y la evaluación curricular sin empezar.
     - Una prueba recorre todas las clases de `app/Actions/Convocatorias` y verifica que ninguna adelanta `postulacion_cierre_en` de una convocatoria en postulación.
 
@@ -392,13 +397,13 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
     - Auditoría por fila.
     - `olvidarIndice()` y `olvidarDetalle()` después del commit.
     - Programarlo en `routes/console.php` con `everyMinute()->withoutOverlapping()`.
-- [ ] T344 [US4] Crear la acción `RegistrarProrroga` según R-66 y R-74, con su `RegistrarProrrogaRequest` (`cierre_nuevo` en hora de Lima, `motivo` máximo 1 000, `documento_id` verificado de tipo `sustento_prorroga`, etapas posteriores), `app/Http/Controllers/Rrhh/ProrrogaController.php` y la ruta `rrhh.prorrogas.store` (FR-022 a FR-024; deja en verde T341, salvo la parte de suspensión):
+- [ ] T344 [US4] Crear la acción `RegistrarProrroga` según R-66 y R-74, con su `RegistrarProrrogaRequest` (`cierre_nuevo` en hora de Lima como último minuto incluido, guardado como el minuto siguiente igual que en `GuardarCronogramaRequest` (R-63), `motivo` máximo 1 000, `documento_id` verificado de tipo `sustento_prorroga`, etapas posteriores), `app/Http/Controllers/Rrhh/ProrrogaController.php` y la ruta `rrhh.prorrogas.store` (FR-022 a FR-024; deja en verde T341, salvo la parte de suspensión):
     - `UPDATE` condicional `postulacion_cierre_en < :nuevo AND :nuevo > CURRENT_TIMESTAMP(6)`, mediante `expresionAhora()`.
     - Fila en `prorrogas` y `Comunicado` de tipo `prorroga`.
     - Auditoría `convocatoria.prorrogada` o `.reabierta`.
     - Invalidación del portal.
 - [ ] T345 [US4] Hacer que `app/Actions/Municipalidades/SuspenderMunicipalidad.php` marque `afectada_por_suspension = true`, en su misma transacción, en las convocatorias de esa municipalidad con `postulacion_inicio_en <= expresionAhora() < postulacion_cierre_en` y estado `publicada` o `en_postulacion`. Ampliar su prueba existente (FR-024, R-74; deja en verde la reapertura de T341).
-- [ ] T346 [US4] Crear la acción `CambiarEtapasPosteriores` (en postulación o después; solo fechas desde `curricular_inicio_en`; `texto_comunicado` obligatorio de máximo 5 000; `Comunicado` de tipo `cambio_cronograma`; invalidación), con la ruta `rrhh.cronograma.posteriores`. Ampliar `EdicionTrasPublicarTest` (FR-006a, R-73).
+- [ ] T346 [US4] Crear la acción `CambiarEtapasPosteriores` (en postulación o después; solo fechas desde `curricular_inicio_en`, con los fines como último minuto incluido (R-63); `texto_comunicado` obligatorio de máximo 5 000; `Comunicado` de tipo `cambio_cronograma`; invalidación), con la ruta `rrhh.cronograma.posteriores`. Ampliar `EdicionTrasPublicarTest` (FR-006a, R-73).
 - [ ] T347 [US4] Agregar a `resources/js/pages/rrhh/convocatorias/show.tsx` (FR-018a, FR-023, FR-024):
     - El formulario «Registrar prórroga»: cierre nuevo, motivo, subida del sustento con `subida-directa` y etapas posteriores.
     - «Cambiar etapas posteriores».
@@ -499,8 +504,9 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 - [ ] T361 [P] Si T338 agregó tokens de insignias de estado, documentarlos en `docs/design.md` con la versión 1.5.0 (componentes: insignias de los 8 estados de la convocatoria; portal público) (R-80).
 - [ ] T362 [P] Crear `specs/004-convocatorias-portal/checklists/verificacion-manual.md` con los escenarios 1 a 17 y las comprobaciones P1 a P5 de `quickstart.md`, con columnas Resultado, Evidencia y Fecha. Las capturas se citan por nombre y no van al repositorio.
 - [ ] T363 🧑 USUARIO Recorrer en local los escenarios 1 a 17 de `quickstart.md` y registrarlos en `checklists/verificacion-manual.md`. Incluye las pantallas del panel, que requieren sesión: las revisa el usuario (Regla 11), con teclado, NVDA o Narrador, y Lighthouse a 390, 768 y 1024 px (SC-001, SC-009, SC-010, SC-011).
-- [ ] T364 🧑 USUARIO **Producción**, tras fusionar la 004 a `main` (requiere T324 a T327): comprobar P1 a P5 de `quickstart.md` y que `Provincia::count()` sea 196, y registrarlo en `checklists/verificacion-manual.md` (FR-016, FR-034, SC-003, R-67, R-68).
-- [ ] T365 Cerrar la feature: revisar que `checklists/verificacion-manual.md` esté completa, correr `composer check` y `npm run check`, y resumir resultados y pendientes (SC-001 a SC-011). Pendiente conocido: el respaldo de `municas-archivos`, que se decide en la 005.
+- [ ] T364 🧑 USUARIO **Producción**, tras fusionar la 004 a `main` (requiere T324 a T327): comprobar P1 a P4 de `quickstart.md` (P5 se ejecuta en la sesión de pruebas de carga) y que `Provincia::count()` sea 196, y registrarlo en `checklists/verificacion-manual.md` (FR-016, FR-034, SC-003, R-67, R-68).
+- [ ] T367 [P] Crear el script k6 `tests/carga/portal.js` (k6 aprobado el 2026-11-14) para SC-003: 1 000 visitantes virtuales durante el último minuto antes de un cierre, repartidos entre `/convocatorias` con filtros y el detalle de una convocatoria en postulación; la URL base y los identificadores salen de variables de entorno (`__ENV.BASE_URL`, sin dominio escrito); umbrales `http_req_duration: ['p(95)<1000']` y `http_req_failed: ['rate==0']`; un comentario inicial con cómo ejecutarlo. Se comprueba con `k6 inspect tests/carga/portal.js`; la ejecución contra producción queda para la sesión de pruebas de carga (quickstart, P5) (SC-003, R-79).
+- [ ] T365 Cerrar la feature: revisar que `checklists/verificacion-manual.md` esté completa, correr `composer check` y `npm run check`, y resumir resultados y pendientes (SC-001 a SC-011). Pendientes conocidos: el respaldo de `municas-archivos`, que se decide en la 005, y la ejecución de `tests/carga/portal.js` contra producción en la sesión de pruebas de carga.
 
 ---
 
@@ -521,7 +527,7 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 ### Within Each User Story
 
 - Pruebas primero, en rojo hasta la tarea indicada; luego migraciones, modelos, servicios, acciones, controladores y pantallas.
-- `resources/js/pages/rrhh/convocatorias/show.tsx` lo tocan T298, T322, T323, T347, T352 y T355; `routes/rrhh.php`, T297, T311 a T313, T315, T318, T344, T346, T350, T351 y T354; `routes/console.php`, T316 y T343; `tests/Arch/AislamientoTest.php`, T284 y T334; `tests/Datasets/ModelosConTenant.php`, T290, T309 y T342. Esas tareas no se hacen en paralelo entre sí.
+- `resources/js/lib/fecha.ts` lo toca T337; `resources/js/pages/rrhh/convocatorias/show.tsx` lo tocan T298, T322, T323, T347, T352 y T355; `routes/rrhh.php`, T297, T311 a T313, T366, T315, T318, T344, T346, T350, T351 y T354; `routes/console.php`, T316 y T343; `tests/Arch/AislamientoTest.php`, T284 y T334; `tests/Datasets/ModelosConTenant.php`, T290, T309 y T342. Esas tareas no se hacen en paralelo entre sí.
 
 ### Parallel Opportunities
 
@@ -530,7 +536,7 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 - US2: las pruebas T299 a T306; T307, T310 y T321.
 - US3: las pruebas T328 a T333.
 - US4: T340 y T341. US5: T348 y T349. US5 y US6 en paralelo entre sí.
-- Polish: T360, T361 y T362.
+- Polish: T360, T361, T362 y T367.
 
 ---
 
@@ -579,7 +585,7 @@ Task: "T333 EnlaceConvocatoriasTest en tests/Feature/Landing/"
 1. MVP → US4 (cierre protegido y transiciones): con esto la convocatoria puede vivir en producción.
 2. US5 (comunicados y cancelación) y US6 (copiar), en paralelo.
 3. US7 (página de la municipalidad).
-4. Polish y validación manual (T362 a T365).
+4. Polish y validación manual (T362 a T365, con T367 antes de T365).
 
 ---
 

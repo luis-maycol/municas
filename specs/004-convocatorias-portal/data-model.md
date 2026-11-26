@@ -37,29 +37,31 @@ Las migraciones solo crean tablas y agregan una columna generada (R-78), compati
 
 ### `convocatorias` — `App\Models\Convocatoria`
 
-| Columna                                          | Tipo                   | Reglas                                                                                                                              |
-| ------------------------------------------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                                             | `BIGINT UNSIGNED`      | PK                                                                                                                                  |
-| `tenant_id`                                      | `BIGINT UNSIGNED`      | FK → `municipalidades`; `BelongsToTenant`                                                                                           |
-| `codigo`                                         | `VARCHAR(60)`          | Obligatorio; **UNIQUE** (`tenant_id`, `codigo`) (FR-001)                                                                            |
-| `objeto`                                         | `TEXT`                 | Obligatorio; máximo 1 000 caracteres (validación)                                                                                   |
-| `estado`                                         | `VARCHAR(20)`          | Enum `EstadoConvocatoria`; por defecto `borrador`; índice (`estado`, `postulacion_inicio_en`) y (`estado`, `postulacion_cierre_en`) |
-| `version`                                        | `INT UNSIGNED`         | Por defecto 1; sube en cada cambio (bloqueo optimista, R-66)                                                                        |
-| `origen_id`                                      | `BIGINT UNSIGNED` nulo | FK → `convocatorias.id`, `nullOnDelete` (un borrador origen se puede eliminar) (FR-028)                                             |
-| `bonificacion_discapacidad`                      | `BOOLEAN`              | Por defecto `true` (FR-012)                                                                                                         |
-| `bonificacion_ffaa`                              | `BOOLEAN`              | Por defecto `true` (FR-012)                                                                                                         |
-| `afectada_por_suspension`                        | `BOOLEAN`              | Por defecto `false`; la marca `SuspenderMunicipalidad` (R-74, FR-024)                                                               |
-| `publicada_en`                                   | `DATETIME(6)` nulo     | Hora de la BD al publicar; no nulo ⇒ «alguna vez publicada» (FR-004, FR-040)                                                        |
-| `cancelada_en`                                   | `DATETIME(6)` nulo     | Hora de la BD al cancelar                                                                                                           |
-| `difusion_inicio_en`, `difusion_fin_en`          | `DATETIME(6)` nulo     | Difusión en Talento Perú; ≥ 10 días hábiles (FR-009, R-81)                                                                          |
-| `postulacion_inicio_en`, `postulacion_cierre_en` | `DATETIME(6)` nulo     | Intervalo [inicio, cierre) (FR-008); el cierre solo sube por prórroga (FR-022)                                                      |
-| `curricular_inicio_en`, `curricular_fin_en`      | `DATETIME(6)` nulo     | Evaluación curricular                                                                                                               |
-| `resultados_curriculares_en`                     | `DATETIME(6)` nulo     | Un instante                                                                                                                         |
-| `reclamos_inicio_en`, `reclamos_fin_en`          | `DATETIME(6)` nulo     | Presentación de reclamos                                                                                                            |
-| `absolucion_inicio_en`, `absolucion_fin_en`      | `DATETIME(6)` nulo     | Absolución de reclamos                                                                                                              |
-| `entrevista_inicio_en`, `entrevista_fin_en`      | `DATETIME(6)` nulo     | Entrevista personal                                                                                                                 |
-| `resultados_finales_en`                          | `DATETIME(6)` nulo     | Un instante                                                                                                                         |
-| `created_at`, `updated_at`                       | `TIMESTAMP`            |                                                                                                                                     |
+| Columna                                          | Tipo                   | Reglas                                                                                                                                   |
+| ------------------------------------------------ | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                                             | `BIGINT UNSIGNED`      | PK                                                                                                                                       |
+| `tenant_id`                                      | `BIGINT UNSIGNED`      | FK → `municipalidades`; `BelongsToTenant`                                                                                                |
+| `codigo`                                         | `VARCHAR(60)`          | Obligatorio; **UNIQUE** (`tenant_id`, `codigo`) (FR-001)                                                                                 |
+| `objeto`                                         | `TEXT`                 | Obligatorio; máximo 1 000 caracteres (validación)                                                                                        |
+| `estado`                                         | `VARCHAR(20)`          | Enum `EstadoConvocatoria`; por defecto `borrador`; índice (`estado`, `postulacion_inicio_en`) y (`estado`, `postulacion_cierre_en`)      |
+| `version`                                        | `INT UNSIGNED`         | Por defecto 1; sube en cada cambio (bloqueo optimista, R-66)                                                                             |
+| `origen_id`                                      | `BIGINT UNSIGNED` nulo | FK → `convocatorias.id`, `restrictOnDelete`; `EliminarBorrador` pone `origen_id = NULL` en las copias antes de borrar el origen (FR-028) |
+| `bonificacion_discapacidad`                      | `BOOLEAN`              | Por defecto `true` (FR-012)                                                                                                              |
+| `bonificacion_ffaa`                              | `BOOLEAN`              | Por defecto `true` (FR-012)                                                                                                              |
+| `afectada_por_suspension`                        | `BOOLEAN`              | Por defecto `false`; la marca `SuspenderMunicipalidad` (R-74, FR-024)                                                                    |
+| `publicada_en`                                   | `DATETIME(6)` nulo     | Hora de la BD al publicar; no nulo ⇒ «alguna vez publicada» (FR-004, FR-040)                                                             |
+| `cancelada_en`                                   | `DATETIME(6)` nulo     | Hora de la BD al cancelar                                                                                                                |
+| `difusion_inicio_en`, `difusion_fin_en`          | `DATETIME(6)` nulo     | Difusión en Talento Perú; ≥ 10 días hábiles (FR-009, R-81)                                                                               |
+| `postulacion_inicio_en`, `postulacion_cierre_en` | `DATETIME(6)` nulo     | Intervalo [inicio, cierre) (FR-008); el cierre solo sube por prórroga (FR-022)                                                           |
+| `curricular_inicio_en`, `curricular_fin_en`      | `DATETIME(6)` nulo     | Evaluación curricular                                                                                                                    |
+| `resultados_curriculares_en`                     | `DATETIME(6)` nulo     | Un instante                                                                                                                              |
+| `reclamos_inicio_en`, `reclamos_fin_en`          | `DATETIME(6)` nulo     | Presentación de reclamos                                                                                                                 |
+| `absolucion_inicio_en`, `absolucion_fin_en`      | `DATETIME(6)` nulo     | Absolución de reclamos                                                                                                                   |
+| `entrevista_inicio_en`, `entrevista_fin_en`      | `DATETIME(6)` nulo     | Entrevista personal                                                                                                                      |
+| `resultados_finales_en`                          | `DATETIME(6)` nulo     | Un instante                                                                                                                              |
+| `created_at`, `updated_at`                       | `TIMESTAMP`            |                                                                                                                                          |
+
+**Fines de plazo (R-63)**: `difusion_fin_en`, `postulacion_cierre_en`, `curricular_fin_en`, `reclamos_fin_en`, `absolucion_fin_en` y `entrevista_fin_en` guardan el minuto siguiente al último minuto que ingresa RRHH (23:59 → 00:00:00 del día siguiente) y se muestran como «hasta las HH:MM:59».
 
 **`CHECK` del cronograma (R-63)**, que no se evalúan mientras una de las dos columnas sea nula:
 
@@ -151,22 +153,22 @@ Publicar exige presidente, secretario y vocal vigentes. El portal no expone esta
 
 ### `documentos_convocatoria` — `App\Models\DocumentoConvocatoria`
 
-| Columna           | Tipo                | Reglas                                                                                                                  |
-| ----------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `id`              | `BIGINT UNSIGNED`   | PK                                                                                                                      |
-| `tenant_id`       | `BIGINT UNSIGNED`   | FK; `BelongsToTenant`                                                                                                   |
-| `convocatoria_id` | `BIGINT UNSIGNED`   | FK                                                                                                                      |
-| `tipo`            | `VARCHAR(30)`       | Enum `TipoDocumento`: `bases`, `formato_declaracion`, `sustento_prorroga`, `sustento_cancelacion`, `adjunto_comunicado` |
-| `nombre`          | `VARCHAR(150)`      | Nombre visible y de descarga                                                                                            |
-| `clave`           | `VARCHAR(255)`      | **UNIQUE**; `tenants/{tenant_id}/convocatorias/{convocatoria_id}/{uuid}.pdf` (Regla 4)                                  |
-| `tamano_bytes`    | `INT UNSIGNED` nulo | Tamaño real tras verificar; `CHECK <= 10485760` (10 MB, configurable en la validación)                                  |
-| `sha256`          | `CHAR(64)` nulo     | Huella tras verificar                                                                                                   |
-| `estado`          | `VARCHAR(20)`       | Enum `EstadoDocumento`: `pendiente`, `verificado`, `rechazado`                                                          |
-| `motivo_rechazo`  | `VARCHAR(255)` nulo | Si `rechazado`                                                                                                          |
-| `subido_por`      | `BIGINT UNSIGNED`   | FK → `users`                                                                                                            |
-| `verificado_en`   | `DATETIME(6)` nulo  |                                                                                                                         |
-| `reemplazado_en`  | `DATETIME(6)` nulo  | Las bases o formatos reemplazados bajo fe de erratas se conservan (R-67)                                                |
-| timestamps        |                     |                                                                                                                         |
+| Columna           | Tipo                | Reglas                                                                                                                                              |
+| ----------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`              | `BIGINT UNSIGNED`   | PK                                                                                                                                                  |
+| `tenant_id`       | `BIGINT UNSIGNED`   | FK; `BelongsToTenant`                                                                                                                               |
+| `convocatoria_id` | `BIGINT UNSIGNED`   | FK                                                                                                                                                  |
+| `tipo`            | `VARCHAR(30)`       | Enum `TipoDocumento`: `bases`, `formato_declaracion`, `sustento_prorroga`, `sustento_cancelacion`, `adjunto_comunicado`                             |
+| `nombre`          | `VARCHAR(150)`      | Nombre visible y de descarga                                                                                                                        |
+| `clave`           | `VARCHAR(255)`      | **UNIQUE**; `tenants/{tenant_id}/convocatorias/{convocatoria_id}/{uuid}.pdf` (Regla 4)                                                              |
+| `tamano_bytes`    | `INT UNSIGNED` nulo | Tamaño real tras verificar; `CHECK <= 52428800` (tope de plataforma de 50 MB); el límite efectivo es `documento_max_bytes` (10 MB) en la validación |
+| `sha256`          | `CHAR(64)` nulo     | Huella tras verificar                                                                                                                               |
+| `estado`          | `VARCHAR(20)`       | Enum `EstadoDocumento`: `pendiente`, `verificado`, `rechazado`                                                                                      |
+| `motivo_rechazo`  | `VARCHAR(255)` nulo | Si `rechazado`                                                                                                                                      |
+| `subido_por`      | `BIGINT UNSIGNED`   | FK → `users`                                                                                                                                        |
+| `verificado_en`   | `DATETIME(6)` nulo  |                                                                                                                                                     |
+| `reemplazado_en`  | `DATETIME(6)` nulo  | Las bases o formatos reemplazados bajo fe de erratas se conservan (R-67)                                                                            |
+| timestamps        |                     |                                                                                                                                                     |
 
 `CHECK estado <> 'verificado' OR (sha256 IS NOT NULL AND tamano_bytes IS NOT NULL)`. Unas bases vigentes por convocatoria: columna generada `bases_vigentes = IF(tipo = 'bases' AND estado = 'verificado' AND reemplazado_en IS NULL, 1, NULL)` con **UNIQUE** (`convocatoria_id`, `bases_vigentes`).
 
@@ -206,7 +208,7 @@ Inmutable: no hay rutas de edición ni borrado, la Policy niega `update` y `dele
 
 ## Eliminación de un borrador (FR-004)
 
-`EliminarBorrador` borra, en una transacción y en este orden, requisitos, puestos, etapas de evaluación, miembros del comité, documentos y la convocatoria, con una condición `estado = 'borrador' AND publicada_en IS NULL` sobre la convocatoria; los objetos del almacenamiento se borran después del commit. Las FK siguen en `restrictOnDelete` (Principio IV): el borrado es explícito, nunca en cascada.
+`EliminarBorrador`, en una transacción, primero pone `origen_id = NULL` en las convocatorias copiadas de este borrador y luego borra, en este orden, requisitos, puestos, etapas de evaluación, miembros del comité, documentos y la convocatoria, con una condición `estado = 'borrador' AND publicada_en IS NULL` sobre la convocatoria; los objetos del almacenamiento se borran después del commit. Todas las FK, incluida `origen_id`, siguen en `restrictOnDelete` (Principio IV): el borrado es explícito, nunca en cascada.
 
 ## Auditoría (tabla `auditorias` de la 001)
 

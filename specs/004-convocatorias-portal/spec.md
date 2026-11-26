@@ -13,6 +13,7 @@
 ### Session 2026-11-25
 
 - Q: ¿Qué puede cambiar RRHH en una convocatoria ya publicada? → A: Hasta el inicio de postulación, todo, pero cada cambio exige una fe de erratas que se publica sola; desde el inicio, puestos, requisitos, evaluación y documentos quedan fijos y solo caben la prórroga, las fechas posteriores al cierre con comunicado, comunicados y cambios del comité (FR-006, FR-006a).
+- Q: ¿Cómo se ingresa la hora de fin de un plazo (cierre de postulación, reclamos, etc.) si los campos tienen precisión de minuto? → A: Regla única para todo fin de plazo con hora: RRHH ingresa el último minuto incluido y se guarda el minuto siguiente; el panel y el portal muestran «hasta las HH:MM:59». La ayuda del campo lo explica con un ejemplo: «23:59 acepta postulaciones hasta las 23:59:59» (FR-008, FR-010). Decisión del usuario tras el análisis.
 - Q: ¿Cómo se trata la anticipación de la difusión en Talento Perú? → A: Bloquea la publicación: al menos 10 días hábiles de difusión (configurable) que terminan a más tardar al inicio de la postulación (FR-009).
 
 ## User Scenarios & Testing _(mandatory)_
@@ -162,7 +163,7 @@ Cada municipalidad tiene su página pública en `/{identificador}` con su nombre
 - El texto de un requisito, de un comunicado o del objeto trae HTML o enlaces: se muestra como texto plano.
 - Muchos visitantes consultan el portal en el último minuto antes de un cierre: el catálogo sigue respondiendo rápido y el estado mostrado coincide con la hora del servidor.
 - La caché del catálogo no está disponible: el portal sigue funcionando leyendo los datos directamente, más lento, sin mostrar errores.
-- La descarga de unas bases falla porque el archivo no está en el almacenamiento: se muestra un mensaje claro y el error queda registrado; el resto del detalle se ve normal.
+- El archivo de unas bases no está en el almacenamiento: no ocurre por diseño. El enlace de descarga solo aparece para documentos verificados (el sistema comprobó que el archivo existe) y ningún documento verificado de una convocatoria que salió de borrador se borra; la descarga no hace una consulta extra al almacenamiento.
 - Un identificador corto de municipalidad coincide con una ruta nueva de primer nivel de esta feature: la lista de palabras reservadas de la 001 se amplía y su prueba lo detecta.
 - RRHH intenta corregir el identificador corto de una municipalidad con convocatorias que alguna vez se publicaron: se rechaza (FR-002c de la 001, que esta feature hace efectiva).
 - Cambio de horario: Perú no tiene horario de verano; toda fecha se ingresa y se muestra en hora de Lima (UTC−5) y se guarda en UTC.
@@ -184,9 +185,9 @@ Cada municipalidad tiene su página pública en `/{identificador}` con su nombre
 **Cronograma**
 
 - **FR-007**: El cronograma MUST tener, en este orden, las etapas: difusión en Talento Perú (inicio y fin), postulación (inicio y cierre), evaluación curricular (inicio y fin), publicación de resultados curriculares (fecha y hora), presentación de reclamos (inicio y fin), absolución de reclamos (inicio y fin), entrevista personal (inicio y fin) y publicación de resultados finales (fecha y hora). Todas son obligatorias para publicar.
-- **FR-008**: Cada etapa con inicio y fin MUST cumplir inicio < fin, y cada etapa MUST empezar en o después del fin de la anterior. Los intervalos son semiabiertos [inicio, fin): la postulación admite hasta un instante antes del cierre. El sistema MUST señalar la etapa y el motivo de cada incumplimiento.
+- **FR-008**: Cada etapa con inicio y fin MUST cumplir inicio < fin, y cada etapa MUST empezar en o después del fin de la anterior. Los intervalos son semiabiertos [inicio, fin): la postulación admite hasta un instante antes del cierre. En todo fin de plazo con hora (difusión, cierre de postulación, evaluación curricular, reclamos, absolución y entrevista), RRHH MUST ingresar el último minuto incluido y el sistema MUST guardar el minuto siguiente como fin del intervalo (ingresar 23:59 guarda 00:00:00 del día siguiente). Los inicios y las publicaciones de resultados se guardan tal como se ingresan. El sistema MUST señalar la etapa y el motivo de cada incumplimiento.
 - **FR-009**: La difusión en Talento Perú MUST durar al menos 10 días hábiles (lunes a viernes, sin descontar feriados; valor configurable en la instalación) y terminar a más tardar al inicio de la postulación; si no se cumple, el sistema MUST impedir publicar e indicar cuántos días hábiles faltan.
-- **FR-010**: Las fechas y horas MUST ingresarse y mostrarse en hora de Lima y guardarse en UTC. Al publicar, el inicio de postulación MUST ser posterior a la hora de la base de datos.
+- **FR-010**: Las fechas y horas MUST ingresarse y mostrarse en hora de Lima y guardarse en UTC. Todo fin de plazo MUST mostrarse en el panel, el portal y los comunicados como «hasta las HH:MM:59» del último minuto incluido, y el campo MUST explicarlo con el ejemplo «23:59 acepta postulaciones hasta las 23:59:59»; al editar, el campo muestra otra vez el minuto que RRHH ingresó. Al publicar, el inicio de postulación MUST ser posterior a la hora de la base de datos.
 
 **Configuración de la evaluación**
 
@@ -299,7 +300,7 @@ Cada municipalidad tiene su página pública en `/{identificador}` con su nombre
 - El representante del área usuaria se registra como usuario de la municipalidad (por ejemplo, con rol de evaluador) porque en la 006 registrará puntajes.
 - Las fechas de la difusión en Talento Perú las registra RRHH: publica allí fuera del sistema y no hay integración con Talento Perú.
 - Los días hábiles de FR-009 se cuentan de lunes a viernes sin descontar feriados, como en FR-010a de la 001 (por validar con RRHH); el mínimo de 10 se toma de la visita y es configurable.
-- El tamaño máximo de 10 MB por documento de la convocatoria es un valor por defecto configurable en la instalación; no consume el límite de almacenamiento del plan hasta la feature de expedientes, como el logo en la 001.
+- El tamaño máximo de 10 MB por documento de la convocatoria es un valor por defecto configurable en la instalación, hasta un tope de plataforma de 50 MB que la base de datos garantiza; no consume el límite de almacenamiento del plan hasta la feature de expedientes, como el logo en la 001.
 - El estado «desierta» y el estado «finalizada» se definen aquí pero solo los alcanza la 006; en esta feature ninguna acción de RRHH lleva a ellos.
 - Las convocatorias de una municipalidad suspendida siguen sus transiciones automáticas; el bloqueo de postulaciones nuevas lo aplica la 005.
 - Restricciones técnicas del pedido para el plan: caché del catálogo en Redis con el patrón del catálogo de planes de la 002; documentos en Cloudflare R2 con el adaptador S3 de Flysystem (`league/flysystem-aws-s3-v3`, única dependencia nueva aprobada); rutas con Wayfinder; pruebas Pest sobre MySQL, con la hora fijada respecto de la base de datos.
