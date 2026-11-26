@@ -189,6 +189,8 @@ description: 'Lista de tareas de la feature 003: despliegue base de MuniCAS en p
 - [x] T272 🧑 USUARIO [US5] **Servidor**: ejecutar como `deploy` (`sudo -u deploy bash deploy/medir-landing.sh`) con caché, sin caché y otra vez con caché, y registrar la fila 25 (FR-044, SC-011).
 - [x] T273 🧑 USUARIO [US6] **Navegador**: medir Lighthouse con 3 corridas sobre `https://<DOMINIO>` y registrar la fila 26, cumpla o no (FR-045, SC-012).
 - [ ] T274 Cerrar la feature: revisar que `specs/003-despliegue-produccion/checklists/verificacion-manual.md` esté completa, correr `composer check` y `npm run check`, y resumir resultados y pendientes (SC-001 a SC-014). **Pendiente**: la verificación manual no está completa; se completará en una sesión de verificación.
+- [ ] T276 SSR escuchando solo en 127.0.0.1 (hallazgo fila 10).
+- [ ] T277 Optimizar LCP de la landing: render-blocking, fuentes y JS sin usar (hallazgo fila 26).
 
 ---
 
