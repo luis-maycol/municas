@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Rrhh;
 
+use App\Actions\Convocatorias\CancelarConvocatoria;
 use App\Actions\Convocatorias\CrearConvocatoria;
 use App\Actions\Convocatorias\EditarConvocatoria;
 use App\Actions\Convocatorias\EliminarBorrador;
@@ -13,8 +14,10 @@ use App\Enums\Rol;
 use App\Enums\TipoEtapaEvaluacion;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Rrhh\CambioDeConvocatoriaRequest;
+use App\Http\Requests\Rrhh\CancelarConvocatoriaRequest;
 use App\Http\Requests\Rrhh\GuardarConvocatoriaRequest;
 use App\Models\ComiteMiembro;
+use App\Models\Comunicado;
 use App\Models\Convocatoria;
 use App\Models\DocumentoConvocatoria;
 use App\Models\EtapaEvaluacion;
@@ -30,6 +33,7 @@ use App\Services\RequisitosParaPublicar;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -86,7 +90,7 @@ class ConvocatoriaController extends Controller
         Gate::authorize('view', $convocatoria);
 
         $ahora = $reloj->ahora();
-        $convocatoria->load(['puestos.requisitos', 'etapasEvaluacion', 'miembrosComite.usuario', 'documentos']);
+        $convocatoria->load(['puestos.requisitos', 'etapasEvaluacion', 'miembrosComite.usuario', 'documentos', 'comunicados']);
 
         return Inertia::render('rrhh/convocatorias/show', [
             'convocatoria' => [
@@ -146,6 +150,7 @@ class ConvocatoriaController extends Controller
                 ->map(fn (User $usuario): array => ['id' => $usuario->id, 'nombre' => $usuario->name, 'rol_etiqueta' => $usuario->rol->etiqueta()])
                 ->all(),
             'documentos' => Inertia::always(fn (): array => $this->documentos($convocatoria)),
+            'comunicados' => $this->comunicados($convocatoria),
             'faltantes_para_publicar' => $convocatoria->estado === EstadoConvocatoria::Borrador ? $requisitos->faltantesParaPublicar($convocatoria) : [],
             'edicion' => EstadoEfectivo::edicionPermitida($convocatoria, $ahora),
             'prorroga' => $this->prorroga($convocatoria, $ahora),
@@ -176,6 +181,21 @@ class ConvocatoriaController extends Controller
         $publicar->ejecutar($convocatoria, $request->version());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Se publicó la convocatoria {$convocatoria->codigo}."]);
+
+        return to_route('rrhh.convocatorias.show', [$municipalidad, $convocatoria]);
+    }
+
+    public function cancelar(CancelarConvocatoriaRequest $request, Municipalidad $municipalidad, Convocatoria $convocatoria, CancelarConvocatoria $cancelar): RedirectResponse
+    {
+        $sustento = $request->sustento();
+
+        if ($sustento === null) {
+            throw ValidationException::withMessages(['documento_id' => CancelarConvocatoriaRequest::SIN_SUSTENTO]);
+        }
+
+        $cancelar->ejecutar($convocatoria, $request->motivo(), $sustento, $request->version());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Se canceló la convocatoria {$convocatoria->codigo} y se publicó el comunicado."]);
 
         return to_route('rrhh.convocatorias.show', [$municipalidad, $convocatoria]);
     }
@@ -215,6 +235,30 @@ class ConvocatoriaController extends Controller
                 'vigente' => $documento->estaVigente(),
             ])
             ->all());
+    }
+
+    /**
+     * Comunicados en orden de publicación, como se ven en el portal (FR-025).
+     *
+     * @return list<array{id: int, tipo: string, tipo_etiqueta: string, titulo: string, texto: string, publicado_en: string, documento: array{id: int, nombre: string}|null}>
+     */
+    private function comunicados(Convocatoria $convocatoria): array
+    {
+        $documentos = $convocatoria->documentos->keyBy('id');
+
+        return array_values($convocatoria->comunicados->map(function (Comunicado $comunicado) use ($documentos): array {
+            $documento = $comunicado->documento_id === null ? null : $documentos->get($comunicado->documento_id);
+
+            return [
+                'id' => $comunicado->id,
+                'tipo' => $comunicado->tipo->value,
+                'tipo_etiqueta' => $comunicado->tipo->etiqueta(),
+                'titulo' => $comunicado->titulo,
+                'texto' => $comunicado->texto,
+                'publicado_en' => $comunicado->publicado_en->toIso8601String(),
+                'documento' => $documento === null ? null : ['id' => $documento->id, 'nombre' => $documento->nombre],
+            ];
+        })->all());
     }
 
     /**

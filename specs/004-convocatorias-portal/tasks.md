@@ -422,21 +422,21 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T348 [P] [US5] Prueba `tests/Feature/Convocatorias/ComunicadosTest.php` (rojo hasta T350) (US5-1, US5-2, US5-4; FR-025, FR-026):
+- [x] T348 [P] [US5] Prueba `tests/Feature/Convocatorias/ComunicadosTest.php` (rojo hasta T350) (US5-1, US5-2, US5-4; FR-025, FR-026):
     - Publicar un `comunicado` o una `fe_de_erratas` con `titulo` de máximo 150, `texto` de máximo 5 000 y PDF opcional verificado.
     - Rechazo en borrador y con tipos del sistema enviados a mano.
     - Ni `update` ni `delete` (Policy y eventos del modelo).
     - Aparece en el detalle público e invalida la caché.
-- [ ] T349 [P] [US5] Prueba `tests/Feature/Convocatorias/CancelarTest.php` (rojo hasta T351) (US5-3; FR-027):
+- [x] T349 [P] [US5] Prueba `tests/Feature/Convocatorias/CancelarTest.php` (rojo hasta T351) (US5-3; FR-027):
     - Desde `publicada`, `en_postulacion`, `cerrada` y `en_evaluacion`, con `motivo` (máximo 1 000) y documento `sustento_cancelacion` verificado: queda `cancelada` con `cancelada_en`, comunicado de tipo `cancelacion` y auditoría.
     - Rechazo en borrador y en estados finales.
     - Deja de contar para el límite del plan.
 
 ### Implementation for User Story 5
 
-- [ ] T350 [US5] Crear la acción `PublicarComunicado`, su `PublicarComunicadoRequest`, `app/Http/Controllers/Rrhh/ComunicadoController.php` (`store`) y la ruta `rrhh.comunicados.store`, sin rutas de edición ni borrado, e invalidar el portal (FR-025, FR-026; deja en verde T348).
-- [ ] T351 [US5] Crear la acción `CancelarConvocatoria`: guarda de R-66 con el estado en (`publicada`, `en_postulacion`, `cerrada`, `en_evaluacion`), `cancelada_en` con la hora de la BD, comunicado del sistema, auditoría e invalidación. Agregar la ruta `rrhh.convocatorias.cancelar` (FR-027; deja en verde T349).
-- [ ] T352 [US5] Agregar a `show.tsx` (FR-025, FR-027):
+- [x] T350 [US5] Crear la acción `PublicarComunicado`, su `PublicarComunicadoRequest`, `app/Http/Controllers/Rrhh/ComunicadoController.php` (`store`) y la ruta `rrhh.comunicados.store`, sin rutas de edición ni borrado, e invalidar el portal (FR-025, FR-026; deja en verde T348).
+- [x] T351 [US5] Crear la acción `CancelarConvocatoria`: guarda de R-66 con el estado en (`publicada`, `en_postulacion`, `cerrada`, `en_evaluacion`), `cancelada_en` con la hora de la BD, comunicado del sistema, auditoría e invalidación. Agregar la ruta `rrhh.convocatorias.cancelar` (FR-027; deja en verde T349).
+- [x] T352 [US5] Agregar a `show.tsx` (FR-025, FR-027):
     - La pestaña «Comunicados»: lista por fecha con tipo y el formulario de comunicado o fe de erratas con PDF opcional.
     - La acción «Cancelar convocatoria»: botón de peligro con diálogo que pide motivo y sustento.
 

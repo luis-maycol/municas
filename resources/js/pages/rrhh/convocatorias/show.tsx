@@ -1,6 +1,8 @@
 import { Head, setLayoutProps, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import ComunicadosDeLaConvocatoria from '@/components/convocatorias/comunicados-de-la-convocatoria';
 import DatosConvocatoria from '@/components/convocatorias/datos-convocatoria';
+import DialogoDeCancelacion from '@/components/convocatorias/dialogo-de-cancelacion';
 import DocumentosConvocatoria from '@/components/convocatorias/documentos-convocatoria';
 import EstadoDeLaConvocatoria from '@/components/convocatorias/estado-convocatoria';
 import FormularioComite from '@/components/convocatorias/formulario-comite';
@@ -15,10 +17,12 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { finDePlazo } from '@/lib/fecha';
 import { destroy, index, publicar, show } from '@/routes/rrhh/convocatorias';
 import type {
+    ComunicadoDelPanel,
     ConvocatoriaDelPanel,
     CronogramaDelFormulario,
     DocumentoDelPanel,
     EdicionPermitida,
+    EstadoConvocatoria,
     EtapaDeEvaluacion,
     MiembroDelComite,
     OpcionDeCargo,
@@ -38,6 +42,7 @@ type Props = {
     comite: MiembroDelComite[];
     personal: PersonaDelPersonal[];
     documentos: DocumentoDelPanel[];
+    comunicados: ComunicadoDelPanel[];
     faltantes_para_publicar: string[];
     prorroga: ProrrogaDisponible;
     documento_max_bytes: number;
@@ -45,6 +50,14 @@ type Props = {
 };
 
 const MOTIVO_SOLO_LECTURA = 'motivo-solo-lectura';
+
+/** Estados desde los que RRHH puede cancelar (FR-017, FR-027). */
+const ESTADOS_CANCELABLES: EstadoConvocatoria[] = [
+    'publicada',
+    'en_postulacion',
+    'cerrada',
+    'en_evaluacion',
+];
 
 const AVISOS_DE_EDICION: Record<EdicionPermitida, string | null> = {
     libre: null,
@@ -66,9 +79,9 @@ function ListaDeFaltantes({ faltantes }: { faltantes: string[] }) {
 }
 
 /**
- * Detalle de una convocatoria en el panel (FR-001 a FR-024): pestañas de datos, puestos,
- * cronograma, evaluación, comité y documentos, la lista de lo que falta para publicar y la
- * publicación; desde el inicio de la postulación, la pestaña «Prórroga y fechas» con la
+ * Detalle de una convocatoria en el panel (FR-001 a FR-027): pestañas de datos, puestos,
+ * cronograma, evaluación, comité, documentos y, fuera del borrador, comunicados; la lista de lo
+ * que falta para publicar, la publicación y la cancelación; desde el inicio de la postulación, la pestaña «Prórroga y fechas» con la
  * prórroga (o la reapertura tras una suspensión) y el cambio de etapas posteriores. Lo que se
  * puede editar sale de `edicion` y `prorroga` (estado efectivo con la hora de la BD); el
  * servidor vuelve a decidirlo con la guarda de R-66.
@@ -83,6 +96,7 @@ export default function DetalleDeConvocatoria({
     comite,
     personal,
     documentos,
+    comunicados,
     faltantes_para_publicar: faltantes,
     prorroga,
     documento_max_bytes: maximoBytes,
@@ -110,6 +124,7 @@ export default function DetalleDeConvocatoria({
     const conProrroga = prorroga.disponible || prorroga.reapertura;
     const conPosteriores = edicion === 'solo_posteriores';
     const motivoDeFechas = suspendida ? MOTIVO_SOLO_LECTURA : undefined;
+    const cancelable = ESTADOS_CANCELABLES.includes(convocatoria.estado);
 
     setLayoutProps({
         breadcrumbs: [
@@ -150,6 +165,19 @@ export default function DetalleDeConvocatoria({
                             </p>
                         )}
                     </div>
+                    {cancelable && (
+                        <DialogoDeCancelacion
+                            slug={slug}
+                            convocatoriaId={convocatoria.id}
+                            codigo={convocatoria.codigo}
+                            version={convocatoria.version}
+                            documentos={documentos}
+                            maximoBytes={maximoBytes}
+                            motivoDeshabilitado={
+                                suspendida ? MOTIVO_SOLO_LECTURA : undefined
+                            }
+                        />
+                    )}
                     {esBorrador && (
                         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
                             {convocatoria.publicada_en === null && (
@@ -330,6 +358,24 @@ export default function DetalleDeConvocatoria({
                                 />
                             ),
                         },
+                        ...(esBorrador
+                            ? []
+                            : [
+                                  {
+                                      id: 'comunicados',
+                                      titulo: `Comunicados (${comunicados.length})`,
+                                      contenido: (
+                                          <ComunicadosDeLaConvocatoria
+                                              slug={slug}
+                                              convocatoriaId={convocatoria.id}
+                                              comunicados={comunicados}
+                                              documentos={documentos}
+                                              maximoBytes={maximoBytes}
+                                              motivoSoloLectura={motivoDeFechas}
+                                          />
+                                      ),
+                                  },
+                              ]),
                         ...(conProrroga || conPosteriores
                             ? [
                                   {

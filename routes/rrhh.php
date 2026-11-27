@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Rrhh\AuditoriaController;
 use App\Http\Controllers\Rrhh\ComiteController;
+use App\Http\Controllers\Rrhh\ComunicadoController;
 use App\Http\Controllers\Rrhh\ConvocatoriaController;
 use App\Http\Controllers\Rrhh\CronogramaController;
 use App\Http\Controllers\Rrhh\DobleFactorController;
@@ -50,6 +51,8 @@ Route::delete('convocatorias/{convocatoria}', [ConvocatoriaController::class, 'd
 
 Route::scopeBindings()->whereNumber(['convocatoria', 'puesto', 'documento'])->group(function (): void {
     Route::post('convocatorias/{convocatoria}/publicar', [ConvocatoriaController::class, 'publicar'])->name('convocatorias.publicar');
+    Route::post('convocatorias/{convocatoria}/cancelar', [ConvocatoriaController::class, 'cancelar'])->name('convocatorias.cancelar');
+    Route::post('convocatorias/{convocatoria}/comunicados', [ComunicadoController::class, 'store'])->name('comunicados.store');
 
     Route::post('convocatorias/{convocatoria}/puestos', [PuestoController::class, 'store'])->name('puestos.store');
     Route::post('convocatorias/{convocatoria}/puestos/orden', [PuestoController::class, 'ordenar'])->name('puestos.ordenar');

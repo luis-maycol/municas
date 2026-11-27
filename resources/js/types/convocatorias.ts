@@ -133,3 +133,14 @@ export type DocumentoDelPanel = {
     tamano_bytes: number | null;
     vigente: boolean;
 };
+
+/** Comunicado de la convocatoria en el panel (FR-025): inmutable, en orden de publicación. */
+export type ComunicadoDelPanel = {
+    id: number;
+    tipo: string;
+    tipo_etiqueta: string;
+    titulo: string;
+    texto: string;
+    publicado_en: string;
+    documento: { id: number; nombre: string } | null;
+};

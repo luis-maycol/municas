@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Convocatorias\CambiarEtapasPosteriores;
+use App\Actions\Convocatorias\CancelarConvocatoria;
 use App\Actions\Convocatorias\ConfirmarSubidaDeDocumento;
 use App\Actions\Convocatorias\CrearConvocatoria;
 use App\Actions\Convocatorias\EditarConvocatoria;
@@ -12,6 +13,7 @@ use App\Actions\Convocatorias\GuardarEvaluacion;
 use App\Actions\Convocatorias\GuardarPuesto;
 use App\Actions\Convocatorias\IniciarSubidaDeDocumento;
 use App\Actions\Convocatorias\OrdenarPuestos;
+use App\Actions\Convocatorias\PublicarComunicado;
 use App\Actions\Convocatorias\PublicarConvocatoria;
 use App\Actions\Convocatorias\QuitarDocumento;
 use App\Actions\Convocatorias\QuitarPuesto;
@@ -385,6 +387,10 @@ function intentosDeAdelantarElCierre(): array
         IniciarSubidaDeDocumento::class => fn (Convocatoria $c) => app(IniciarSubidaDeDocumento::class)
             ->ejecutar($c, TipoDocumento::Bases, 'Bases nuevas', 1000, auth()->user() ?? throw new RuntimeException('Sin sesión.')),
         OrdenarPuestos::class => fn (Convocatoria $c) => app(OrdenarPuestos::class)->ejecutar($c, $c->puestos()->pluck('id')->all(), $c->version, 'Fe de erratas.'),
+        CancelarConvocatoria::class => fn (Convocatoria $c) => app(CancelarConvocatoria::class)
+            ->ejecutar($c, 'Se cancela.', documentoVerificado($c, TipoDocumento::SustentoCancelacion), $c->version),
+        PublicarComunicado::class => fn (Convocatoria $c) => app(PublicarComunicado::class)
+            ->ejecutar($c, TipoComunicado::Comunicado, 'Comunicado', 'Texto del comunicado.'),
         PublicarConvocatoria::class => fn (Convocatoria $c) => app(PublicarConvocatoria::class)->ejecutar($c, $c->version),
         QuitarDocumento::class => fn (Convocatoria $c) => app(QuitarDocumento::class)
             ->ejecutar($c, DocumentoConvocatoria::query()->where('convocatoria_id', $c->id)->where('tipo', TipoDocumento::Bases)->firstOrFail()),
