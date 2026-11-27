@@ -5,6 +5,7 @@ namespace App\Actions\Municipalidades;
 use App\Contracts\ConvocatoriasPublicadasDeLaMunicipalidad;
 use App\Models\Municipalidad;
 use App\Services\Auditor;
+use App\Services\CatalogoDeConvocatorias;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -18,6 +19,7 @@ class CorregirIdentificadorCorto
     public function __construct(
         private readonly ConvocatoriasPublicadasDeLaMunicipalidad $convocatoriasPublicadas,
         private readonly Auditor $auditor,
+        private readonly CatalogoDeConvocatorias $catalogo,
     ) {}
 
     /**
@@ -40,6 +42,9 @@ class CorregirIdentificadorCorto
                 'antes' => $anterior,
                 'despues' => $slug,
             ]);
+
+            // El slug forma parte de las URL del portal (FR-034).
+            $this->catalogo->invalidarMunicipalidad($municipalidad);
 
             return $municipalidad;
         });

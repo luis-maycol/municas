@@ -80,6 +80,8 @@ test('sinAislamiento() solo se usa en la lista cerrada de llamadores', function 
         'app/Actions/Demos/RegistrarSolicitudDemo.php',
         'app/Jobs/Concerns/ConTenant.php',
         'app/Services/MunicipalidadActual.php',
+        // ADR-09: lectura pública de convocatorias.
+        'app/Services/CatalogoDeConvocatorias.php',
     ]))->toBe([]);
 });
 

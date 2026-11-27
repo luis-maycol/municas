@@ -1,6 +1,6 @@
 import '@fontsource/instrument-serif/400-italic.css';
-import { Head } from '@inertiajs/react';
-import { CalendarDays, Landmark } from 'lucide-react';
+import { Head, Link } from '@inertiajs/react';
+import { ArrowRight, CalendarDays, Landmark } from 'lucide-react';
 import BarraLanding from '@/components/landing/barra-landing';
 import type { InicioDeCuenta } from '@/components/landing/barra-landing';
 import ComoFunciona from '@/components/landing/como-funciona';
@@ -11,6 +11,7 @@ import PreguntasFrecuentes from '@/components/landing/preguntas-frecuentes';
 import SeccionPlanes from '@/components/landing/seccion-planes';
 import Titular, { Acento } from '@/components/landing/titular';
 import VistasDeEjemplo from '@/components/landing/vistas-de-ejemplo';
+import portal from '@/routes/portal';
 import type { PlanPublico } from '@/types';
 
 type Props = {
@@ -71,6 +72,20 @@ export default function Landing({
                                 línea y evaluar con trazabilidad. Y el ciudadano
                                 postula con una sola cuenta a cualquier
                                 municipalidad.
+                            </p>
+
+                            <p className="text-cuerpo text-muted-foreground">
+                                ¿Buscas trabajo en una municipalidad?{' '}
+                                <Link
+                                    href={portal.index()}
+                                    className="inline-flex items-center gap-1 rounded-sm font-semibold text-primary underline underline-offset-4 hover:decoration-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                                >
+                                    Ver convocatorias abiertas
+                                    <ArrowRight
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
+                                </Link>
                             </p>
 
                             {conDemo && (

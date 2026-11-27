@@ -41,6 +41,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->prefix('{municipalidad:slug}/rrhh')
                 ->name('rrhh.')
                 ->group(base_path('routes/rrhh.php'));
+
+            // Portal público (R-72): después de RRHH y sin el middleware `municipalidad` (R-70).
+            Route::middleware('web')
+                ->name('portal.')
+                ->group(base_path('routes/portal.php'));
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {

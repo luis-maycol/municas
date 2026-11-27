@@ -6,6 +6,7 @@ use App\Enums\EstadoConvocatoria;
 use App\Enums\TipoComunicado;
 use App\Models\Comunicado;
 use App\Models\Convocatoria;
+use App\Services\CatalogoDeConvocatorias;
 use App\Services\RelojDeBaseDeDatos;
 use App\Services\RequisitosParaPublicar;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,6 +23,10 @@ use Illuminate\Validation\ValidationException;
  * mientras `postulacion_inicio_en > CURRENT_TIMESTAMP(6)`, con el texto de una fe de erratas
  * que se publica como `Comunicado` en la misma transacción; al terminar, la acción llama a
  * `verificarQueSigaCompleta()`, que revierte todo si ya no cumple FR-019.
+ *
+ * Portal (FR-034): toda reserva fuera del borrador cambia algo visible, así que programa el
+ * borrado de la caché del portal para después del commit; si la transacción se revierte, no se
+ * borra nada.
  */
 class GuardaDeConvocatoria
 {
@@ -42,6 +47,7 @@ class GuardaDeConvocatoria
     public function __construct(
         private readonly RelojDeBaseDeDatos $reloj,
         private readonly RequisitosParaPublicar $requisitos,
+        private readonly CatalogoDeConvocatorias $catalogo,
     ) {}
 
     /**
@@ -223,6 +229,8 @@ class GuardaDeConvocatoria
         if ($texto === '') {
             throw ValidationException::withMessages(['fe_de_erratas' => self::FALTA_FE_DE_ERRATAS]);
         }
+
+        $this->catalogo->invalidarConvocatoria($convocatoria, siempre: true);
 
         return $convocatoria->comunicados()->create([
             'tipo' => TipoComunicado::FeDeErratas,

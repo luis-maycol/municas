@@ -6,6 +6,7 @@ use App\Enums\EstadoConvocatoria;
 use App\Models\Convocatoria;
 use App\Models\Municipalidad;
 use App\Services\Auditor;
+use App\Services\CatalogoDeConvocatorias;
 use App\Services\LimitesDelPlan;
 use App\Services\RelojDeBaseDeDatos;
 use App\Services\RequisitosParaPublicar;
@@ -22,6 +23,7 @@ use Illuminate\Validation\ValidationException;
  * 3. Comprueba el límite de convocatorias activas del plan.
  * 4. Hace el `UPDATE` condicional `estado = 'borrador'` con la versión leída y el inicio de la
  *    postulación en el futuro según la BD; fija `publicada_en` con la hora de la BD.
+ * 5. Programa el borrado de la caché del portal para después del commit (FR-034).
  */
 class PublicarConvocatoria
 {
@@ -34,6 +36,7 @@ class PublicarConvocatoria
         private readonly LimitesDelPlan $limites,
         private readonly RelojDeBaseDeDatos $reloj,
         private readonly RequisitosParaPublicar $requisitos,
+        private readonly CatalogoDeConvocatorias $catalogo,
     ) {}
 
     /**
@@ -91,6 +94,8 @@ class PublicarConvocatoria
                 'estado_anterior' => EstadoConvocatoria::Borrador->value,
                 'estado_nuevo' => EstadoConvocatoria::Publicada->value,
             ]);
+
+            $this->catalogo->invalidarConvocatoria($convocatoria, siempre: true);
         });
     }
 }

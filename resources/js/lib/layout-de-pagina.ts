@@ -12,6 +12,10 @@ const CARGADORES = {
     authDosColumnas: () => import('@/layouts/auth/auth-dos-columnas-layout'),
     postulante: () => import('@/layouts/postulante-layout'),
     publico: () => import('@/layouts/publico-layout'),
+    portal: () =>
+        import('@/layouts/publico-layout').then((modulo) => ({
+            default: modulo.PortalLayout,
+        })),
     settings: () => import('@/layouts/settings/layout'),
     postulanteConfiguracion: () =>
         import('@/layouts/settings/postulante-configuracion-layout'),
@@ -52,6 +56,8 @@ function clavesDeLayout(
         case nombre === 'auth/register':
         case nombre.startsWith('legal/'):
             return ['publico'];
+        case nombre.startsWith('portal/'):
+            return ['portal'];
         case nombre.startsWith('auth/'):
         case nombre.startsWith('invitaciones/'):
             return ['auth'];

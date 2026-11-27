@@ -8,6 +8,7 @@ use App\Jobs\Concerns\ConTenant;
 use App\Models\DocumentoConvocatoria;
 use App\Services\AlmacenDeDocumentos;
 use App\Services\Auditor;
+use App\Services\CatalogoDeConvocatorias;
 use App\Services\RelojDeBaseDeDatos;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
@@ -22,7 +23,8 @@ use Illuminate\Support\Facades\DB;
  * Lo marca `verificado` o `rechazado` con su motivo (y borra el objeto rechazado). Si reemplaza a
  * otro documento, o son bases nuevas, marca el anterior `reemplazado_en` en la misma
  * transacción; el anterior se conserva (R-67). Un documento que ya no está `pendiente` (job
- * repetido) no se toca. Corre en la municipalidad del documento (`tenantId` explícito).
+ * repetido) no se toca. Corre en la municipalidad del documento (`tenantId` explícito). Si la
+ * convocatoria no es borrador, borra la caché del portal después del commit (FR-034).
  */
 class VerificarDocumento implements ShouldDispatchAfterCommit, ShouldQueue
 {
@@ -48,7 +50,7 @@ class VerificarDocumento implements ShouldDispatchAfterCommit, ShouldQueue
         return [10, 60];
     }
 
-    public function handle(AlmacenDeDocumentos $almacen, RelojDeBaseDeDatos $reloj, Auditor $auditor): void
+    public function handle(AlmacenDeDocumentos $almacen, RelojDeBaseDeDatos $reloj, Auditor $auditor, CatalogoDeConvocatorias $catalogo): void
     {
         $documento = DocumentoConvocatoria::query()->useWritePdo()->find($this->documentoId);
 
@@ -80,7 +82,7 @@ class VerificarDocumento implements ShouldDispatchAfterCommit, ShouldQueue
             return;
         }
 
-        DB::transaction(function () use ($documento, $tamano, $huella, $reloj, $auditor): void {
+        DB::transaction(function () use ($documento, $tamano, $huella, $reloj, $auditor, $catalogo): void {
             $this->marcarReemplazados($documento, $reloj);
 
             $verificado = DocumentoConvocatoria::query()
@@ -99,6 +101,8 @@ class VerificarDocumento implements ShouldDispatchAfterCommit, ShouldQueue
                     'tipo' => $documento->tipo->value,
                     'tamano_bytes' => $tamano,
                 ], $this->tenantId, sinActor: true);
+
+                $catalogo->invalidarConvocatoria($documento->convocatoria);
             }
         });
     }

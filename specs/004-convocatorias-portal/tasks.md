@@ -310,58 +310,58 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T328 [P] [US3] Prueba `tests/Feature/Portal/CatalogoTest.php` (rojo hasta T336) (US3-1, US3-2, US3-5, US3-6; FR-029, FR-030, FR-037):
+- [x] T328 [P] [US3] Prueba `tests/Feature/Portal/CatalogoTest.php` (rojo hasta T336) (US3-1, US3-2, US3-5, US3-6; FR-029, FR-030, FR-037):
     - Solo aparecen las convocatorias que no son borrador, de varias municipalidades.
     - Orden de FR-029; filtros de municipalidad, provincia, estado y texto de cargo combinados; paginación de 20; los filtros en la consulta.
     - Estado efectivo `cerrada` con el estado guardado `en_postulacion` y el cierre ya pasado según la BD.
     - Aviso de municipalidad suspendida o de baja.
     - HTML de los textos libres escapado.
     - El RRHH de otra municipalidad la ve.
-- [ ] T329 [P] [US3] Prueba `tests/Feature/Portal/DetalleTest.php` (rojo hasta T336) (US3-3, US3-7; FR-031):
+- [x] T329 [P] [US3] Prueba `tests/Feature/Portal/DetalleTest.php` (rojo hasta T336) (US3-3, US3-7; FR-031):
     - Las props de `contracts/rutas-http.md`: puestos con requisitos agrupados, cronograma, comunicados en orden, documentos verificados y vigentes, y `hora_servidor`.
     - Ningún dato del comité, versión, clave ni documento pendiente.
     - 404 para un borrador, una convocatoria de otro slug y un ID inexistente.
-- [ ] T330 [P] [US3] Prueba `tests/Feature/Portal/DescargaTest.php` (rojo hasta T336) (FR-016, R-68):
+- [x] T330 [P] [US3] Prueba `tests/Feature/Portal/DescargaTest.php` (rojo hasta T336) (FR-016, R-68):
     - 302 a la URL temporal con `Cache-Control: no-store`.
     - 404 para un borrador, un documento ajeno, uno no verificado y uno reemplazado.
-- [ ] T331 [P] [US3] Prueba `tests/Feature/Portal/CacheTest.php` (rojo hasta T335), con el almacén `array` (FR-034, SC-004, R-69):
+- [x] T331 [P] [US3] Prueba `tests/Feature/Portal/CacheTest.php` (rojo hasta T335), con el almacén `array` (FR-034, SC-004, R-69):
     - Acierto sin consultas.
     - Falla de lectura y de escritura de la caché, reportadas, con datos de MySQL.
     - Interruptor apagado.
     - La invalidación después del commit por cada acción existente de la lista de `contracts/servicios-y-trabajos.md` (US4 a US6 suman las suyas) y por las acciones de la 001 sobre la municipalidad.
     - Clave por versión desplegada.
-- [ ] T332 [P] [US3] Pruebas Vitest `resources/js/lib/cuenta-regresiva.test.ts` y `resources/js/components/portal/cuenta-regresiva.test.tsx` (rojo hasta T337) (FR-010, FR-032, SC-006, R-63, R-71):
+- [x] T332 [P] [US3] Pruebas Vitest `resources/js/lib/cuenta-regresiva.test.ts` y `resources/js/components/portal/cuenta-regresiva.test.tsx` (rojo hasta T337) (FR-010, FR-032, SC-006, R-63, R-71):
     - Cálculo con `hora_servidor` y `performance.now()` simulado, con el reloj del dispositivo 24 h adelantado.
     - Cero muestra «Postulación cerrada» o «Postulación abierta» sin recargar.
     - Hitos de anuncio en `aria-live` (carga, cada minuto en la última hora, 10 min, 1 min, cero); los dígitos van con `aria-hidden`.
     - `resources/js/lib/fecha.test.ts` amplía la prueba existente con `finDePlazo()`: `2026-12-11T05:00:00Z` da «hasta las 23:59:59» del 10 de diciembre en hora de Lima; un fin a las 12:00 de Lima da «hasta las 11:59:59» (FR-010, R-63).
-- [ ] T333 [P] [US3] Prueba `tests/Feature/Landing/EnlaceConvocatoriasTest.php` (rojo hasta T339): la landing muestra «Ver convocatorias abiertas» hacia `portal.index` (FR-036).
+- [x] T333 [P] [US3] Prueba `tests/Feature/Landing/EnlaceConvocatoriasTest.php` (rojo hasta T339): la landing muestra «Ver convocatorias abiertas» hacia `portal.index` (FR-036).
 
 ### Implementation for User Story 3
 
-- [ ] T334 [US3] Crear `app/Services/CatalogoDeConvocatorias.php` según `contracts/servicios-y-trabajos.md` y R-69 (FR-029 a FR-031, ADR-09, R-70):
+- [x] T334 [US3] Crear `app/Services/CatalogoDeConvocatorias.php` según `contracts/servicios-y-trabajos.md` y R-69 (FR-029 a FR-031, ADR-09, R-70):
     - `indice()`, `listar()`, `detalle()`, `documento()`, `olvidarIndice()` y `olvidarDetalle()`.
     - Patrón de `CatalogoDePlanes`: `try` de la caché, `report()` y Primary.
     - Claves `portal-convocatorias:{basename(base_path())}:…` y lectura dentro de `sinAislamiento()`.
     - Proyección tipada con `@phpstan-type` solo de campos públicos.
     - Agregar el archivo a la lista cerrada de `sinAislamiento()` en `tests/Arch/AislamientoTest.php`, con el comentario «ADR-09: lectura pública de convocatorias».
-- [ ] T335 [US3] Invalidar el portal con `DB::afterCommit()` desde las acciones de US1 y US2 que cambian algo visible fuera de borrador (`PublicarConvocatoria`, `EditarConvocatoria`, `GuardarPuesto`, `QuitarPuesto`, `OrdenarPuestos`, `GuardarCronograma`, `GuardarEvaluacion`, `VerificarDocumento`) y desde las de la 001 (`SuspenderMunicipalidad`, `ReactivarMunicipalidad`, `DarDeBajaMunicipalidad`, la edición de la municipalidad y `CorregirIdentificadorCorto`) (FR-034; deja en verde T331).
-- [ ] T336 [US3] Crear las rutas públicas y sus controladores (FR-016, FR-029 a FR-031, R-72; deja en verde T328 a T330):
+- [x] T335 [US3] Invalidar el portal con `DB::afterCommit()` desde las acciones de US1 y US2 que cambian algo visible fuera de borrador (`PublicarConvocatoria`, `EditarConvocatoria`, `GuardarPuesto`, `QuitarPuesto`, `OrdenarPuestos`, `GuardarCronograma`, `GuardarEvaluacion`, `VerificarDocumento`) y desde las de la 001 (`SuspenderMunicipalidad`, `ReactivarMunicipalidad`, `DarDeBajaMunicipalidad`, la edición de la municipalidad y `CorregirIdentificadorCorto`) (FR-034; deja en verde T331).
+- [x] T336 [US3] Crear las rutas públicas y sus controladores (FR-016, FR-029 a FR-031, R-72; deja en verde T328 a T330):
     - `routes/portal.php` con `portal.index`, `portal.convocatorias.show` y `portal.documentos.show`; `{municipalidad}` con `[a-z0-9-]{3,40}` y los IDs con `[0-9]+`, sin el middleware `municipalidad`.
     - Cargarlo en `bootstrap/app.php` al final de `then`, después del grupo de RRHH, con middleware `web`.
     - `app/Http/Controllers/PortalController.php` (`index`, `show`) con la prop `hora_servidor` de `RelojDeBaseDeDatos::ahora()`.
     - `app/Http/Controllers/DocumentoPublicoController.php`: 302 y `no-store`.
     - Confirmar que `tests/Arch/SlugsReservadosTest.php` sigue en verde.
-- [ ] T337 [US3] Crear `resources/js/lib/cuenta-regresiva.ts`, `resources/js/components/portal/cuenta-regresiva.tsx` y `finDePlazo()` en `resources/js/lib/fecha.ts` (FR-010, FR-032, R-63, R-71; deja en verde T332):
+- [x] T337 [US3] Crear `resources/js/lib/cuenta-regresiva.ts`, `resources/js/components/portal/cuenta-regresiva.tsx` y `finDePlazo()` en `resources/js/lib/fecha.ts` (FR-010, FR-032, R-63, R-71; deja en verde T332):
     - La base es `hora_servidor`, que avanza con `performance.now()`, y se recalcula en `visibilitychange`.
     - En el SSR se pinta el tiempo calculado en el servidor.
     - Dígitos con `aria-hidden` y una región `aria-live="polite"` con los hitos.
-- [ ] T338 [US3] Crear los componentes del portal en `resources/js/components/portal/`: `tarjeta-convocatoria`, `filtros` (formulario `GET` con Wayfinder y etiquetas visibles), `insignia-estado` (los 8 estados, con tokens nuevos en `resources/css/app.css` solo si hacen falta, contraste ≥ 4,5:1), `cronograma`, `lista-requisitos` y `comunicados`. Crear las páginas `resources/js/pages/portal/index.tsx` y `resources/js/pages/portal/convocatoria.tsx` (FR-029 a FR-031, FR-035, R-80):
+- [x] T338 [US3] Crear los componentes del portal en `resources/js/components/portal/`: `tarjeta-convocatoria`, `filtros` (formulario `GET` con Wayfinder y etiquetas visibles), `insignia-estado` (los 8 estados, con tokens nuevos en `resources/css/app.css` solo si hacen falta, contraste ≥ 4,5:1), `cronograma`, `lista-requisitos` y `comunicados`. Crear las páginas `resources/js/pages/portal/index.tsx` y `resources/js/pages/portal/convocatoria.tsx` (FR-029 a FR-031, FR-035, R-80):
     - Layout `publico-layout.tsx`, con `barra-landing` y `pie-landing`.
     - Tarjetas apiladas a 390 px y tabla desde 1024 px.
     - Logo con tamaño fijo y `loading="lazy"`.
     - Aviso de municipalidad suspendida o de baja, un solo `h1` y tuteo.
-- [ ] T339 [US3] Mostrar en la landing «Ver convocatorias abiertas» con `portal.index()` en el componente que corresponda de `resources/js/components/landing/`, según el supuesto de la 002 (FR-036; deja en verde T333).
+- [x] T339 [US3] Mostrar en la landing «Ver convocatorias abiertas» con `portal.index()` en el componente que corresponda de `resources/js/components/landing/`, según el supuesto de la 002 (FR-036; deja en verde T333).
 
 **Checkpoint**: lo publicado ya se ve en el portal; con US1 a US3 hay un producto público mínimo.
 

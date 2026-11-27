@@ -533,3 +533,70 @@ function publicadaCompleta(Municipalidad $municipalidad, array $atributos = [], 
 
     return convocatoriaFresca($convocatoria);
 }
+
+/*
+|--------------------------------------------------------------------------
+| Portal público (feature 004, US3)
+|--------------------------------------------------------------------------
+*/
+
+/**
+ * Fechas de la postulación y del inicio curricular de una convocatoria del portal. El resto del
+ * cronograma queda nulo, así que los CHECK de orden solo comparan estas tres.
+ *
+ * @return array<string, CarbonImmutable>
+ */
+function plazosDePostulacion(CarbonImmutable $inicio, CarbonImmutable $cierre, ?CarbonImmutable $curricular = null): array
+{
+    return [
+        'postulacion_inicio_en' => $inicio,
+        'postulacion_cierre_en' => $cierre,
+        'curricular_inicio_en' => $curricular ?? $cierre->addDays(3),
+    ];
+}
+
+/**
+ * Convocatoria fuera de borrador para el portal, con un puesto por cargo (cada uno con su
+ * requisito de formación). Sin fechas en `$atributos`, lleva el cronograma completo desde la
+ * hora de la BD (postulación en el futuro).
+ *
+ * @param  array<string, mixed>  $atributos
+ * @param  list<string>  $cargos
+ */
+function convocatoriaDelPortal(Municipalidad $municipalidad, EstadoConvocatoria $estado = EstadoConvocatoria::Publicada, array $atributos = [], array $cargos = ['Asistente administrativo']): Convocatoria
+{
+    $ahora = horaDeLaBd();
+
+    return enContextoGlobal(function () use ($municipalidad, $estado, $atributos, $cargos, $ahora): Convocatoria {
+        $conFechas = array_intersect_key($atributos, array_flip(Convocatoria::CRONOGRAMA)) !== [];
+        $factory = $conFechas ? Convocatoria::factory() : Convocatoria::factory()->completa($ahora);
+
+        $convocatoria = $factory->create([
+            'tenant_id' => $municipalidad->id,
+            'estado' => $estado,
+            'publicada_en' => $estado === EstadoConvocatoria::Borrador ? null : $ahora,
+            'cancelada_en' => $estado === EstadoConvocatoria::Cancelada ? $ahora : null,
+            ...$atributos,
+        ]);
+
+        foreach ($cargos as $orden => $cargo) {
+            $puesto = Puesto::factory()->de($convocatoria)->create(['cargo' => $cargo, 'orden' => $orden]);
+            Requisito::factory()->de($puesto)->create(['grupo' => GrupoRequisito::Formacion]);
+        }
+
+        return $convocatoria->refresh();
+    });
+}
+
+/**
+ * Props de una página del portal visitada sin tenant, como cualquier visitante: el servicio
+ * `scoped` MunicipalidadActual puede conservar el tenant de la última petición del panel.
+ *
+ * @return array<string, mixed>
+ */
+function propsDelPortal(string $url): array
+{
+    app(MunicipalidadActual::class)->limpiar();
+
+    return propsDeInertia(test()->get($url));
+}
