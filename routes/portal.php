@@ -23,4 +23,7 @@ Route::get('convocatorias', [PortalController::class, 'index'])->name('index');
 Route::where(['municipalidad' => '[a-z0-9-]{3,40}', 'convocatoria' => '[0-9]+', 'documento' => '[0-9]+'])->group(function (): void {
     Route::get('{municipalidad}/convocatorias/{convocatoria}', [PortalController::class, 'show'])->name('convocatorias.show');
     Route::get('{municipalidad}/convocatorias/{convocatoria}/documentos/{documento}', DocumentoPublicoController::class)->name('documentos.show');
+
+    // Página de cada municipalidad (FR-033): la última, para que no tape ninguna ruta de primer nivel.
+    Route::get('{municipalidad}', [PortalController::class, 'municipalidad'])->name('municipalidad');
 });

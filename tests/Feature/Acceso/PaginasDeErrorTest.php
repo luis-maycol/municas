@@ -101,21 +101,22 @@ test('una dirección inexistente también conoce la sesión para elegir el inici
 });
 
 test('el 403 con un motivo propio de MuniCAS lo muestra; el genérico del marco no se muestra en inglés', function () {
-    Route::middleware('web')->get('prueba-error-motivo', fn () => abort(403, 'La municipalidad está suspendida: solo se permite consultar.'));
-    Route::middleware('web')->get('prueba-error-politica', fn () => throw new AuthorizationException);
+    // Rutas de sonda con «_»: un solo segmento con forma de identificador lo tomaría /{municipalidad}.
+    Route::middleware('web')->get('_prueba-error-motivo', fn () => abort(403, 'La municipalidad está suspendida: solo se permite consultar.'));
+    Route::middleware('web')->get('_prueba-error-politica', fn () => throw new AuthorizationException);
 
-    $this->get('/prueba-error-motivo')
+    $this->get('/_prueba-error-motivo')
         ->assertInertia(fn (Assert $pagina) => $pagina->where('paginaDeError.explicacion', 'La municipalidad está suspendida: solo se permite consultar.'));
 
-    $this->get('/prueba-error-politica')
+    $this->get('/_prueba-error-politica')
         ->assertForbidden()
         ->assertInertia(fn (Assert $pagina) => $pagina->where('paginaDeError.explicacion', 'Esta sección no está disponible para la cuenta actual.'));
 });
 
 test('el 429 y el 503 conservan la cabecera Retry-After', function (int $codigo) {
-    Route::middleware('web')->get('prueba-error-espera', fn () => abort($codigo, '', ['Retry-After' => '120']));
+    Route::middleware('web')->get('_prueba-error-espera', fn () => abort($codigo, '', ['Retry-After' => '120']));
 
-    $this->get('/prueba-error-espera')
+    $this->get('/_prueba-error-espera')
         ->assertStatus($codigo)
         ->assertHeader('Retry-After', '120')
         ->assertInertia(fn (Assert $pagina) => $pagina->component('errors/error'));

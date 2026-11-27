@@ -14,7 +14,8 @@ const IP_DE_CLOUDFLARE_V6 = '2400:cb00::10';
 const IP_AJENA_A_CLOUDFLARE = '198.51.100.7';
 
 beforeEach(function () {
-    Route::get('/prueba-proxy', fn (Request $request): array => [
+    // Ruta de sonda con «_»: un solo segmento con forma de identificador lo tomaría /{municipalidad}.
+    Route::get('/_prueba-proxy', fn (Request $request): array => [
         'ip' => $request->ip(),
         'https' => $request->isSecure(),
         'url' => url('/destino'),
@@ -30,7 +31,7 @@ function pedirDesde(string $origen, array $cabeceras): TestResponse
 {
     return test()->withServerVariables(['REMOTE_ADDR' => $origen])
         ->withHeaders($cabeceras)
-        ->getJson('/prueba-proxy');
+        ->getJson('/_prueba-proxy');
 }
 
 /**

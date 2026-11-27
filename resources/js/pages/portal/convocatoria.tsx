@@ -90,7 +90,14 @@ export default function PortalConvocatoria({
                     />
                     <div>
                         <p className="text-etiqueta font-semibold">
-                            {convocatoria.municipalidad.razon_social}
+                            <Link
+                                href={portal.municipalidad(
+                                    convocatoria.municipalidad.slug,
+                                )}
+                                className="rounded-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                            >
+                                {convocatoria.municipalidad.razon_social}
+                            </Link>
                         </p>
                         <p className="text-ayuda text-muted-foreground">
                             {convocatoria.provincia

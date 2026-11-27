@@ -340,6 +340,7 @@ test('el servicio del catálogo solo lee: no expone métodos que escriban datos'
         'invalidarConvocatoria',
         'invalidarMunicipalidad',
         'listar',
+        'municipalidad',
         'olvidarDetalle',
         'olvidarIndice',
         'opciones',

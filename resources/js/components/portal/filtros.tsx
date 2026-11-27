@@ -2,26 +2,30 @@ import { Form, Link } from '@inertiajs/react';
 import { Campo, CLASE_SELECT } from '@/components/municipalidad-formulario';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import portal from '@/routes/portal';
 import type { FiltrosDelPortal, OpcionesDelPortal } from '@/types/portal';
+import type { RouteDefinition, RouteFormDefinition } from '@/wayfinder';
 
 /**
- * Filtros del catálogo (FR-030): formulario `GET` con etiquetas visibles; los filtros quedan en
- * la dirección para poder compartirla. Sin `municipalidades` (página de una municipalidad, US7)
- * no se ofrece ese filtro.
+ * Filtros del catálogo (FR-030): formulario `GET` con etiquetas visibles hacia `accion` (el
+ * portal o la página de una municipalidad); los filtros quedan en la dirección para poder
+ * compartirla. Sin `municipalidades` (página de una municipalidad, US7) no se ofrece ese filtro.
  */
 export default function Filtros({
     filtros,
     opciones,
+    accion,
+    limpiar,
 }: {
     filtros: FiltrosDelPortal;
     opciones: OpcionesDelPortal;
+    accion: RouteFormDefinition<'get'>;
+    limpiar: RouteDefinition<'get'>;
 }) {
     const hayFiltros = Object.values(filtros).some((valor) => valor !== null);
 
     return (
         <Form
-            {...portal.index.form()}
+            {...accion}
             options={{ preserveScroll: true }}
             transform={(datos) =>
                 Object.fromEntries(
@@ -116,7 +120,7 @@ export default function Filtros({
                 </Button>
                 {hayFiltros && (
                     <Button asChild variant="outline" className="h-11">
-                        <Link href={portal.index()}>Quitar filtros</Link>
+                        <Link href={limpiar}>Quitar filtros</Link>
                     </Button>
                 )}
             </div>

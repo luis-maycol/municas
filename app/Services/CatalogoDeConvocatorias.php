@@ -140,16 +140,18 @@ class CatalogoDeConvocatorias
 
     /**
      * Filtra, calcula el estado efectivo con `$ahora` (hora de la BD), ordena según FR-029 y
-     * pagina de 20 en 20 sobre el índice.
+     * pagina de 20 en 20 sobre el índice. Con `$deLaMunicipalidad` (página `/{slug}`, FR-033),
+     * solo las de esa municipalidad, sin que el filtro viaje en la consulta.
      *
      * @param  FiltrosDelPortal  $filtros
      * @return LengthAwarePaginator<int, TarjetaPublica>
      */
-    public function listar(array $filtros, CarbonImmutable $ahora, int $pagina): LengthAwarePaginator
+    public function listar(array $filtros, CarbonImmutable $ahora, int $pagina, ?string $deLaMunicipalidad = null): LengthAwarePaginator
     {
         $cargo = $filtros['cargo'] === null ? null : $this->paraBuscar($filtros['cargo']);
 
         $tarjetas = collect($this->indice())
+            ->filter(fn (array $resumen): bool => $deLaMunicipalidad === null || $resumen['municipalidad']['slug'] === $deLaMunicipalidad)
             ->filter(fn (array $resumen): bool => $filtros['municipalidad'] === null || $resumen['municipalidad']['slug'] === $filtros['municipalidad'])
             ->filter(fn (array $resumen): bool => $filtros['provincia'] === null || ($resumen['provincia']['codigo'] ?? null) === $filtros['provincia'])
             ->filter(fn (array $resumen): bool => $cargo === null || collect($resumen['cargos'])->contains(fn (string $nombre): bool => str_contains($this->paraBuscar($nombre), $cargo)))
@@ -180,12 +182,14 @@ class CatalogoDeConvocatorias
 
     /**
      * Municipalidades y provincias que tienen convocatorias en el portal, y los estados públicos.
+     * Con `$deLaMunicipalidad`, sin la lista de municipalidades y con su provincia.
      *
      * @return array{municipalidades: list<array{slug: string, razon_social: string}>, provincias: list<ProvinciaPublica>, estados: list<array{valor: string, etiqueta: string}>}
      */
-    public function opciones(): array
+    public function opciones(?string $deLaMunicipalidad = null): array
     {
-        $indice = collect($this->indice());
+        $indice = collect($this->indice())
+            ->filter(fn (array $resumen): bool => $deLaMunicipalidad === null || $resumen['municipalidad']['slug'] === $deLaMunicipalidad);
 
         $provincias = [];
 
@@ -196,7 +200,7 @@ class CatalogoDeConvocatorias
         }
 
         return [
-            'municipalidades' => array_values($indice
+            'municipalidades' => $deLaMunicipalidad !== null ? [] : array_values($indice
                 ->map(fn (array $resumen): array => ['slug' => $resumen['municipalidad']['slug'], 'razon_social' => $resumen['municipalidad']['razon_social']])
                 ->unique('slug')
                 ->sortBy('razon_social')
@@ -206,6 +210,23 @@ class CatalogoDeConvocatorias
                 ->reject(fn (EstadoConvocatoria $estado): bool => $estado === EstadoConvocatoria::Borrador)
                 ->map(fn (EstadoConvocatoria $estado): array => ['valor' => $estado->value, 'etiqueta' => $estado->etiqueta()])
                 ->all()),
+        ];
+    }
+
+    /**
+     * Datos públicos de la municipalidad de `/{slug}` (FR-033), aunque no tenga convocatorias
+     * publicadas; nulo (404) si el identificador no existe. Es una búsqueda por índice único y
+     * no pasa por la caché.
+     *
+     * @return array{slug: string, razon_social: string, logo_url: string|null, estado: string, estado_etiqueta: string, provincia: ProvinciaPublica|null}|null
+     */
+    public function municipalidad(string $slug): ?array
+    {
+        $municipalidad = Municipalidad::query()->useWritePdo()->with('provincia')->where('slug', $slug)->first();
+
+        return $municipalidad === null ? null : [
+            ...$this->municipalidadPublica($municipalidad),
+            'provincia' => $this->provinciaPublica($municipalidad),
         ];
     }
 

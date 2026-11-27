@@ -477,7 +477,7 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 
 ### Tests for User Story 7 ⚠️
 
-- [ ] T356 [P] [US7] Prueba `tests/Feature/Portal/MunicipalidadTest.php` (rojo hasta T357) (US7-1 a US7-3; FR-033):
+- [x] T356 [P] [US7] Prueba `tests/Feature/Portal/MunicipalidadTest.php` (rojo hasta T357) (US7-1 a US7-3; FR-033):
     - Razón social, logo, provincia y solo sus convocatorias que no son borrador.
     - Los filtros sin el de municipalidad.
     - Aviso de suspendida o de baja.
@@ -486,8 +486,8 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 
 ### Implementation for User Story 7
 
-- [ ] T357 [US7] Agregar `PortalController@municipalidad` y la ruta `portal.municipalidad` en `routes/portal.php`, con datos de `CatalogoDeConvocatorias` (FR-033, R-72; deja en verde T356).
-- [ ] T358 [US7] Crear `resources/js/pages/portal/municipalidad.tsx`, que reutiliza los componentes de T338 y muestra la cabecera con el logo y la razón social (FR-033, FR-035).
+- [x] T357 [US7] Agregar `PortalController@municipalidad` y la ruta `portal.municipalidad` en `routes/portal.php`, con datos de `CatalogoDeConvocatorias` (FR-033, R-72; deja en verde T356).
+- [x] T358 [US7] Crear `resources/js/pages/portal/municipalidad.tsx`, que reutiliza los componentes de T338 y muestra la cabecera con el logo y la razón social (FR-033, FR-035).
 
 **Checkpoint**: las siete historias están completas.
 

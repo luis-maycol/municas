@@ -11,7 +11,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Portal público de convocatorias (FR-029 a FR-032, contracts/rutas-http.md). Sin sesión
+ * Portal público de convocatorias (FR-029 a FR-033, contracts/rutas-http.md). Sin sesión
  * obligatoria y sin municipalidad actual: los datos salen de CatalogoDeConvocatorias, el único
  * lector público entre municipalidades (ADR-09). El estado y la cuenta regresiva usan la hora
  * de la BD, que viaja como `hora_servidor` (R-64, R-71).
@@ -27,6 +27,29 @@ class PortalController extends Controller
             'convocatorias' => $catalogo->listar($filtros, $ahora, max(1, $request->integer('page', 1))),
             'filtros' => $filtros,
             'opciones' => $catalogo->opciones(),
+            'hora_servidor' => $this->horaServidor($ahora),
+        ]);
+    }
+
+    /**
+     * Página pública de una municipalidad (`/{slug}`, FR-033, ADR-01): su razón social, logo y
+     * provincia, y sus convocatorias con los mismos filtros del portal salvo el de municipalidad.
+     * Un identificador inexistente responde 404.
+     */
+    public function municipalidad(Request $request, string $municipalidad, CatalogoDeConvocatorias $catalogo, RelojDeBaseDeDatos $reloj): Response
+    {
+        $datos = $catalogo->municipalidad($municipalidad);
+
+        abort_if($datos === null, 404);
+
+        $ahora = $reloj->ahora();
+        $filtros = [...$this->filtros($request), 'municipalidad' => null];
+
+        return Inertia::render('portal/municipalidad', [
+            'municipalidad' => $datos,
+            'convocatorias' => $catalogo->listar($filtros, $ahora, max(1, $request->integer('page', 1)), $municipalidad),
+            'filtros' => $filtros,
+            'opciones' => $catalogo->opciones($municipalidad),
             'hora_servidor' => $this->horaServidor($ahora),
         ]);
     }
