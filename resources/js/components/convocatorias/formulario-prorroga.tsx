@@ -1,6 +1,7 @@
 import { Form, router, useHttp } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
+import AvisoDocumentoPublico from '@/components/convocatorias/aviso-documento-publico';
 import CamposDeEtapasPosteriores from '@/components/convocatorias/campos-de-etapas-posteriores';
 import GrupoDeFormulario, {
     CLASE_FORMULARIO_DEL_PANEL,
@@ -161,6 +162,7 @@ function SubidaDeSustento({
             <p id="sustento-titulo" className="text-etiqueta font-semibold">
                 Subir un sustento
             </p>
+            <AvisoDocumentoPublico />
             <Campo
                 id="sustento-nombre"
                 etiqueta="Nombre visible"
