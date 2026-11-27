@@ -25,7 +25,7 @@ class GuardarCronogramaRequest extends FormRequest
      *
      * @var list<array{0: string, 1: string, 2: bool, 3: string}>
      */
-    private const array ORDEN = [
+    public const array ORDEN = [
         ['difusion_inicio_en', 'difusion_fin_en', true, 'La difusión en Talento Perú debe terminar después de empezar.'],
         ['postulacion_inicio_en', 'postulacion_cierre_en', true, 'La postulación debe terminar después de empezar.'],
         ['curricular_inicio_en', 'curricular_fin_en', true, 'La evaluación curricular debe terminar después de empezar.'],
@@ -85,23 +85,31 @@ class GuardarCronogramaRequest extends FormRequest
     public function after(): array
     {
         return [
-            function (Validator $validador): void {
-                $fechas = $this->fechas();
-
-                foreach (self::ORDEN as [$anterior, $posterior, $estricto, $mensaje]) {
-                    $desde = $fechas[$anterior] ?? null;
-                    $hasta = $fechas[$posterior] ?? null;
-
-                    if ($desde === null || $hasta === null || $validador->errors()->hasAny([$anterior, $posterior])) {
-                        continue;
-                    }
-
-                    if ($estricto ? $hasta->lessThanOrEqualTo($desde) : $hasta->lessThan($desde)) {
-                        $validador->errors()->add($posterior, $mensaje);
-                    }
-                }
-            },
+            fn (Validator $validador) => self::validarOrden($validador, $this->fechas()),
         ];
+    }
+
+    /**
+     * Agrega un error en la etapa posterior de cada par fuera de orden de `$fechas` (UTC, con
+     * los fines ya guardados como el minuto siguiente). Los pares con una fecha ausente o ya
+     * con error no se comparan. Lo reutilizan la prórroga y el cambio de etapas posteriores.
+     *
+     * @param  array<string, CarbonImmutable|null>  $fechas
+     */
+    public static function validarOrden(Validator $validador, array $fechas): void
+    {
+        foreach (self::ORDEN as [$anterior, $posterior, $estricto, $mensaje]) {
+            $desde = $fechas[$anterior] ?? null;
+            $hasta = $fechas[$posterior] ?? null;
+
+            if ($desde === null || $hasta === null || $validador->errors()->hasAny([$anterior, $posterior])) {
+                continue;
+            }
+
+            if ($estricto ? $hasta->lessThanOrEqualTo($desde) : $hasta->lessThan($desde)) {
+                $validador->errors()->add($posterior, $mensaje);
+            }
+        }
     }
 
     /**

@@ -375,7 +375,7 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T340 [P] [US4] Prueba `tests/Feature/Convocatorias/TransicionesTest.php` (rojo hasta T343) (US4-1, US4-2, US4-6, US4-7; FR-017, FR-018, FR-021, SC-005):
+- [x] T340 [P] [US4] Prueba `tests/Feature/Convocatorias/TransicionesTest.php` (rojo hasta T343) (US4-1, US4-2, US4-6, US4-7; FR-017, FR-018, FR-021, SC-005):
     - Las tres transiciones con fechas relativas a la BD.
     - Puesta al día: una `publicada` con el cierre vencido termina en `cerrada` en una corrida.
     - La segunda corrida no cambia nada.
@@ -383,7 +383,7 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
     - Las transiciones no definidas se rechazan.
     - Se invalida la caché si cambió algo.
     - `schedule:list` incluye el comando cada minuto.
-- [ ] T341 [P] [US4] Prueba `tests/Feature/Convocatorias/ProrrogaTest.php` (rojo hasta T345) (US4-3 a US4-5; FR-022 a FR-024, SC-007):
+- [x] T341 [P] [US4] Prueba `tests/Feature/Convocatorias/ProrrogaTest.php` (rojo hasta T345) (US4-3 a US4-5; FR-022 a FR-024, SC-007):
     - Se rechaza un cierre anterior, igual o ya pasado, y una prórroga sin motivo o sin documento verificado.
     - Una prórroga válida ajusta las etapas posteriores, crea el `Comunicado` de tipo `prorroga` con ambos cierres en hora de Lima en el formato «hasta las HH:MM:59» (R-63), guarda la fila en `prorrogas` y audita.
     - Reapertura solo con `afectada_por_suspension` y la evaluación curricular sin empezar.
@@ -391,20 +391,20 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 
 ### Implementation for User Story 4
 
-- [ ] T342 [US4] Crear la migración de `prorrogas` según `data-model.md` (`cierre_nuevo` con `CHECK cierre_nuevo > cierre_anterior`, `reapertura BOOLEAN`, `motivo TEXT` de máximo 1 000 caracteres validado en la petición, FK a documento y comunicado), el modelo `app/Models/Prorroga.php` con `BelongsToTenant`, su factory y su entrada en el dataset (FR-023).
-- [ ] T343 [US4] Crear `app/Console/Commands/AvanzarConvocatorias.php` (`municas:avanzar-convocatorias`) según R-65 (FR-018, FR-021; deja en verde T340):
+- [x] T342 [US4] Crear la migración de `prorrogas` según `data-model.md` (`cierre_nuevo` con `CHECK cierre_nuevo > cierre_anterior`, `reapertura BOOLEAN`, `motivo TEXT` de máximo 1 000 caracteres validado en la petición, FK a documento y comunicado), el modelo `app/Models/Prorroga.php` con `BelongsToTenant`, su factory y su entrada en el dataset (FR-023).
+- [x] T343 [US4] Crear `app/Console/Commands/AvanzarConvocatorias.php` (`municas:avanzar-convocatorias`) según R-65 (FR-018, FR-021; deja en verde T340):
     - Por cada transición, en orden: lee los `id` y hace el `UPDATE` con `whereKey`, el estado de origen y `<= expresionAhora()`.
     - Auditoría por fila.
     - `olvidarIndice()` y `olvidarDetalle()` después del commit.
     - Programarlo en `routes/console.php` con `everyMinute()->withoutOverlapping()`.
-- [ ] T344 [US4] Crear la acción `RegistrarProrroga` según R-66 y R-74, con su `RegistrarProrrogaRequest` (`cierre_nuevo` en hora de Lima como último minuto incluido, guardado como el minuto siguiente igual que en `GuardarCronogramaRequest` (R-63), `motivo` máximo 1 000, `documento_id` verificado de tipo `sustento_prorroga`, etapas posteriores), `app/Http/Controllers/Rrhh/ProrrogaController.php` y la ruta `rrhh.prorrogas.store` (FR-022 a FR-024; deja en verde T341, salvo la parte de suspensión):
+- [x] T344 [US4] Crear la acción `RegistrarProrroga` según R-66 y R-74, con su `RegistrarProrrogaRequest` (`cierre_nuevo` en hora de Lima como último minuto incluido, guardado como el minuto siguiente igual que en `GuardarCronogramaRequest` (R-63), `motivo` máximo 1 000, `documento_id` verificado de tipo `sustento_prorroga`, etapas posteriores), `app/Http/Controllers/Rrhh/ProrrogaController.php` y la ruta `rrhh.prorrogas.store` (FR-022 a FR-024; deja en verde T341, salvo la parte de suspensión):
     - `UPDATE` condicional `postulacion_cierre_en < :nuevo AND :nuevo > CURRENT_TIMESTAMP(6)`, mediante `expresionAhora()`.
     - Fila en `prorrogas` y `Comunicado` de tipo `prorroga`.
     - Auditoría `convocatoria.prorrogada` o `.reabierta`.
     - Invalidación del portal.
-- [ ] T345 [US4] Hacer que `app/Actions/Municipalidades/SuspenderMunicipalidad.php` marque `afectada_por_suspension = true`, en su misma transacción, en las convocatorias de esa municipalidad con `postulacion_inicio_en <= expresionAhora() < postulacion_cierre_en` y estado `publicada` o `en_postulacion`. Ampliar su prueba existente (FR-024, R-74; deja en verde la reapertura de T341).
-- [ ] T346 [US4] Crear la acción `CambiarEtapasPosteriores` (en postulación o después; solo fechas desde `curricular_inicio_en`, con los fines como último minuto incluido (R-63); `texto_comunicado` obligatorio de máximo 5 000; `Comunicado` de tipo `cambio_cronograma`; invalidación), con la ruta `rrhh.cronograma.posteriores`. Ampliar `EdicionTrasPublicarTest` (FR-006a, R-73).
-- [ ] T347 [US4] Agregar a `resources/js/pages/rrhh/convocatorias/show.tsx` (FR-018a, FR-023, FR-024):
+- [x] T345 [US4] Hacer que `app/Actions/Municipalidades/SuspenderMunicipalidad.php` marque `afectada_por_suspension = true`, en su misma transacción, en las convocatorias de esa municipalidad con `postulacion_inicio_en <= expresionAhora() < postulacion_cierre_en` y estado `publicada` o `en_postulacion`. Ampliar su prueba existente (FR-024, R-74; deja en verde la reapertura de T341).
+- [x] T346 [US4] Crear la acción `CambiarEtapasPosteriores` (en postulación o después; solo fechas desde `curricular_inicio_en`, con los fines como último minuto incluido (R-63); `texto_comunicado` obligatorio de máximo 5 000; `Comunicado` de tipo `cambio_cronograma`; invalidación), con la ruta `rrhh.cronograma.posteriores`. Ampliar `EdicionTrasPublicarTest` (FR-006a, R-73).
+- [x] T347 [US4] Agregar a `resources/js/pages/rrhh/convocatorias/show.tsx` (FR-018a, FR-023, FR-024):
     - El formulario «Registrar prórroga»: cierre nuevo, motivo, subida del sustento con `subida-directa` y etapas posteriores.
     - «Cambiar etapas posteriores».
     - Estado efectivo y cierre vigente en la cabecera.

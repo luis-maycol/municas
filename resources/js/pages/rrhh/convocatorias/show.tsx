@@ -5,11 +5,14 @@ import DocumentosConvocatoria from '@/components/convocatorias/documentos-convoc
 import EstadoDeLaConvocatoria from '@/components/convocatorias/estado-convocatoria';
 import FormularioComite from '@/components/convocatorias/formulario-comite';
 import FormularioCronograma from '@/components/convocatorias/formulario-cronograma';
+import FormularioEtapasPosteriores from '@/components/convocatorias/formulario-etapas-posteriores';
 import FormularioEvaluacion from '@/components/convocatorias/formulario-evaluacion';
+import FormularioProrroga from '@/components/convocatorias/formulario-prorroga';
 import ListaDePuestos from '@/components/convocatorias/lista-de-puestos';
 import Pestanas from '@/components/convocatorias/pestanas';
 import DialogoDeAccion from '@/components/dialogo-de-accion';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { finDePlazo } from '@/lib/fecha';
 import { destroy, index, publicar, show } from '@/routes/rrhh/convocatorias';
 import type {
     ConvocatoriaDelPanel,
@@ -21,6 +24,7 @@ import type {
     OpcionDeCargo,
     OpcionDeGrupo,
     PersonaDelPersonal,
+    ProrrogaDisponible,
     TipoEtapaEvaluacion,
 } from '@/types/convocatorias';
 
@@ -35,6 +39,7 @@ type Props = {
     personal: PersonaDelPersonal[];
     documentos: DocumentoDelPanel[];
     faltantes_para_publicar: string[];
+    prorroga: ProrrogaDisponible;
     documento_max_bytes: number;
     hora_servidor: string;
 };
@@ -61,10 +66,12 @@ function ListaDeFaltantes({ faltantes }: { faltantes: string[] }) {
 }
 
 /**
- * Detalle de una convocatoria en el panel (FR-001 a FR-021): pestañas de datos, puestos,
+ * Detalle de una convocatoria en el panel (FR-001 a FR-024): pestañas de datos, puestos,
  * cronograma, evaluación, comité y documentos, la lista de lo que falta para publicar y la
- * publicación. Lo que se puede editar sale de `edicion` (estado efectivo con la hora de la BD);
- * el servidor vuelve a decidirlo con la guarda de R-66.
+ * publicación; desde el inicio de la postulación, la pestaña «Prórroga y fechas» con la
+ * prórroga (o la reapertura tras una suspensión) y el cambio de etapas posteriores. Lo que se
+ * puede editar sale de `edicion` y `prorroga` (estado efectivo con la hora de la BD); el
+ * servidor vuelve a decidirlo con la guarda de R-66.
  */
 export default function DetalleDeConvocatoria({
     convocatoria,
@@ -77,6 +84,7 @@ export default function DetalleDeConvocatoria({
     personal,
     documentos,
     faltantes_para_publicar: faltantes,
+    prorroga,
     documento_max_bytes: maximoBytes,
 }: Props) {
     const { municipalidadSlug, municipalidadEstado, errors } = usePage().props;
@@ -99,6 +107,9 @@ export default function DetalleDeConvocatoria({
         .filter(([clave]) => clave.startsWith('faltantes.'))
         .map(([, mensaje]) => mensaje as string);
     const argumentos = { municipalidad: slug, convocatoria: convocatoria.id };
+    const conProrroga = prorroga.disponible || prorroga.reapertura;
+    const conPosteriores = edicion === 'solo_posteriores';
+    const motivoDeFechas = suspendida ? MOTIVO_SOLO_LECTURA : undefined;
 
     setLayoutProps({
         breadcrumbs: [
@@ -121,6 +132,15 @@ export default function DetalleDeConvocatoria({
                             estado={convocatoria.estado_efectivo}
                             etiqueta={convocatoria.estado_etiqueta}
                         />
+                        {convocatoria.postulacion_cierre_en && (
+                            <p className="text-ayuda text-muted-foreground">
+                                <span className="font-semibold text-foreground">
+                                    Cierre vigente:
+                                </span>{' '}
+                                {finDePlazo(convocatoria.postulacion_cierre_en)}{' '}
+                                (hora de Lima)
+                            </p>
+                        )}
                         {aviso && (
                             <p
                                 id={MOTIVO_SOLO_LECTURA}
@@ -188,6 +208,21 @@ export default function DetalleDeConvocatoria({
                         <AlertTitle>Para publicar falta</AlertTitle>
                         <AlertDescription>
                             <ListaDeFaltantes faltantes={faltantes} />
+                        </AlertDescription>
+                    </Alert>
+                )}
+
+                {prorroga.reapertura && (
+                    <Alert variant="warning">
+                        <AlertTitle>Se puede reabrir la postulación</AlertTitle>
+                        <AlertDescription>
+                            <p>
+                                La municipalidad estuvo suspendida durante la
+                                postulación y la evaluación curricular aún no
+                                empieza: una prórroga con motivo y sustento
+                                devuelve la convocatoria a «En postulación».
+                                Está en la pestaña «Prórroga y fechas».
+                            </p>
                         </AlertDescription>
                     </Alert>
                 )}
@@ -295,6 +330,67 @@ export default function DetalleDeConvocatoria({
                                 />
                             ),
                         },
+                        ...(conProrroga || conPosteriores
+                            ? [
+                                  {
+                                      id: 'prorroga',
+                                      titulo: 'Prórroga y fechas',
+                                      contenido: (
+                                          <div className="grid gap-10">
+                                              {conProrroga && (
+                                                  <FormularioProrroga
+                                                      slug={slug}
+                                                      convocatoriaId={
+                                                          convocatoria.id
+                                                      }
+                                                      version={
+                                                          convocatoria.version
+                                                      }
+                                                      cronograma={cronograma}
+                                                      documentos={documentos}
+                                                      maximoBytes={maximoBytes}
+                                                      reapertura={
+                                                          prorroga.reapertura
+                                                      }
+                                                      motivoSoloLectura={
+                                                          motivoDeFechas
+                                                      }
+                                                  />
+                                              )}
+                                              {conPosteriores && (
+                                                  <section
+                                                      aria-labelledby="titulo-posteriores"
+                                                      className="grid gap-4"
+                                                  >
+                                                      <h2
+                                                          id="titulo-posteriores"
+                                                          className="text-titulo-tarjeta font-semibold"
+                                                      >
+                                                          Cambiar etapas
+                                                          posteriores
+                                                      </h2>
+                                                      <FormularioEtapasPosteriores
+                                                          slug={slug}
+                                                          convocatoriaId={
+                                                              convocatoria.id
+                                                          }
+                                                          version={
+                                                              convocatoria.version
+                                                          }
+                                                          cronograma={
+                                                              cronograma
+                                                          }
+                                                          motivoSoloLectura={
+                                                              motivoDeFechas
+                                                          }
+                                                      />
+                                                  </section>
+                                              )}
+                                          </div>
+                                      ),
+                                  },
+                              ]
+                            : []),
                     ]}
                 />
             </div>

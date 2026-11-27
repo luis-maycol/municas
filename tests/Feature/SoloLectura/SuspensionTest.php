@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\EstadoConvocatoria;
 use App\Enums\EstadoMunicipalidad;
 use App\Models\Auditoria;
 use App\Models\Invitacion;
@@ -343,4 +344,38 @@ test('solo el Súper Admin cambia el estado de una municipalidad', function () {
     $this->actingAs($rrhh)->post("/admin/municipalidades/{$municipalidad->slug}/suspender")->assertForbidden();
 
     expect($municipalidad->fresh()->estado)->toBe(EstadoMunicipalidad::Activa);
+});
+
+// Rojo esperado hasta T345: la suspensión marca las convocatorias con la postulación en curso
+// según la hora de la BD, para que RRHH pueda reabrirlas con una prórroga (FR-024, R-74).
+test('al suspender, solo las convocatorias con la postulación en curso quedan afectadas por la suspensión', function () {
+    $municipalidad = Municipalidad::factory()->create();
+    $ahora = horaDeLaBd();
+    $enCurso = convocatoriaDelPortal($municipalidad, EstadoConvocatoria::EnPostulacion, plazosDePostulacion($ahora->subDay(), $ahora->addDays(3)));
+    $publicadaYaIniciada = convocatoriaDelPortal($municipalidad, EstadoConvocatoria::Publicada, plazosDePostulacion($ahora->subHour(), $ahora->addDays(3)));
+    $porIniciar = convocatoriaDelPortal($municipalidad, EstadoConvocatoria::Publicada, plazosDePostulacion($ahora->addDay(), $ahora->addDays(5)));
+    $yaCerrada = convocatoriaDelPortal($municipalidad, EstadoConvocatoria::EnPostulacion, plazosDePostulacion($ahora->subDays(5), $ahora->subDay(), $ahora->addDays(2)));
+    $cancelada = convocatoriaDelPortal($municipalidad, EstadoConvocatoria::Cancelada, plazosDePostulacion($ahora->subDay(), $ahora->addDays(3)));
+    $deOtra = convocatoriaDelPortal(Municipalidad::factory()->create(), EstadoConvocatoria::EnPostulacion, plazosDePostulacion($ahora->subDay(), $ahora->addDays(3)));
+
+    cambiarEstadoComoSuperAdmin(superAdminConDobleFactor(), $municipalidad, 'suspender');
+
+    expect(convocatoriaFresca($enCurso)?->afectada_por_suspension)->toBeTrue()
+        ->and(convocatoriaFresca($publicadaYaIniciada)?->afectada_por_suspension)->toBeTrue()
+        ->and(convocatoriaFresca($porIniciar)?->afectada_por_suspension)->toBeFalse()
+        ->and(convocatoriaFresca($yaCerrada)?->afectada_por_suspension)->toBeFalse()
+        ->and(convocatoriaFresca($cancelada)?->afectada_por_suspension)->toBeFalse()
+        ->and(convocatoriaFresca($deOtra)?->afectada_por_suspension)->toBeFalse();
+});
+
+test('reactivar no quita la marca de suspensión: la reapertura sigue disponible', function () {
+    $municipalidad = Municipalidad::factory()->create();
+    $ahora = horaDeLaBd();
+    $enCurso = convocatoriaDelPortal($municipalidad, EstadoConvocatoria::EnPostulacion, plazosDePostulacion($ahora->subDay(), $ahora->addDays(3)));
+    $superAdmin = superAdminConDobleFactor();
+
+    cambiarEstadoComoSuperAdmin($superAdmin, $municipalidad, 'suspender');
+    cambiarEstadoComoSuperAdmin($superAdmin, $municipalidad, 'reactivar');
+
+    expect(convocatoriaFresca($enCurso)?->afectada_por_suspension)->toBeTrue();
 });

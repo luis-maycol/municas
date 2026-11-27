@@ -67,8 +67,17 @@ export type ConvocatoriaDelPanel = EstadoDeConvocatoria & {
     bonificacion_discapacidad: boolean;
     bonificacion_ffaa: boolean;
     publicada_en: string | null;
+    postulacion_inicio_en: string | null;
+    postulacion_cierre_en: string | null;
+    afectada_por_suspension: boolean;
     puestos: Puesto[];
 };
+
+/**
+ * Qué ofrece la pestaña «Prórroga» según el estado efectivo (FR-023, FR-024): la prórroga en
+ * postulación y la reapertura tras una suspensión. El servidor lo vuelve a decidir.
+ */
+export type ProrrogaDisponible = { disponible: boolean; reapertura: boolean };
 
 export type ResumenDeConvocatoria = EstadoDeConvocatoria & {
     id: number;

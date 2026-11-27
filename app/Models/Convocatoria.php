@@ -58,6 +58,7 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, ComiteMiembro> $miembrosComite
  * @property-read Collection<int, DocumentoConvocatoria> $documentos
  * @property-read Collection<int, Comunicado> $comunicados
+ * @property-read Collection<int, Prorroga> $prorrogas
  */
 #[Table('convocatorias')]
 #[Fillable([
@@ -119,6 +120,25 @@ class Convocatoria extends Model
         'reclamos_fin_en',
         'absolucion_fin_en',
         'entrevista_fin_en',
+    ];
+
+    /**
+     * Fechas desde la evaluación curricular: las únicas que cambian desde el inicio de la
+     * postulación, con una prórroga o con `CambiarEtapasPosteriores` (FR-006a, FR-023, R-73).
+     *
+     * @var list<string>
+     */
+    public const array POSTERIORES_AL_CIERRE = [
+        'curricular_inicio_en',
+        'curricular_fin_en',
+        'resultados_curriculares_en',
+        'reclamos_inicio_en',
+        'reclamos_fin_en',
+        'absolucion_inicio_en',
+        'absolucion_fin_en',
+        'entrevista_inicio_en',
+        'entrevista_fin_en',
+        'resultados_finales_en',
     ];
 
     /**
@@ -190,5 +210,13 @@ class Convocatoria extends Model
     public function comunicados(): HasMany
     {
         return $this->hasMany(Comunicado::class)->orderBy('publicado_en')->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<Prorroga, $this>
+     */
+    public function prorrogas(): HasMany
+    {
+        return $this->hasMany(Prorroga::class)->orderBy('registrada_en')->orderBy('id');
     }
 }

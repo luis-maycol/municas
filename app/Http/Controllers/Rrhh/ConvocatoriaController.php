@@ -98,6 +98,9 @@ class ConvocatoriaController extends Controller
                 'bonificacion_discapacidad' => $convocatoria->bonificacion_discapacidad,
                 'bonificacion_ffaa' => $convocatoria->bonificacion_ffaa,
                 'publicada_en' => $convocatoria->publicada_en?->toIso8601String(),
+                'postulacion_inicio_en' => $convocatoria->postulacion_inicio_en?->toIso8601String(),
+                'postulacion_cierre_en' => $convocatoria->postulacion_cierre_en?->toIso8601String(),
+                'afectada_por_suspension' => $convocatoria->afectada_por_suspension,
                 'puestos' => $convocatoria->puestos->map(fn (Puesto $puesto): array => [
                     'id' => $puesto->id,
                     'cargo' => $puesto->cargo,
@@ -145,6 +148,7 @@ class ConvocatoriaController extends Controller
             'documentos' => Inertia::always(fn (): array => $this->documentos($convocatoria)),
             'faltantes_para_publicar' => $convocatoria->estado === EstadoConvocatoria::Borrador ? $requisitos->faltantesParaPublicar($convocatoria) : [],
             'edicion' => EstadoEfectivo::edicionPermitida($convocatoria, $ahora),
+            'prorroga' => $this->prorroga($convocatoria, $ahora),
             'grupos' => array_map(
                 fn (GrupoRequisito $grupo): array => ['valor' => $grupo->value, 'etiqueta' => $grupo->etiqueta()],
                 GrupoRequisito::cases(),
@@ -211,6 +215,25 @@ class ConvocatoriaController extends Controller
                 'vigente' => $documento->estaVigente(),
             ])
             ->all());
+    }
+
+    /**
+     * Qué ofrece la pestaña «Prórroga» (FR-023, FR-024), con el estado efectivo: la prórroga en
+     * postulación y la reapertura tras una suspensión, antes de la evaluación curricular. Solo
+     * orienta la interfaz: `RegistrarProrroga` lo vuelve a decidir en la BD.
+     *
+     * @return array{disponible: bool, reapertura: bool}
+     */
+    private function prorroga(Convocatoria $convocatoria, CarbonImmutable $ahora): array
+    {
+        $efectivo = EstadoEfectivo::de($convocatoria, $ahora);
+
+        return [
+            'disponible' => $efectivo === EstadoConvocatoria::EnPostulacion,
+            'reapertura' => $efectivo === EstadoConvocatoria::Cerrada
+                && $convocatoria->afectada_por_suspension
+                && $convocatoria->curricular_inicio_en?->greaterThan($ahora) === true,
+        ];
     }
 
     /**

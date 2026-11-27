@@ -13,12 +13,16 @@ import { Spinner } from '@/components/ui/spinner';
 import { update } from '@/routes/rrhh/cronograma';
 import type { CronogramaDelFormulario } from '@/types/convocatorias';
 
-type Campo = { nombre: string; etiqueta: string; esFin?: boolean };
+export type CampoDeEtapa = {
+    nombre: string;
+    etiqueta: string;
+    esFin?: boolean;
+};
 
-type Etapa = { titulo: string; campos: Campo[] };
+export type Etapa = { titulo: string; campos: CampoDeEtapa[] };
 
 /** Las ocho etapas de FR-007, en orden. */
-const ETAPAS: Etapa[] = [
+export const ETAPAS: Etapa[] = [
     {
         titulo: 'Difusión en Talento Perú',
         campos: [
@@ -81,7 +85,7 @@ const ETAPAS: Etapa[] = [
  * «hasta las HH:MM:59» del último minuto incluido (R-63). El valor del campo ya está en hora de
  * Lima, así que basta leer su hora.
  */
-function lecturaDelFin(valor: string | null): string | null {
+export function lecturaDelFin(valor: string | null): string | null {
     const hora = valor?.split('T')[1];
 
     return hora ? `Acepta hasta las ${hora}:59 de ese día.` : null;

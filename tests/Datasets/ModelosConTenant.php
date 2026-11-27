@@ -11,6 +11,7 @@ use App\Models\DocumentoConvocatoria;
 use App\Models\EtapaEvaluacion;
 use App\Models\Invitacion;
 use App\Models\Municipalidad;
+use App\Models\Prorroga;
 use App\Models\Puesto;
 use App\Models\Requisito;
 use App\Models\SolicitudCambioPlan;
@@ -126,6 +127,23 @@ dataset('modelos_con_tenant', [
             $cuenta = app(MunicipalidadActual::class)->sinAislamiento(fn (): User => User::query()->orderBy('id')->firstOrFail());
 
             return Comunicado::factory()->make(['tenant_id' => null, 'convocatoria_id' => $convocatoria->id, 'publicado_por' => $cuenta->id]);
+        },
+    ],
+    // La nueva reutiliza la convocatoria, el sustento, el comunicado y la cuenta de la primera:
+    // crearlos aquí fallaría cerrado sin contexto.
+    'Prorroga' => [
+        Prorroga::class,
+        fn (Municipalidad $municipalidad): Prorroga => Prorroga::factory()->create(['tenant_id' => $municipalidad->id]),
+        function (): Prorroga {
+            $anterior = app(MunicipalidadActual::class)->sinAislamiento(fn (): Prorroga => Prorroga::query()->orderBy('id')->firstOrFail());
+
+            return Prorroga::factory()->make([
+                'tenant_id' => null,
+                'convocatoria_id' => $anterior->convocatoria_id,
+                'documento_id' => $anterior->documento_id,
+                'comunicado_id' => $anterior->comunicado_id,
+                'registrada_por' => $anterior->registrada_por,
+            ]);
         },
     ],
 ]);

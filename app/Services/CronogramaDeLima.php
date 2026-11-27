@@ -69,6 +69,19 @@ class CronogramaDeLima
         return $valores;
     }
 
+    /**
+     * Fin de plazo para leer, como `finDePlazo()` de resources/js/lib/fecha.ts (R-63): la BD
+     * guarda el minuto siguiente al último incluido, así que se muestra el segundo anterior.
+     * `2026-12-11 05:00 UTC` da «10 de diciembre de 2026, hasta las 23:59:59». Lo usan los
+     * comunicados de prórroga.
+     */
+    public function finDePlazo(CarbonImmutable $instante): string
+    {
+        $ultimoSegundo = $instante->setTimezone(self::ZONA)->subSecond()->settings(['locale' => 'es']);
+
+        return $ultimoSegundo->translatedFormat('j \d\e F \d\e Y').', hasta las '.$ultimoSegundo->format('H:i:s');
+    }
+
     public function esFinDePlazo(string $campo): bool
     {
         return in_array($campo, Convocatoria::FINES_DE_PLAZO, true);

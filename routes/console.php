@@ -19,3 +19,8 @@ Schedule::command('municas:limpiar-documentos-pendientes')
     ->dailyAt('03:30')
     ->timezone('America/Lima')
     ->withoutOverlapping();
+
+// Transiciones automáticas del cronograma con la hora de la BD (FR-018, R-65): cada minuto.
+Schedule::command('municas:avanzar-convocatorias')
+    ->everyMinute()
+    ->withoutOverlapping();

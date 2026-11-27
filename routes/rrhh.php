@@ -9,6 +9,7 @@ use App\Http\Controllers\Rrhh\DocumentoController;
 use App\Http\Controllers\Rrhh\EvaluacionController;
 use App\Http\Controllers\Rrhh\InvitacionController;
 use App\Http\Controllers\Rrhh\MiPlanController;
+use App\Http\Controllers\Rrhh\ProrrogaController;
 use App\Http\Controllers\Rrhh\PuestoController;
 use App\Http\Controllers\Rrhh\UsuarioController;
 use Illuminate\Support\Facades\Route;
@@ -56,6 +57,8 @@ Route::scopeBindings()->whereNumber(['convocatoria', 'puesto', 'documento'])->gr
     Route::delete('convocatorias/{convocatoria}/puestos/{puesto}', [PuestoController::class, 'destroy'])->name('puestos.destroy');
 
     Route::put('convocatorias/{convocatoria}/cronograma', [CronogramaController::class, 'update'])->name('cronograma.update');
+    Route::put('convocatorias/{convocatoria}/cronograma/posteriores', [CronogramaController::class, 'posteriores'])->name('cronograma.posteriores');
+    Route::post('convocatorias/{convocatoria}/prorrogas', [ProrrogaController::class, 'store'])->name('prorrogas.store');
     Route::put('convocatorias/{convocatoria}/evaluacion', [EvaluacionController::class, 'update'])->name('evaluacion.update');
     Route::put('convocatorias/{convocatoria}/comite', [ComiteController::class, 'update'])->name('comite.update');
     Route::post('convocatorias/{convocatoria}/comite/reemplazos', [ComiteController::class, 'reemplazar'])->name('comite.reemplazar');
