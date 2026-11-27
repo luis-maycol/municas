@@ -178,6 +178,40 @@ describe('modelos con tenant', function () {
         expect($infractores)->toBe([]);
     });
 
+    test('todo modelo de app/Models usa BelongsToTenant salvo la lista cerrada de modelos de plataforma', function () {
+        // R-79: los modelos globales de la 001 a la 003, más el catálogo del INEI de la 004.
+        $plataforma = [
+            'App\Models\CambioCorreo',
+            'App\Models\Departamento',
+            'App\Models\ExperienciaLaboral',
+            'App\Models\FormacionAcademica',
+            'App\Models\Municipalidad',
+            'App\Models\Passkey',
+            'App\Models\Plan',
+            'App\Models\Postulante',
+            'App\Models\Provincia',
+            'App\Models\SolicitudCorreccionIdentidad',
+            'App\Models\SolicitudDemo',
+            'App\Models\SolicitudEliminacionCuenta',
+        ];
+
+        $infractores = collect(clasesDe('Models'))
+            ->filter(fn (string $clase): bool => is_subclass_of($clase, Model::class))
+            ->reject(fn (string $clase): bool => in_array($clase, $plataforma, true))
+            ->reject(fn (string $clase): bool => in_array(BelongsToTenant::class, class_uses_recursive($clase), true))
+            ->map(fn (string $clase): string => rutaDeClase($clase).': no usa BelongsToTenant y no es un modelo de plataforma')
+            ->values()
+            ->all();
+
+        $sinTraitFueraDeLaLista = collect($plataforma)
+            ->filter(fn (string $clase): bool => class_exists($clase) && in_array(BelongsToTenant::class, class_uses_recursive($clase), true))
+            ->map(fn (string $clase): string => rutaDeClase($clase).': está en la lista de plataforma y usa BelongsToTenant')
+            ->values()
+            ->all();
+
+        expect($infractores)->toBe([])->and($sinTraitFueraDeLaLista)->toBe([]);
+    });
+
     test('todo modelo con BelongsToTenant está en el dataset modelos_con_tenant', function () {
         $enDataset = collect(DatasetsRepository::resolve(['modelos_con_tenant'], __FILE__) ?? [])
             ->map(fn (array $valores): mixed => $valores[0])

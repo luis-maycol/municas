@@ -2,8 +2,11 @@
 
 use App\Enums\Rol;
 use App\Models\Auditoria;
+use App\Models\Convocatoria;
 use App\Models\Invitacion;
 use App\Models\Municipalidad;
+use App\Models\Puesto;
+use App\Models\Requisito;
 use App\Models\SolicitudCambioPlan;
 use App\Models\User;
 use App\Services\MunicipalidadActual;
@@ -37,6 +40,31 @@ dataset('modelos_con_tenant', [
             $cuenta = app(MunicipalidadActual::class)->sinAislamiento(fn (): User => User::query()->firstOrFail());
 
             return SolicitudCambioPlan::factory()->retirada($cuenta)->make(['tenant_id' => null, 'solicitada_por' => $cuenta->id]);
+        },
+    ],
+    'Convocatoria' => [
+        Convocatoria::class,
+        fn (Municipalidad $municipalidad): Convocatoria => Convocatoria::factory()->create(['tenant_id' => $municipalidad->id]),
+        fn (): Convocatoria => Convocatoria::factory()->make(['tenant_id' => null]),
+    ],
+    // Los hijos de la convocatoria reutilizan un padre ya creado (el de la primera
+    // municipalidad): crearlo aquí fallaría cerrado sin contexto.
+    'Puesto' => [
+        Puesto::class,
+        fn (Municipalidad $municipalidad): Puesto => Puesto::factory()->create(['tenant_id' => $municipalidad->id]),
+        function (): Puesto {
+            $convocatoria = app(MunicipalidadActual::class)->sinAislamiento(fn (): Convocatoria => Convocatoria::query()->orderBy('id')->firstOrFail());
+
+            return Puesto::factory()->make(['tenant_id' => null, 'convocatoria_id' => $convocatoria->id]);
+        },
+    ],
+    'Requisito' => [
+        Requisito::class,
+        fn (Municipalidad $municipalidad): Requisito => Requisito::factory()->create(['tenant_id' => $municipalidad->id]),
+        function (): Requisito {
+            $puesto = app(MunicipalidadActual::class)->sinAislamiento(fn (): Puesto => Puesto::query()->orderBy('id')->firstOrFail());
+
+            return Requisito::factory()->make(['tenant_id' => null, 'puesto_id' => $puesto->id]);
         },
     ],
 ]);

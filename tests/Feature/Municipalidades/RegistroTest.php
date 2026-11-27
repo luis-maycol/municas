@@ -100,6 +100,19 @@ test('un correo con invitación pendiente vigente en otra municipalidad da 422 e
     expect(Municipalidad::query()->count())->toBe(1);
 });
 
+test('un ubigeo cuya provincia no está en el catálogo del INEI da 422 en ubigeo y no crea filas', function () {
+    Notification::fake();
+
+    $this->actingAs(superAdminConDobleFactor())
+        ->from(route('admin.municipalidades.create'))
+        ->post(route('admin.municipalidades.store'), datosDeAltaDeMunicipalidad(['ubigeo' => '059901']))
+        ->assertSessionHasErrors(['ubigeo' => 'La provincia del ubigeo no está en el catálogo del INEI.']);
+
+    expect(Municipalidad::query()->count())->toBe(0)
+        ->and(invitacionesDeTodas())->toHaveCount(0);
+    Notification::assertNothingSent();
+});
+
 test('el personal de RRHH y los postulantes no pueden registrar municipalidades', function () {
     $municipalidad = Municipalidad::factory()->create();
     $rrhh = app(MunicipalidadActual::class)->sinAislamiento(

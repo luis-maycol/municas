@@ -70,39 +70,39 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 
 ### Tests (Foundational) ⚠️
 
-- [ ] T282 [P] Prueba `tests/Unit/EstadoEfectivoTest.php` (rojo hasta T291), según R-64 y `contracts/servicios-y-trabajos.md`:
+- [x] T282 [P] Prueba `tests/Unit/EstadoEfectivoTest.php` (rojo hasta T291), según R-64 y `contracts/servicios-y-trabajos.md`:
     - `publicada` pasa a `en_postulacion` justo en `postulacion_inicio_en`, y a `cerrada` justo en `postulacion_cierre_en` (intervalo semiabierto).
     - `cerrada` pasa a `en_evaluacion` en `curricular_inicio_en`.
     - `borrador`, `en_evaluacion` y los estados finales no se adelantan.
     - Una `publicada` con el cierre vencido devuelve `cerrada`.
     - `edicionPermitida()` devuelve `libre`, `con_fe_de_erratas`, `solo_posteriores` o `ninguna` según estado y hora.
-- [ ] T283 [P] Pruebas `tests/Migraciones/CatalogoUbigeoTest.php` y `tests/Migraciones/ProvinciaDeMunicipalidadTest.php` (rojo hasta T286 y T287) (R-62, R-78):
+- [x] T283 [P] Pruebas `tests/Migraciones/CatalogoUbigeoTest.php` y `tests/Migraciones/ProvinciaDeMunicipalidadTest.php` (rojo hasta T286 y T287) (R-62, R-78):
     - El catálogo tiene 25 departamentos y 196 provincias, con códigos únicos, y cada provincia empieza con el código de su departamento.
     - Correr de nuevo el `upsert` de la migración de datos no duplica filas.
     - `municipalidades.provincia_codigo` se calcula para filas creadas antes de la migración (con `DatabaseMigrations`, como las demás pruebas de `tests/Migraciones`).
-- [ ] T284 [P] Ampliar `tests/Arch/AislamientoTest.php` con la prueba «todo modelo de app/Models usa BelongsToTenant salvo la lista cerrada de modelos de plataforma» (R-79).
+- [x] T284 [P] Ampliar `tests/Arch/AislamientoTest.php` con la prueba «todo modelo de app/Models usa BelongsToTenant salvo la lista cerrada de modelos de plataforma» (R-79).
     - La lista se arma leyendo los modelos globales que ya existen en `app/Models` y sumando `App\Models\Departamento` y `App\Models\Provincia`.
     - Debe quedar en verde con los modelos actuales; cualquier modelo nuevo de la 004 fuera de la lista y sin el trait la hace fallar.
 
 ### Implementation (Foundational)
 
-- [ ] T285 Crear las migraciones de `departamentos` y `provincias`, y los modelos `app/Models/Departamento.php` y `app/Models/Provincia.php`, según `data-model.md` (R-62):
+- [x] T285 Crear las migraciones de `departamentos` y `provincias`, y los modelos `app/Models/Departamento.php` y `app/Models/Provincia.php`, según `data-model.md` (R-62):
     - `departamentos`: `codigo CHAR(2)` como PK y `nombre VARCHAR(60)` único.
     - `provincias`: `codigo CHAR(4)` como PK, `departamento_codigo CHAR(2)` como FK y `nombre VARCHAR(80)`, único junto con `departamento_codigo`.
     - Los modelos usan `#[Table]`, clave primaria `string` no incremental y relaciones `belongsTo` y `hasMany`, sin `BelongsToTenant`.
-- [ ] T286 Crear la migración de datos `database/migrations/…_cargar_catalogo_ubigeo.php` (posterior a T285). Lee `database/data/ubigeo-provincias.csv` y hace `DB::table('departamentos')->upsert()` y `DB::table('provincias')->upsert()` por código (R-62, R-78).
+- [x] T286 Crear la migración de datos `database/migrations/…_cargar_catalogo_ubigeo.php` (posterior a T285). Lee `database/data/ubigeo-provincias.csv` y hace `DB::table('departamentos')->upsert()` y `DB::table('provincias')->upsert()` por código (R-62, R-78).
     - Un comentario inicial con la fuente y la fecha de consulta registradas en R-62.
     - `down()` vacío: no borra nada.
     - Deja en verde la primera parte de T283.
-- [ ] T287 Crear la migración que agrega a `municipalidades` la columna `provincia_codigo CHAR(4) AS (LEFT(ubigeo, 4)) STORED`, con índice y sin FK (posterior a T286) (FR-030, R-62; deja en verde T283).
+- [x] T287 Crear la migración que agrega a `municipalidades` la columna `provincia_codigo CHAR(4) AS (LEFT(ubigeo, 4)) STORED`, con índice y sin FK (posterior a T286) (FR-030, R-62; deja en verde T283).
     - `Municipalidad::provincia()` con `belongsTo(Provincia::class, 'provincia_codigo', 'codigo')` y su `@property-read`.
     - Regla nueva `app/Rules/ProvinciaDeUbigeo.php`: «La provincia del ubigeo no está en el catálogo del INEI». Se usa en `RegistrarMunicipalidadRequest` y `ActualizarMunicipalidadRequest` junto a `Ubigeo`.
     - `MunicipalidadFactory` usa ubigeos de provincias existentes.
     - Ampliar `tests/Feature/Municipalidades/RegistroTest.php` con el rechazo.
-- [ ] T288 [P] Crear `app/Enums/EstadoConvocatoria.php` y `app/Enums/GrupoRequisito.php` (FR-003, FR-017):
+- [x] T288 [P] Crear `app/Enums/EstadoConvocatoria.php` y `app/Enums/GrupoRequisito.php` (FR-003, FR-017):
     - `EstadoConvocatoria`: `Borrador`, `Publicada`, `EnPostulacion`, `Cerrada`, `EnEvaluacion`, `Finalizada`, `Desierta` y `Cancelada`, con valores en minúsculas y guion bajo. Métodos `etiqueta()` («En postulación», etc.), `esFinal()` y `cuentaParaElLimite()` (verdadero solo para `publicada`, `en_postulacion`, `cerrada` y `en_evaluacion`).
     - `GrupoRequisito`: `Formacion`, `ExperienciaGeneral`, `ExperienciaEspecifica`, `Cursos` y `Conocimientos`, con `etiqueta()` («Formación académica», «Experiencia general», «Experiencia específica», «Cursos o especializaciones», «Conocimientos»).
-- [ ] T289 Crear las migraciones de `convocatorias`, `puestos` y `requisitos`, columna por columna según `data-model.md` (FR-001 a FR-003, FR-007, FR-008, R-63):
+- [x] T289 Crear las migraciones de `convocatorias`, `puestos` y `requisitos`, columna por columna según `data-model.md` (FR-001 a FR-003, FR-007, FR-008, R-63):
     - **`convocatorias`**:
         - `codigo VARCHAR(60)` con UNIQUE (`tenant_id`, `codigo`); `objeto TEXT`.
         - `estado VARCHAR(20)` por defecto `borrador`, con índices (`estado`, `postulacion_inicio_en`) y (`estado`, `postulacion_cierre_en`).
@@ -113,12 +113,12 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
     - **`puestos`**: `cargo VARCHAR(150)` con índice, `unidad_organica VARCHAR(150)`, `plazas TINYINT UNSIGNED` con `CHECK BETWEEN 1 AND 99`, `remuneracion_centimos INT UNSIGNED` con `CHECK > 0`, `lugar_prestacion VARCHAR(200)`, `duracion_contrato VARCHAR(150)` y `orden SMALLINT UNSIGNED`.
     - **`requisitos`**: `grupo VARCHAR(30)`, `descripcion VARCHAR(500)` y `orden SMALLINT UNSIGNED`.
     - En las tres: FK `restrictOnDelete` y `tenant_id`.
-- [ ] T290 Crear los modelos `app/Models/Convocatoria.php`, `app/Models/Puesto.php` y `app/Models/Requisito.php` con `BelongsToTenant`, sus relaciones y `casts()` (enums, fechas como `immutable_datetime`, booleanos) (FR-001 a FR-003, R-79).
+- [x] T290 Crear los modelos `app/Models/Convocatoria.php`, `app/Models/Puesto.php` y `app/Models/Requisito.php` con `BelongsToTenant`, sus relaciones y `casts()` (enums, fechas como `immutable_datetime`, booleanos) (FR-001 a FR-003, R-79).
     - Factories `ConvocatoriaFactory`, `PuestoFactory` y `RequisitoFactory`.
     - `ConvocatoriaFactory` con los estados `completa(CarbonImmutable $ahora)` (cronograma válido desde una hora de la BD que recibe la prueba), `publicada`, `enPostulacion`, `cerrada`, `enEvaluacion` y `cancelada`.
     - Agregar los tres modelos al dataset `modelos_con_tenant`.
-- [ ] T291 Crear `app/Services/EstadoEfectivo.php`: función pura `de()` y `edicionPermitida()` según R-64 y `contracts/servicios-y-trabajos.md`, sin consultas (FR-018a; deja en verde T282).
-- [ ] T292 Crear `app/Policies/ConvocatoriaPolicy.php`, que vuelve a comparar `tenant_id` y deja ver y escribir solo a `Rol::Rrhh` de la misma municipalidad, y registrarla. Los puestos, requisitos y demás hijos se autorizan a través de su convocatoria (FR-005, FR-038).
+- [x] T291 Crear `app/Services/EstadoEfectivo.php`: función pura `de()` y `edicionPermitida()` según R-64 y `contracts/servicios-y-trabajos.md`, sin consultas (FR-018a; deja en verde T282).
+- [x] T292 Crear `app/Policies/ConvocatoriaPolicy.php`, que vuelve a comparar `tenant_id` y deja ver y escribir solo a `Rol::Rrhh` de la misma municipalidad, y registrarla. Los puestos, requisitos y demás hijos se autorizan a través de su convocatoria (FR-005, FR-038).
 
 **Checkpoint**: catálogo, convocatoria base y estado efectivo listos; las historias pueden empezar.
 

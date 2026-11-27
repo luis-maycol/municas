@@ -5,6 +5,7 @@ namespace App\Http\Requests\Admin;
 use App\Enums\PeriodoContratado;
 use App\Enums\TipoMunicipalidad;
 use App\Models\Municipalidad;
+use App\Rules\ProvinciaDeUbigeo;
 use App\Rules\Ruc;
 use App\Rules\Ubigeo;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -33,7 +34,7 @@ class ActualizarMunicipalidadRequest extends FormRequest
         return [
             'razon_social' => ['required', 'string', 'max:200'],
             'ruc' => ['required', 'string', new Ruc, Rule::unique('municipalidades', 'ruc')->ignore($this->route('municipalidad'))],
-            'ubigeo' => ['required', 'string', new Ubigeo],
+            'ubigeo' => ['required', 'string', new Ubigeo, new ProvinciaDeUbigeo],
             'tipo' => ['required', Rule::enum(TipoMunicipalidad::class)],
             'plan_id' => ['required', 'integer', 'exists:planes,id'],
             'periodo' => ['required', Rule::enum(PeriodoContratado::class)],

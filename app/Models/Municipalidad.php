@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string $razon_social
  * @property string $ruc
  * @property string $ubigeo
+ * @property-read string $provincia_codigo
  * @property TipoMunicipalidad $tipo
  * @property string $slug
  * @property string|null $logo_ruta
@@ -36,6 +37,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Plan $plan
+ * @property-read Provincia|null $provincia
  */
 #[Table('municipalidades')]
 #[Fillable(['razon_social', 'ruc', 'ubigeo', 'tipo', 'logo_ruta'])]
@@ -72,6 +74,17 @@ class Municipalidad extends Model
     public function plan(): BelongsTo
     {
         return $this->belongsTo(Plan::class);
+    }
+
+    /**
+     * Provincia del catálogo del INEI, por los 4 primeros dígitos del ubigeo (columna
+     * generada, sin clave foránea). Es nula solo para datos anteriores al catálogo (R-62).
+     *
+     * @return BelongsTo<Provincia, $this>
+     */
+    public function provincia(): BelongsTo
+    {
+        return $this->belongsTo(Provincia::class, 'provincia_codigo', 'codigo');
     }
 
     /**

@@ -27,7 +27,7 @@ class MunicipalidadFactory extends Factory
         return [
             'razon_social' => 'Municipalidad '.fake()->randomElement(['Provincial', 'Distrital']).' de '.$nombre,
             'ruc' => $this->rucValido(),
-            'ubigeo' => fake()->numerify('######'),
+            'ubigeo' => fake()->randomElement(self::codigosDeProvincia()).fake()->numerify('##'),
             'tipo' => fake()->randomElement(TipoMunicipalidad::cases()),
             'slug' => Str::slug($nombre).'-'.fake()->unique()->numerify('####'),
             'logo_ruta' => null,
@@ -52,6 +52,25 @@ class MunicipalidadFactory extends Factory
             'estado' => EstadoMunicipalidad::DeBaja,
             'dada_de_baja_en' => now(),
         ]);
+    }
+
+    /**
+     * Códigos de provincia del catálogo del INEI (database/data/ubigeo-provincias.csv), para que
+     * el ubigeo cumpla la regla ProvinciaDeUbigeo y su provincia exista (R-62). Se lee del CSV y
+     * no de la BD: las pruebas de migraciones crean municipalidades antes del catálogo.
+     *
+     * @return list<string>
+     */
+    private static function codigosDeProvincia(): array
+    {
+        static $codigos = null;
+
+        if ($codigos === null) {
+            $filas = file(database_path('data/ubigeo-provincias.csv'), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+            $codigos = array_map(fn (string $fila): string => substr($fila, 0, 4), array_slice($filas, 1));
+        }
+
+        return $codigos;
     }
 
     /**
