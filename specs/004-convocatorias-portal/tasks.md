@@ -187,47 +187,47 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T299 [P] [US2] Prueba `tests/Feature/Convocatorias/CronogramaTest.php` (rojo hasta T311) (US2-2 y US2-3; FR-007, FR-008, FR-010):
+- [x] T299 [P] [US2] Prueba `tests/Feature/Convocatorias/CronogramaTest.php` (rojo hasta T311) (US2-2 y US2-3; FR-007, FR-008, FR-010):
     - Error por etapa cuando se pisan o se invierten fechas.
     - El `CHECK` de MySQL rechaza un cronograma fuera de orden insertado directo con el modelo.
     - `2026-12-10T08:00` de Lima se guarda como `13:00:00` UTC y vuelve igual.
     - Fin de plazo: un cierre ingresado `2026-12-10T23:59` de Lima se guarda como `2026-12-11 05:00:00` UTC (00:00:00 del día siguiente en Lima), las props de edición lo devuelven como `2026-12-10T23:59`, y lo mismo para las otras cinco columnas de fin; los inicios y las publicaciones de resultados no cambian (R-63).
     - Un inicio igual al fin guardado de la etapa anterior (fin ingresado 23:59, inicio siguiente 00:00) cumple el orden.
     - El borrador acepta un cronograma incompleto.
-- [ ] T300 [P] [US2] Prueba `tests/Unit/DiasHabilesTest.php` (rojo hasta T310) (FR-009, R-81): el último día cuenta desde `difusion_fin_en` menos un segundo (fin 23:59 ingresado = ese mismo día), semana completa, extremos en sábado o domingo, cambio de mes, mismo día y cuántos días faltan para 10.
-- [ ] T301 [P] [US2] Prueba `tests/Feature/Convocatorias/EvaluacionTest.php` (rojo hasta T312) (US2-4; FR-011, FR-012):
+- [x] T300 [P] [US2] Prueba `tests/Unit/DiasHabilesTest.php` (rojo hasta T310) (FR-009, R-81): el último día cuenta desde `difusion_fin_en` menos un segundo (fin 23:59 ingresado = ese mismo día), semana completa, extremos en sábado o domingo, cambio de mes, mismo día y cuántos días faltan para 10.
+- [x] T301 [P] [US2] Prueba `tests/Feature/Convocatorias/EvaluacionTest.php` (rojo hasta T312) (US2-4; FR-011, FR-012):
     - Los pesos deben sumar 100.
     - `puntaje_minimo` no puede pasar de `puntaje_maximo`, y el máximo debe ser mayor que 0.
     - Las bonificaciones vienen activas por defecto y se pueden apagar.
-- [ ] T302 [P] [US2] Prueba `tests/Feature/Convocatorias/ComiteTest.php` (rojo hasta T313 y T366) (US2-6; FR-013, FR-014, R-75):
+- [x] T302 [P] [US2] Prueba `tests/Feature/Convocatorias/ComiteTest.php` (rojo hasta T313 y T366) (US2-6; FR-013, FR-014, R-75):
     - Exige los tres cargos y usuarios distintos.
     - Rechaza un usuario desactivado y uno de otra municipalidad (que no existe con el Global Scope).
     - Exige número (máximo 80) y fecha de resolución; el representante es opcional.
     - Los `UNIQUE` de vigentes impiden dos presidentes y un usuario en dos cargos.
     - Reemplazo después de publicar (FR-014, rojo hasta T366): cierra la fila anterior con `reemplazado_en` (hora de la BD) y crea la nueva con su resolución en la misma transacción; los `UNIQUE` de vigentes siguen valiendo; se audita `comite.miembro_reemplazado` con el miembro anterior y el nuevo; en borrador se rechaza (se usa `GuardarComite`); un usuario de otra municipalidad o desactivado se rechaza.
-- [ ] T303 [P] [US2] Prueba `tests/Feature/Convocatorias/DocumentosTest.php` (rojo hasta T316), con `Storage::fake('archivos')` (US2-7; FR-015, R-67):
+- [x] T303 [P] [US2] Prueba `tests/Feature/Convocatorias/DocumentosTest.php` (rojo hasta T316), con `Storage::fake('archivos')` (US2-7; FR-015, R-67):
     - La URL prefirmada sale para una clave `tenants/{tenant_id}/convocatorias/{id}/{uuid}.pdf`; se rechaza un `tamano_bytes` de más de 10 MB.
     - `VerificarDocumento` acepta un PDF real (tamaño y SHA-256) y rechaza y borra un archivo sin `%PDF-` o de más de 10 MB.
     - Repetir el job no cambia nada.
     - `municas:limpiar-documentos-pendientes` borra los pendientes de más de 24 h de la BD y es repetible.
     - El documento de otra municipalidad da 404.
-- [ ] T304 [P] [US2] Prueba `tests/Feature/Convocatorias/PublicarTest.php` (rojo hasta T318) (US2-1, US2-5, US2-8, US2-9; FR-009, FR-019 a FR-021, SC-001):
+- [x] T304 [P] [US2] Prueba `tests/Feature/Convocatorias/PublicarTest.php` (rojo hasta T318) (US2-1, US2-5, US2-8, US2-9; FR-009, FR-019 a FR-021, SC-001):
     - Publicar un borrador completo deja `publicada_en` con la hora de la BD y la auditoría `convocatoria.publicada`.
     - Lista de faltantes completa (puestos, cronograma, evaluación, comité, bases verificadas) y 7 días hábiles de difusión rechazados con «faltan 3».
     - Se rechaza un inicio de postulación ya pasado y una municipalidad suspendida o de baja.
     - Con límite 1 y una activa, el rechazo da el límite sin nombrar el plan.
     - Publicaciones simultáneas: con el registro de consultas (`DB::listen` o `DB::enableQueryLog()`), la prueba verifica que `PublicarConvocatoria` ejecuta el `SELECT … FOR UPDATE` sobre la fila de `municipalidades` antes de la consulta que cuenta las convocatorias activas; y, con límite 1, la segunda publicación en secuencia ve el conteo nuevo y se rechaza.
     - `MetricasDeUso` y «Mi plan» muestran la misma cifra.
-- [ ] T305 [P] [US2] Prueba `tests/Feature/Convocatorias/EdicionTrasPublicarTest.php` (rojo hasta T319) (US2-10; FR-006, FR-006a, R-73):
+- [x] T305 [P] [US2] Prueba `tests/Feature/Convocatorias/EdicionTrasPublicarTest.php` (rojo hasta T319) (US2-10; FR-006, FR-006a, R-73):
     - Publicada, antes del inicio: editar sin fe de erratas da 422; con fe de erratas guarda, crea el `Comunicado` de tipo `fe_de_erratas` y audita el antes y el después.
     - Un cambio que deja la convocatoria incompleta se revierte entero.
     - Con el inicio ya pasado según la BD (aunque `estado` siga en `publicada`), puestos, requisitos, evaluación y documentos se rechazan.
-- [ ] T306 [P] [US2] Prueba Vitest `resources/js/lib/subida-directa.test.ts` (rojo hasta T321): `PUT` con las cabeceras recibidas, avance en porcentaje, error de red con reintento manual y cancelación.
+- [x] T306 [P] [US2] Prueba Vitest `resources/js/lib/subida-directa.test.ts` (rojo hasta T321): `PUT` con las cabeceras recibidas, avance en porcentaje, error de red con reintento manual y cancelación.
 
 ### Implementation for User Story 2
 
-- [ ] T307 [P] [US2] Crear los enums `TipoEtapaEvaluacion` (`curricular`, `entrevista`), `CargoComite` (`presidente`, `secretario`, `vocal`, `representante_area_usuaria`), `TipoDocumento` (`bases`, `formato_declaracion`, `sustento_prorroga`, `sustento_cancelacion`, `adjunto_comunicado`), `EstadoDocumento` (`pendiente`, `verificado`, `rechazado`) y `TipoComunicado` (`comunicado`, `fe_de_erratas`, `cambio_cronograma`, `prorroga`, `cancelacion`, con `esDelSistema()` verdadero en los tres últimos) en `app/Enums/`, con `etiqueta()` (FR-011, FR-013, FR-015, FR-026).
-- [ ] T308 [US2] Crear las migraciones de `etapas_evaluacion`, `comite_miembros`, `documentos_convocatoria` y `comunicados`, columna por columna según `data-model.md`:
+- [x] T307 [P] [US2] Crear los enums `TipoEtapaEvaluacion` (`curricular`, `entrevista`), `CargoComite` (`presidente`, `secretario`, `vocal`, `representante_area_usuaria`), `TipoDocumento` (`bases`, `formato_declaracion`, `sustento_prorroga`, `sustento_cancelacion`, `adjunto_comunicado`), `EstadoDocumento` (`pendiente`, `verificado`, `rechazado`) y `TipoComunicado` (`comunicado`, `fe_de_erratas`, `cambio_cronograma`, `prorroga`, `cancelacion`, con `esDelSistema()` verdadero en los tres últimos) en `app/Enums/`, con `etiqueta()` (FR-011, FR-013, FR-015, FR-026).
+- [x] T308 [US2] Crear las migraciones de `etapas_evaluacion`, `comite_miembros`, `documentos_convocatoria` y `comunicados`, columna por columna según `data-model.md`:
     - **`etapas_evaluacion`**: UNIQUE (`convocatoria_id`, `tipo`); `peso_porcentaje TINYINT UNSIGNED` con `CHECK BETWEEN 0 AND 100`; `puntaje_maximo DECIMAL(5,2)` con `CHECK > 0`; `puntaje_minimo DECIMAL(5,2)` con `CHECK puntaje_minimo >= 0 AND puntaje_minimo <= puntaje_maximo`.
     - **`comite_miembros`**: columnas generadas `cargo_vigente` y `usuario_vigente`, cada una con UNIQUE junto a `convocatoria_id`; `resolucion_numero VARCHAR(80)`; `resolucion_fecha DATE`.
     - **`documentos_convocatoria`**: `clave VARCHAR(255)` única; `tamano_bytes` con `CHECK <= 52428800` (tope de plataforma de 50 MB; el límite efectivo de 10 MB es `documento_max_bytes`); `CHECK estado <> 'verificado' OR (sha256 IS NOT NULL AND tamano_bytes IS NOT NULL)`; columna generada `bases_vigentes` con UNIQUE (`convocatoria_id`, `bases_vigentes`).
@@ -235,22 +235,22 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 
     (FR-011 a FR-015, FR-025, R-75.)
 
-- [ ] T309 [US2] Crear los modelos `EtapaEvaluacion`, `ComiteMiembro`, `DocumentoConvocatoria` y `Comunicado` con `BelongsToTenant`, sus factories y su entrada en el dataset `modelos_con_tenant` (FR-025).
+- [x] T309 [US2] Crear los modelos `EtapaEvaluacion`, `ComiteMiembro`, `DocumentoConvocatoria` y `Comunicado` con `BelongsToTenant`, sus factories y su entrada en el dataset `modelos_con_tenant` (FR-025).
     - `Comunicado` lanza una excepción en `updating` y `deleting`.
     - `app/Policies/ComunicadoPolicy.php` niega `update` y `delete`.
-- [ ] T310 [P] [US2] Crear `app/Services/DiasHabiles.php`: el método `entre()` cuenta en hora de Lima, con ambos días incluidos (el último es el de `difusion_fin_en` menos un segundo) y sin feriados (FR-009, R-81; deja en verde T300).
-- [ ] T311 [US2] Crear el cronograma (deja en verde T299):
+- [x] T310 [P] [US2] Crear `app/Services/DiasHabiles.php`: el método `entre()` cuenta en hora de Lima, con ambos días incluidos (el último es el de `difusion_fin_en` menos un segundo) y sin feriados (FR-009, R-81; deja en verde T300).
+- [x] T311 [US2] Crear el cronograma (deja en verde T299):
     - `app/Http/Requests/Rrhh/GuardarCronogramaRequest.php`: las 14 fechas `AAAA-MM-DDTHH:MM` de Lima pasadas a UTC, con un error por etapa; en las seis de fin suma un minuto (último minuto incluido, R-63), y las props de edición lo restan.
     - La acción `GuardarCronograma` con la guarda de R-66.
     - `app/Http/Controllers/Rrhh/CronogramaController.php` (`update`) y la ruta `rrhh.cronograma.update`.
 
     (FR-007, FR-008, FR-010, R-63.)
 
-- [ ] T312 [US2] Crear la evaluación: `GuardarEvaluacionRequest`, la acción `GuardarEvaluacion` (suma de pesos 100, bonificaciones), `EvaluacionController` y la ruta `rrhh.evaluacion.update` (FR-011, FR-012; deja en verde T301).
-- [ ] T313 [US2] Crear el comité: `GuardarComiteRequest` (personal activo de la municipalidad, distinto; `resolucion_numero` máximo 80; `resolucion_fecha`), la acción `GuardarComite` (solo en borrador), `ComiteController` (`update`) y la ruta `rrhh.comite.update`. La prop `show` marca a los miembros desactivados (FR-013, R-75; deja en verde T302 salvo el reemplazo).
-- [ ] T366 [US2] Crear el reemplazo de miembros del comité: `ReemplazarMiembroComiteRequest` (`cargo` de `CargoComite`, `user_id` de personal activo de la municipalidad con el Global Scope, `resolucion_numero` máximo 80, `resolucion_fecha`, `version`), la acción `ReemplazarMiembroComite` (convocatoria que no es borrador; guarda de R-66; cierra la fila vigente con `reemplazado_en` de la hora de la BD y crea la nueva en la misma transacción; auditoría `comite.miembro_reemplazado` con el anterior y el nuevo), `ComiteController@reemplazar` y la ruta `rrhh.comite.reemplazar` (`POST convocatorias/{convocatoria}/comite/reemplazos`) (FR-014, R-75; deja en verde el reemplazo de T302).
-- [ ] T314 [US2] Crear `app/Services/AlmacenDeDocumentos.php`, el puerto del disco `archivos`, con `claveNueva`, `urlDeSubida`, `urlDeDescarga`, `tamano`, `abrir` y `borrar`. Las URL vencen en `subida_minutos` y `descarga_minutos` contados desde `REQUEST_TIME` de PHP (`$_SERVER['REQUEST_TIME']`), nunca con `now(` ni con la BD (R-67, R-68, Complexity Tracking de `plan.md`); la descarga lleva `ResponseContentDisposition` y `ResponseContentType: application/pdf` (Principio V, R-67, R-68; `contracts/servicios-y-trabajos.md`).
-- [ ] T315 [US2] Crear el flujo de subida (FR-015, Regla 4, R-67):
+- [x] T312 [US2] Crear la evaluación: `GuardarEvaluacionRequest`, la acción `GuardarEvaluacion` (suma de pesos 100, bonificaciones), `EvaluacionController` y la ruta `rrhh.evaluacion.update` (FR-011, FR-012; deja en verde T301).
+- [x] T313 [US2] Crear el comité: `GuardarComiteRequest` (personal activo de la municipalidad, distinto; `resolucion_numero` máximo 80; `resolucion_fecha`), la acción `GuardarComite` (solo en borrador), `ComiteController` (`update`) y la ruta `rrhh.comite.update`. La prop `show` marca a los miembros desactivados (FR-013, R-75; deja en verde T302 salvo el reemplazo).
+- [x] T366 [US2] Crear el reemplazo de miembros del comité: `ReemplazarMiembroComiteRequest` (`cargo` de `CargoComite`, `user_id` de personal activo de la municipalidad con el Global Scope, `resolucion_numero` máximo 80, `resolucion_fecha`, `version`), la acción `ReemplazarMiembroComite` (convocatoria que no es borrador; guarda de R-66; cierra la fila vigente con `reemplazado_en` de la hora de la BD y crea la nueva en la misma transacción; auditoría `comite.miembro_reemplazado` con el anterior y el nuevo), `ComiteController@reemplazar` y la ruta `rrhh.comite.reemplazar` (`POST convocatorias/{convocatoria}/comite/reemplazos`) (FR-014, R-75; deja en verde el reemplazo de T302).
+- [x] T314 [US2] Crear `app/Services/AlmacenDeDocumentos.php`, el puerto del disco `archivos`, con `claveNueva`, `urlDeSubida`, `urlDeDescarga`, `tamano`, `abrir` y `borrar`. Las URL vencen en `subida_minutos` y `descarga_minutos` contados desde `REQUEST_TIME` de PHP (`$_SERVER['REQUEST_TIME']`), nunca con `now(` ni con la BD (R-67, R-68, Complexity Tracking de `plan.md`); la descarga lleva `ResponseContentDisposition` y `ResponseContentType: application/pdf` (Principio V, R-67, R-68; `contracts/servicios-y-trabajos.md`).
+- [x] T315 [US2] Crear el flujo de subida (FR-015, Regla 4, R-67):
     - La acción `IniciarSubidaDeDocumento`: fila `pendiente` y URL prefirmada.
     - La acción `ConfirmarSubidaDeDocumento`, que despacha el job.
     - `app/Jobs/VerificarDocumento.php`:
@@ -260,8 +260,8 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
         - Auditoría.
     - `app/Http/Controllers/Rrhh/DocumentoController.php` (`store` en JSON, `confirmar`, `destroy` y `show` con 302).
     - Las rutas `rrhh.documentos.*`.
-- [ ] T316 [US2] Crear el comando `app/Console/Commands/LimpiarDocumentosPendientes.php` (`municas:limpiar-documentos-pendientes`): borra los `pendiente` de más de `documentos_pendientes_horas`, comparando con `expresionAhora()`, y sus objetos. Programarlo en `routes/console.php` con `dailyAt('03:30')->timezone('America/Lima')->withoutOverlapping()` (R-67; deja en verde T303).
-- [ ] T317 [US2] Ampliar `app/Services/LimitesDelPlan.php` según R-77 y `contracts/servicios-y-trabajos.md`:
+- [x] T316 [US2] Crear el comando `app/Console/Commands/LimpiarDocumentosPendientes.php` (`municas:limpiar-documentos-pendientes`): borra los `pendiente` de más de `documentos_pendientes_horas`, comparando con `expresionAhora()`, y sus objetos. Programarlo en `routes/console.php` con `dailyAt('03:30')->timezone('America/Lima')->withoutOverlapping()` (R-67; deja en verde T303).
+- [x] T317 [US2] Ampliar `app/Services/LimitesDelPlan.php` según R-77 y `contracts/servicios-y-trabajos.md`:
     - `puedePublicarConvocatoria()` reemplaza a `puedeCrearConvocatoria()`, y se actualizan sus usos.
     - `soloConvocatoriasActivas()`, `motivoDeRechazoConvocatorias()` («Se alcanzó el límite de N convocatorias activas del plan…», sin el nombre del plan) y `resumenDeConvocatorias()`.
     - `app/Services/MetricasDeUso.php` usa el mismo criterio en lugar de `0`.
@@ -269,7 +269,7 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 
     Actualizar las pruebas existentes de métricas (FR-020).
 
-- [ ] T318 [US2] Crear la acción `PublicarConvocatoria` y la ruta `rrhh.convocatorias.publicar` (FR-009, FR-010, FR-019 a FR-021; deja en verde T304):
+- [x] T318 [US2] Crear la acción `PublicarConvocatoria` y la ruta `rrhh.convocatorias.publicar` (FR-009, FR-010, FR-019 a FR-021; deja en verde T304):
     - En una transacción: bloquea la fila de `municipalidades`, comprueba que esté activa y calcula los faltantes.
     - Comprueba la difusión con `DiasHabiles`, el inicio futuro con `expresionAhora()` y el límite.
     - `UPDATE` condicional `estado = 'borrador'` que fija `publicada_en` con la hora de la BD.
@@ -277,19 +277,19 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 
     `show` expone `faltantes_para_publicar[]` y `edicion`.
 
-- [ ] T319 [US2] Agregar la edición con fe de erratas a `EditarConvocatoria`, `GuardarPuesto`, `QuitarPuesto`, `OrdenarPuestos`, `GuardarCronograma`, `GuardarEvaluacion` y al reemplazo de documentos (FR-006, FR-006a, R-73; deja en verde T305):
+- [x] T319 [US2] Agregar la edición con fe de erratas a `EditarConvocatoria`, `GuardarPuesto`, `QuitarPuesto`, `OrdenarPuestos`, `GuardarCronograma`, `GuardarEvaluacion` y al reemplazo de documentos (FR-006, FR-006a, R-73; deja en verde T305):
     - La guarda permite `publicada` con `postulacion_inicio_en > expresionAhora()`.
     - `fe_de_erratas` obligatoria (máximo 5 000) cuando no es borrador.
     - `Comunicado` de tipo `fe_de_erratas` en la misma transacción, con el título «Fe de erratas: <sección>».
     - Se vuelve a comprobar FR-019 y, si no se cumple, se revierte.
     - Auditoría con el id del comunicado.
-- [ ] T320 [US2] Hacer que `app/Actions/Municipalidades/CorregirIdentificadorCorto.php` rechace la corrección si existe alguna convocatoria de la municipalidad con `publicada_en` no nula. Ampliar su prueba existente (FR-040; FR-002c de la 001).
-- [ ] T321 [P] [US2] Crear `resources/js/lib/subida-directa.ts`: `PUT` con `XMLHttpRequest` hacia la URL y las cabeceras que devuelve el servidor (no se escribe ninguna URL a mano), con avance, cancelación y error reintentable (R-67; deja en verde T306).
-- [ ] T322 [US2] Agregar a `resources/js/pages/rrhh/convocatorias/show.tsx` las pestañas «Cronograma», «Evaluación» y «Comité» con sus componentes en `resources/js/components/convocatorias/` (FR-007 a FR-013):
+- [x] T320 [US2] Hacer que `app/Actions/Municipalidades/CorregirIdentificadorCorto.php` rechace la corrección si existe alguna convocatoria de la municipalidad con `publicada_en` no nula. Ampliar su prueba existente (FR-040; FR-002c de la 001).
+- [x] T321 [P] [US2] Crear `resources/js/lib/subida-directa.ts`: `PUT` con `XMLHttpRequest` hacia la URL y las cabeceras que devuelve el servidor (no se escribe ninguna URL a mano), con avance, cancelación y error reintentable (R-67; deja en verde T306).
+- [x] T322 [US2] Agregar a `resources/js/pages/rrhh/convocatorias/show.tsx` las pestañas «Cronograma», «Evaluación» y «Comité» con sus componentes en `resources/js/components/convocatorias/` (FR-007 a FR-013):
     - Cronograma: campos `datetime-local` con etiqueta visible, hora de Lima indicada y error por etapa; en cada fin de plazo, la ayuda «23:59 acepta postulaciones hasta las 23:59:59» y la lectura «hasta las HH:MM:59» con `finDePlazo()` (R-63).
     - Evaluación: pesos y puntajes, y la suma visible.
     - Comité: selectores de personal activo, resolución y aviso de miembro desactivado; en una convocatoria que no es borrador, la opción «Reemplazar» por miembro, con un diálogo que pide el nuevo usuario y la resolución (T366).
-- [ ] T323 [US2] Agregar la pestaña «Documentos» y la publicación (FR-006, FR-015, FR-019):
+- [x] T323 [US2] Agregar la pestaña «Documentos» y la publicación (FR-006, FR-015, FR-019):
     - Pestaña «Documentos»: subida con barra de progreso accesible (`progress` con etiqueta), estado `pendiente`, `verificado` o `rechazado` mediante recarga parcial `only: ['documentos']`, y vista previa.
     - Botón «Publicar» con diálogo de confirmación y lista de faltantes.
     - Campo «Fe de erratas» obligatorio cuando `edicion = con_fe_de_erratas`, y avisos de solo lectura cuando no se puede editar.

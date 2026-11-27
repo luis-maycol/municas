@@ -1,21 +1,41 @@
 import { Head, setLayoutProps, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import DatosConvocatoria from '@/components/convocatorias/datos-convocatoria';
+import DocumentosConvocatoria from '@/components/convocatorias/documentos-convocatoria';
 import EstadoDeLaConvocatoria from '@/components/convocatorias/estado-convocatoria';
+import FormularioComite from '@/components/convocatorias/formulario-comite';
+import FormularioCronograma from '@/components/convocatorias/formulario-cronograma';
+import FormularioEvaluacion from '@/components/convocatorias/formulario-evaluacion';
 import ListaDePuestos from '@/components/convocatorias/lista-de-puestos';
 import Pestanas from '@/components/convocatorias/pestanas';
 import DialogoDeAccion from '@/components/dialogo-de-accion';
-import { destroy, index, show } from '@/routes/rrhh/convocatorias';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { destroy, index, publicar, show } from '@/routes/rrhh/convocatorias';
 import type {
     ConvocatoriaDelPanel,
+    CronogramaDelFormulario,
+    DocumentoDelPanel,
     EdicionPermitida,
+    EtapaDeEvaluacion,
+    MiembroDelComite,
+    OpcionDeCargo,
     OpcionDeGrupo,
+    PersonaDelPersonal,
+    TipoEtapaEvaluacion,
 } from '@/types/convocatorias';
 
 type Props = {
     convocatoria: ConvocatoriaDelPanel;
     edicion: EdicionPermitida;
     grupos: OpcionDeGrupo[];
+    cargos: OpcionDeCargo[];
+    cronograma: CronogramaDelFormulario;
+    evaluacion: Record<TipoEtapaEvaluacion, EtapaDeEvaluacion | null>;
+    comite: MiembroDelComite[];
+    personal: PersonaDelPersonal[];
+    documentos: DocumentoDelPanel[];
+    faltantes_para_publicar: string[];
+    documento_max_bytes: number;
     hora_servidor: string;
 };
 
@@ -24,42 +44,66 @@ const MOTIVO_SOLO_LECTURA = 'motivo-solo-lectura';
 const AVISOS_DE_EDICION: Record<EdicionPermitida, string | null> = {
     libre: null,
     con_fe_de_erratas:
-        'La convocatoria está publicada: cada cambio exige una fe de erratas.',
+        'La convocatoria está publicada y la postulación aún no empieza: cada cambio exige una fe de erratas, que se publica con él.',
     solo_posteriores:
         'La postulación ya empezó: los puestos, requisitos, evaluación y documentos quedaron fijos.',
     ninguna: 'La convocatoria terminó: ya no se puede editar.',
 };
 
+function ListaDeFaltantes({ faltantes }: { faltantes: string[] }) {
+    return (
+        <ul className="ml-5 list-disc">
+            {faltantes.map((faltante) => (
+                <li key={faltante}>{faltante}</li>
+            ))}
+        </ul>
+    );
+}
+
 /**
- * Detalle de una convocatoria en el panel, con pestañas (FR-001 a FR-006). Lo que se puede
- * editar sale de `edicion` (estado efectivo con la hora de la BD); el servidor vuelve a
- * decidirlo con la guarda de R-66.
+ * Detalle de una convocatoria en el panel (FR-001 a FR-021): pestañas de datos, puestos,
+ * cronograma, evaluación, comité y documentos, la lista de lo que falta para publicar y la
+ * publicación. Lo que se puede editar sale de `edicion` (estado efectivo con la hora de la BD);
+ * el servidor vuelve a decidirlo con la guarda de R-66.
  */
 export default function DetalleDeConvocatoria({
     convocatoria,
     edicion,
     grupos,
+    cargos,
+    cronograma,
+    evaluacion,
+    comite,
+    personal,
+    documentos,
+    faltantes_para_publicar: faltantes,
+    documento_max_bytes: maximoBytes,
 }: Props) {
-    const { municipalidadSlug, municipalidadEstado } = usePage().props;
+    const { municipalidadSlug, municipalidadEstado, errors } = usePage().props;
     const slug = municipalidadSlug ?? '';
     const [pestana, setPestana] = useState('datos');
     const suspendida = municipalidadEstado === 'suspendida';
-    const editable = !suspendida && edicion === 'libre';
+    const esBorrador = convocatoria.estado === 'borrador';
+    const conFeDeErratas = edicion === 'con_fe_de_erratas';
+    const editable =
+        !suspendida && (edicion === 'libre' || edicion === 'con_fe_de_erratas');
     const motivo = editable ? undefined : MOTIVO_SOLO_LECTURA;
+    const motivoDelComite =
+        !suspendida && edicion !== 'ninguna' ? undefined : MOTIVO_SOLO_LECTURA;
     const aviso = suspendida
         ? 'Las acciones están deshabilitadas: la municipalidad está suspendida y solo se permite consultar.'
         : AVISOS_DE_EDICION[edicion];
+    const erroresDeLaPagina = Object.entries(
+        errors as Record<string, string | undefined>,
+    )
+        .filter(([clave]) => clave.startsWith('faltantes.'))
+        .map(([, mensaje]) => mensaje as string);
+    const argumentos = { municipalidad: slug, convocatoria: convocatoria.id };
 
     setLayoutProps({
         breadcrumbs: [
             { title: 'Convocatorias', href: index(slug) },
-            {
-                title: convocatoria.codigo,
-                href: show({
-                    municipalidad: slug,
-                    convocatoria: convocatoria.id,
-                }),
-            },
+            { title: convocatoria.codigo, href: show(argumentos) },
         ],
     });
 
@@ -86,25 +130,79 @@ export default function DetalleDeConvocatoria({
                             </p>
                         )}
                     </div>
-                    {convocatoria.estado === 'borrador' &&
-                        convocatoria.publicada_en === null && (
+                    {esBorrador && (
+                        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+                            {convocatoria.publicada_en === null && (
+                                <DialogoDeAccion
+                                    disparador="Eliminar borrador"
+                                    titulo={`¿Eliminar el borrador ${convocatoria.codigo}?`}
+                                    descripcion="Se borran la convocatoria, sus puestos, requisitos, comité y documentos. No se puede deshacer."
+                                    accion={destroy.form(argumentos)}
+                                    etiquetaConfirmar="Eliminar borrador"
+                                    peligro
+                                    claseDisparador="w-full sm:w-auto"
+                                    tamanoDisparador="default"
+                                    motivoDeshabilitado={
+                                        suspendida
+                                            ? MOTIVO_SOLO_LECTURA
+                                            : undefined
+                                    }
+                                />
+                            )}
                             <DialogoDeAccion
-                                disparador="Eliminar borrador"
-                                titulo={`¿Eliminar el borrador ${convocatoria.codigo}?`}
-                                descripcion="Se borran la convocatoria, sus puestos y sus requisitos. No se puede deshacer."
-                                accion={destroy.form({
-                                    municipalidad: slug,
-                                    convocatoria: convocatoria.id,
-                                })}
-                                etiquetaConfirmar="Eliminar borrador"
-                                peligro
+                                disparador="Publicar"
+                                titulo={`¿Publicar ${convocatoria.codigo}?`}
+                                descripcion={
+                                    faltantes.length > 0 ? (
+                                        <>
+                                            Aún no se puede publicar. Falta:
+                                            <ListaDeFaltantes
+                                                faltantes={faltantes}
+                                            />
+                                        </>
+                                    ) : (
+                                        'Pasará a «Publicada» y aparecerá en el portal público. Desde entonces, cada cambio exigirá una fe de erratas y, desde el inicio de la postulación, los puestos, requisitos, evaluación y documentos quedarán fijos.'
+                                    )
+                                }
+                                accion={publicar.form(argumentos)}
+                                etiquetaConfirmar="Publicar convocatoria"
+                                varianteDisparador="default"
+                                tamanoDisparador="default"
                                 claseDisparador="w-full sm:w-auto"
                                 motivoDeshabilitado={
                                     suspendida ? MOTIVO_SOLO_LECTURA : undefined
                                 }
-                            />
-                        )}
+                            >
+                                <input
+                                    type="hidden"
+                                    name="version"
+                                    value={convocatoria.version}
+                                />
+                            </DialogoDeAccion>
+                        </div>
+                    )}
                 </header>
+
+                {esBorrador && faltantes.length > 0 && (
+                    <Alert>
+                        <AlertTitle>Para publicar falta</AlertTitle>
+                        <AlertDescription>
+                            <ListaDeFaltantes faltantes={faltantes} />
+                        </AlertDescription>
+                    </Alert>
+                )}
+
+                {erroresDeLaPagina.length > 0 && (
+                    <Alert variant="destructive">
+                        <AlertTitle>El cambio no se guardó</AlertTitle>
+                        <AlertDescription>
+                            <p role="alert">
+                                La convocatoria publicada debe seguir completa:
+                            </p>
+                            <ListaDeFaltantes faltantes={erroresDeLaPagina} />
+                        </AlertDescription>
+                    </Alert>
+                )}
 
                 <Pestanas
                     etiqueta="Secciones de la convocatoria"
@@ -118,6 +216,7 @@ export default function DetalleDeConvocatoria({
                                 <DatosConvocatoria
                                     slug={slug}
                                     convocatoria={convocatoria}
+                                    conFeDeErratas={conFeDeErratas}
                                     motivoSoloLectura={motivo}
                                 />
                             ),
@@ -130,6 +229,68 @@ export default function DetalleDeConvocatoria({
                                     slug={slug}
                                     convocatoria={convocatoria}
                                     grupos={grupos}
+                                    conFeDeErratas={conFeDeErratas}
+                                    motivoSoloLectura={motivo}
+                                />
+                            ),
+                        },
+                        {
+                            id: 'cronograma',
+                            titulo: 'Cronograma',
+                            contenido: (
+                                <FormularioCronograma
+                                    slug={slug}
+                                    convocatoriaId={convocatoria.id}
+                                    version={convocatoria.version}
+                                    cronograma={cronograma}
+                                    conFeDeErratas={conFeDeErratas}
+                                    motivoSoloLectura={motivo}
+                                />
+                            ),
+                        },
+                        {
+                            id: 'evaluacion',
+                            titulo: 'Evaluación',
+                            contenido: (
+                                <FormularioEvaluacion
+                                    slug={slug}
+                                    convocatoriaId={convocatoria.id}
+                                    version={convocatoria.version}
+                                    evaluacion={evaluacion}
+                                    conFeDeErratas={conFeDeErratas}
+                                    motivoSoloLectura={motivo}
+                                />
+                            ),
+                        },
+                        {
+                            id: 'comite',
+                            titulo: 'Comité',
+                            contenido: (
+                                <FormularioComite
+                                    slug={slug}
+                                    convocatoriaId={convocatoria.id}
+                                    version={convocatoria.version}
+                                    comite={comite}
+                                    personal={personal}
+                                    cargos={cargos}
+                                    esBorrador={esBorrador}
+                                    motivoSoloLectura={
+                                        esBorrador ? motivo : motivoDelComite
+                                    }
+                                />
+                            ),
+                        },
+                        {
+                            id: 'documentos',
+                            titulo: `Documentos (${documentos.length})`,
+                            contenido: (
+                                <DocumentosConvocatoria
+                                    slug={slug}
+                                    convocatoriaId={convocatoria.id}
+                                    documentos={documentos}
+                                    maximoBytes={maximoBytes}
+                                    esBorrador={esBorrador}
+                                    conFeDeErratas={conFeDeErratas}
                                     motivoSoloLectura={motivo}
                                 />
                             ),

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Rrhh;
 
+use App\Http\Requests\Rrhh\Concerns\ConFeDeErratas;
 use App\Models\Convocatoria;
 use App\Models\Municipalidad;
 use Closure;
@@ -16,6 +17,8 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class GuardarConvocatoriaRequest extends FormRequest
 {
+    use ConFeDeErratas;
+
     public const string CODIGO_REPETIDO = 'Ya existe una convocatoria con este código en la municipalidad. Se necesita un código distinto.';
 
     public function authorize(): bool
@@ -58,6 +61,7 @@ class GuardarConvocatoriaRequest extends FormRequest
             'bonificacion_discapacidad' => $editando ? ['required', 'boolean'] : ['exclude'],
             'bonificacion_ffaa' => $editando ? ['required', 'boolean'] : ['exclude'],
             'version' => $editando ? ['required', 'integer', 'min:1'] : ['exclude'],
+            ...$editando ? $this->reglasDeFeDeErratas() : ['fe_de_erratas' => ['exclude']],
         ];
     }
 

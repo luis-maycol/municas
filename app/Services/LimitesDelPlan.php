@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Enums\EstadoConvocatoria;
 use App\Enums\EstadoInvitacion;
 use App\Enums\Rol;
+use App\Models\Convocatoria;
 use App\Models\Invitacion;
 use App\Models\Municipalidad;
 use App\Models\Plan;
@@ -18,6 +20,9 @@ use Illuminate\Contracts\Database\Eloquent\Builder as BuilderContract;
  * `puedeCrearUsuario()` debe hacerlo dentro de una transacción que ya tomó `lockForUpdate()`
  * sobre la fila de la `Municipalidad`, para que dos altas simultáneas no superen el límite.
  * El bloqueo es sobre `municipalidades`, nunca sobre convocatorias (Principio II).
+ *
+ * Las convocatorias activas las cuenta `puedePublicarConvocatoria()` con la misma regla del
+ * bloqueo sobre la municipalidad (R-66, R-77).
  *
  * El límite de almacenamiento no se controla aquí: el logo no consume almacenamiento del
  * plan y el control llega con la feature de expedientes.
@@ -36,12 +41,62 @@ class LimitesDelPlan
     }
 
     /**
-     * Devuelve `true` hasta que exista la feature de convocatorias, que contará las
-     * convocatorias publicadas, en postulación, cerradas y en evaluación.
+     * Cuentan las convocatorias publicadas, en postulación, cerradas y en evaluación (FR-020,
+     * R-77); los borradores y los estados finales no. Se llama dentro de la transacción de
+     * `PublicarConvocatoria`, que ya bloqueó la fila de la municipalidad, para que dos
+     * publicaciones simultáneas no superen el límite.
      */
-    public function puedeCrearConvocatoria(Municipalidad $municipalidad): bool
+    public function puedePublicarConvocatoria(Municipalidad $municipalidad): bool
     {
-        return true;
+        return $this->convocatoriasEnUso($municipalidad) < $this->planDe($municipalidad)->max_convocatorias_activas;
+    }
+
+    /**
+     * Motivo del rechazo al publicar: da el límite, no el nombre del plan (FR-020).
+     */
+    public function motivoDeRechazoConvocatorias(Municipalidad $municipalidad): string
+    {
+        $maximo = $this->planDe($municipalidad)->max_convocatorias_activas;
+        $convocatorias = $maximo === 1 ? '1 convocatoria activa' : "{$maximo} convocatorias activas";
+
+        return "Se alcanzó el límite de {$convocatorias} del plan: cuentan las publicadas, en postulación, cerradas y en evaluación. Para publicar otra, debe terminar o cancelarse una, o pedirse un plan mayor al Súper Admin.";
+    }
+
+    /**
+     * Uso del límite de convocatorias activas para el panel de RRHH, sin el nombre del plan.
+     *
+     * @return array{maximo: int, en_uso: int, puede_publicar: bool}
+     */
+    public function resumenDeConvocatorias(Municipalidad $municipalidad): array
+    {
+        $maximo = $this->planDe($municipalidad)->max_convocatorias_activas;
+        $enUso = $this->convocatoriasEnUso($municipalidad);
+
+        return [
+            'maximo' => $maximo,
+            'en_uso' => $enUso,
+            'puede_publicar' => $enUso < $maximo,
+        ];
+    }
+
+    /**
+     * Criterio único de las convocatorias que cuentan para el plan; también lo usa
+     * `MetricasDeUso`. Es la columna `estado` guardada: los estados que cuentan son los mismos en
+     * el estado efectivo y los finales solo se alcanzan por acciones (R-77).
+     *
+     * @template TConsulta of BuilderContract
+     *
+     * @param  TConsulta  $consulta  consulta o relación sobre `convocatorias`
+     * @return TConsulta
+     */
+    public function soloConvocatoriasActivas(BuilderContract $consulta): BuilderContract
+    {
+        $consulta->whereIn('estado', array_values(array_filter(
+            EstadoConvocatoria::cases(),
+            fn (EstadoConvocatoria $estado): bool => $estado->cuentaParaElLimite(),
+        )));
+
+        return $consulta;
     }
 
     /**
@@ -114,6 +169,11 @@ class LimitesDelPlan
         )->count();
 
         return $activos + $invitacionesPendientes;
+    }
+
+    private function convocatoriasEnUso(Municipalidad $municipalidad): int
+    {
+        return $this->soloConvocatoriasActivas(Convocatoria::query()->useWritePdo()->where('tenant_id', $municipalidad->id))->count();
     }
 
     private function planDe(Municipalidad $municipalidad): Plan

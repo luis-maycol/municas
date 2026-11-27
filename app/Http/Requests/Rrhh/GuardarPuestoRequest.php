@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Rrhh;
 
 use App\Enums\GrupoRequisito;
+use App\Http\Requests\Rrhh\Concerns\ConFeDeErratas;
 use App\Models\Convocatoria;
 use App\Services\FormatoDeSoles;
 use Closure;
@@ -21,6 +22,8 @@ use Illuminate\Validation\Validator;
  */
 class GuardarPuestoRequest extends FormRequest
 {
+    use ConFeDeErratas;
+
     public function authorize(): bool
     {
         $convocatoria = $this->route('convocatoria');
@@ -55,6 +58,7 @@ class GuardarPuestoRequest extends FormRequest
             'requisitos.*.grupo' => ['required', Rule::enum(GrupoRequisito::class)],
             'requisitos.*.descripcion' => ['required', 'string', 'max:500'],
             'version' => ['required', 'integer', 'min:1'],
+            ...$this->reglasDeFeDeErratas(),
         ];
     }
 

@@ -2,6 +2,7 @@ import { useForm } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useId, useRef } from 'react';
+import CampoFeDeErratas from '@/components/convocatorias/campo-fe-de-erratas';
 import {
     CLASE_DOS_COLUMNAS,
     PieDeFormulario,
@@ -40,6 +41,7 @@ type DatosDelPuesto = {
     duracion_contrato: string;
     requisitos: RequisitoEnEdicion[];
     version: number;
+    fe_de_erratas: string;
 };
 
 type Props = {
@@ -47,6 +49,7 @@ type Props = {
     convocatoriaId: number;
     version: number;
     grupos: OpcionDeGrupo[];
+    conFeDeErratas: boolean;
     /** Sin puesto, el formulario agrega uno nuevo. */
     puesto?: Puesto;
     alTerminar: () => void;
@@ -96,6 +99,7 @@ export default function FormularioPuesto({
     convocatoriaId,
     version,
     grupos,
+    conFeDeErratas,
     puesto,
     alTerminar,
 }: Props) {
@@ -119,6 +123,7 @@ export default function FormularioPuesto({
                 grupos,
             ),
             version,
+            fe_de_erratas: '',
         });
     const errores: Record<string, string | undefined> = errors;
     const id = (campo: string) => `${prefijo}-${campo}`;
@@ -510,6 +515,14 @@ export default function FormularioPuesto({
                     );
                 })}
             </fieldset>
+
+            {conFeDeErratas && (
+                <CampoFeDeErratas
+                    error={errores.fe_de_erratas}
+                    valor={data.fe_de_erratas}
+                    alCambiar={(texto) => setData('fe_de_erratas', texto)}
+                />
+            )}
 
             <PieDeFormulario>
                 <Button type="button" variant="outline" onClick={alTerminar}>

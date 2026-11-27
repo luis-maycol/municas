@@ -1,5 +1,6 @@
 import { Form } from '@inertiajs/react';
 import { useState } from 'react';
+import CampoFeDeErratas from '@/components/convocatorias/campo-fe-de-erratas';
 import GrupoDeFormulario, {
     CLASE_FORMULARIO_DEL_PANEL,
     PieDeFormulario,
@@ -18,6 +19,7 @@ import type { ConvocatoriaDelPanel } from '@/types/convocatorias';
 type Props = {
     slug: string;
     convocatoria: ConvocatoriaDelPanel;
+    conFeDeErratas: boolean;
     /** Id del texto que explica por qué no se puede editar; sin él, se edita. */
     motivoSoloLectura?: string;
 };
@@ -70,6 +72,7 @@ function Bonificacion({
 export default function DatosConvocatoria({
     slug,
     convocatoria,
+    conFeDeErratas,
     motivoSoloLectura,
 }: Props) {
     return (
@@ -169,6 +172,10 @@ export default function DatosConvocatoria({
                                 inicial={convocatoria.bonificacion_ffaa}
                             />
                         </GrupoDeFormulario>
+
+                        {conFeDeErratas && (
+                            <CampoFeDeErratas error={errors.fe_de_erratas} />
+                        )}
 
                         {motivoSoloLectura === undefined && (
                             <PieDeFormulario>

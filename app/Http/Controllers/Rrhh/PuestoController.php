@@ -24,7 +24,7 @@ class PuestoController extends Controller
 {
     public function store(GuardarPuestoRequest $request, Municipalidad $municipalidad, Convocatoria $convocatoria, GuardarPuesto $guardar): RedirectResponse
     {
-        $guardar->ejecutar($convocatoria, null, $request->datos(), $request->requisitos(), $request->version());
+        $guardar->ejecutar($convocatoria, null, $request->datos(), $request->requisitos(), $request->version(), $request->feDeErratas());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Se agregó el puesto.']);
 
@@ -33,7 +33,7 @@ class PuestoController extends Controller
 
     public function update(GuardarPuestoRequest $request, Municipalidad $municipalidad, Convocatoria $convocatoria, Puesto $puesto, GuardarPuesto $guardar): RedirectResponse
     {
-        $guardar->ejecutar($convocatoria, $puesto, $request->datos(), $request->requisitos(), $request->version());
+        $guardar->ejecutar($convocatoria, $puesto, $request->datos(), $request->requisitos(), $request->version(), $request->feDeErratas());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Se guardó el puesto {$puesto->cargo}."]);
 
@@ -42,7 +42,7 @@ class PuestoController extends Controller
 
     public function destroy(CambioDeConvocatoriaRequest $request, Municipalidad $municipalidad, Convocatoria $convocatoria, Puesto $puesto, QuitarPuesto $quitar): RedirectResponse
     {
-        $quitar->ejecutar($convocatoria, $puesto, $request->version());
+        $quitar->ejecutar($convocatoria, $puesto, $request->version(), $request->feDeErratas());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Se quitó el puesto {$puesto->cargo}."]);
 
@@ -51,7 +51,7 @@ class PuestoController extends Controller
 
     public function ordenar(OrdenarPuestosRequest $request, Municipalidad $municipalidad, Convocatoria $convocatoria, OrdenarPuestos $ordenar): RedirectResponse
     {
-        $ordenar->ejecutar($convocatoria, $request->ids(), $request->version());
+        $ordenar->ejecutar($convocatoria, $request->ids(), $request->version(), $request->feDeErratas());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Se guardó el orden de los puestos.']);
 

@@ -1,12 +1,22 @@
 <?php
 
+use App\Enums\CargoComite;
+use App\Enums\EstadoConvocatoria;
+use App\Enums\GrupoRequisito;
 use App\Enums\PeriodoContratado;
 use App\Enums\Rol;
+use App\Enums\TipoDocumento;
+use App\Enums\TipoEtapaEvaluacion;
 use App\Models\Auditoria;
+use App\Models\ComiteMiembro;
 use App\Models\Convocatoria;
+use App\Models\DocumentoConvocatoria;
+use App\Models\EtapaEvaluacion;
 use App\Models\Municipalidad;
 use App\Models\Plan;
 use App\Models\Postulante;
+use App\Models\Puesto;
+use App\Models\Requisito;
 use App\Models\SolicitudCambioPlan;
 use App\Models\User;
 use App\Services\MunicipalidadActual;
@@ -17,6 +27,7 @@ use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -447,4 +458,78 @@ function cronogramaDeLima(CarbonImmutable $ahora): array
         'entrevista_fin_en' => $fin(28),
         'resultados_finales_en' => $inicio(29),
     ];
+}
+
+/**
+ * PDF mínimo válido para las pruebas de documentos: empieza con `%PDF-`.
+ */
+function contenidoDePdf(string $relleno = 'Bases de la convocatoria'): string
+{
+    return "%PDF-1.7\n% {$relleno}\n%%EOF\n";
+}
+
+/**
+ * Documento verificado de la convocatoria, con su objeto en el disco `archivos` (ya falso).
+ *
+ * @param  array<string, mixed>  $atributos
+ */
+function documentoVerificado(Convocatoria $convocatoria, TipoDocumento $tipo = TipoDocumento::Bases, array $atributos = []): DocumentoConvocatoria
+{
+    return enContextoGlobal(function () use ($convocatoria, $tipo, $atributos): DocumentoConvocatoria {
+        $documento = DocumentoConvocatoria::factory()->de($convocatoria)->verificado()->create(['tipo' => $tipo, ...$atributos]);
+        Storage::disk('archivos')->put($documento->clave, contenidoDePdf());
+
+        return $documento;
+    });
+}
+
+/**
+ * Borrador listo para publicar (FR-019): cronograma desde la hora de la BD, un puesto con su
+ * requisito de formación, la evaluación 60/40, el comité con su resolución y las bases
+ * verificadas. Requiere `Storage::fake('archivos')`. Con `$desde`, el cronograma empieza el
+ * día siguiente a esa hora (p. ej. en el pasado, para una postulación ya iniciada).
+ *
+ * @param  array<string, mixed>  $atributos
+ */
+function borradorCompleto(Municipalidad $municipalidad, array $atributos = [], ?CarbonImmutable $desde = null): Convocatoria
+{
+    $personal = [
+        crearUsuarioGlobal(User::factory()->rrhh($municipalidad)),
+        crearUsuarioGlobal(User::factory()->evaluador($municipalidad)),
+        crearUsuarioGlobal(User::factory()->evaluador($municipalidad)),
+    ];
+    $ahora = $desde ?? horaDeLaBd();
+
+    $convocatoria = enContextoGlobal(function () use ($municipalidad, $personal, $ahora, $atributos): Convocatoria {
+        $convocatoria = Convocatoria::factory()->completa($ahora)->create(['tenant_id' => $municipalidad->id, ...$atributos]);
+        $puesto = Puesto::factory()->de($convocatoria)->create(['cargo' => 'Asistente administrativo']);
+        Requisito::factory()->de($puesto)->create(['grupo' => GrupoRequisito::Formacion]);
+
+        EtapaEvaluacion::factory()->de($convocatoria)->create(['tipo' => TipoEtapaEvaluacion::Curricular, 'peso_porcentaje' => 60]);
+        EtapaEvaluacion::factory()->de($convocatoria)->create(['tipo' => TipoEtapaEvaluacion::Entrevista, 'peso_porcentaje' => 40]);
+
+        foreach ([CargoComite::Presidente, CargoComite::Secretario, CargoComite::Vocal] as $indice => $cargo) {
+            ComiteMiembro::factory()->de($convocatoria)->create(['user_id' => $personal[$indice]->id, 'cargo' => $cargo]);
+        }
+
+        return $convocatoria;
+    });
+
+    documentoVerificado($convocatoria);
+
+    return convocatoriaFresca($convocatoria);
+}
+
+/**
+ * Convocatoria completa ya publicada, sin pasar por la acción de publicar.
+ *
+ * @param  array<string, mixed>  $atributos
+ */
+function publicadaCompleta(Municipalidad $municipalidad, array $atributos = [], ?CarbonImmutable $desde = null): Convocatoria
+{
+    $convocatoria = borradorCompleto($municipalidad, $atributos, $desde);
+
+    enContextoGlobal(fn () => $convocatoria->forceFill(['estado' => EstadoConvocatoria::Publicada, 'publicada_en' => horaDeLaBd()])->save());
+
+    return convocatoriaFresca($convocatoria);
 }

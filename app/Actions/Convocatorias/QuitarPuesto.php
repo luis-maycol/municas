@@ -23,10 +23,10 @@ class QuitarPuesto
     /**
      * @throws ValidationException
      */
-    public function ejecutar(Convocatoria $convocatoria, Puesto $puesto, int $version): void
+    public function ejecutar(Convocatoria $convocatoria, Puesto $puesto, int $version, ?string $feDeErratas = null): void
     {
-        DB::transaction(function () use ($convocatoria, $puesto, $version): void {
-            $this->guarda->paraEditar($convocatoria, $version);
+        DB::transaction(function () use ($convocatoria, $puesto, $version, $feDeErratas): void {
+            $comunicado = $this->guarda->paraEditar($convocatoria, $version, $feDeErratas, 'puestos');
 
             Requisito::query()->where('puesto_id', $puesto->id)->delete();
             Puesto::query()->whereKey($puesto->id)->where('convocatoria_id', $convocatoria->id)->delete();
@@ -36,7 +36,10 @@ class QuitarPuesto
                 'operacion' => 'puesto_quitado',
                 'puesto_id' => $puesto->id,
                 'cargo' => $puesto->cargo,
+                ...$comunicado ? ['fe_de_erratas_id' => $comunicado->id] : [],
             ]);
+
+            $this->guarda->verificarQueSigaCompleta($convocatoria);
         });
     }
 }

@@ -76,3 +76,51 @@ export type ResumenDeConvocatoria = EstadoDeConvocatoria & {
     postulacion_cierre_en: string | null;
     puestos_count: number;
 };
+
+/** Las 14 fechas del cronograma como las muestra el formulario (`AAAA-MM-DDTHH:MM`, Lima). */
+export type CronogramaDelFormulario = Record<string, string | null>;
+
+export type TipoEtapaEvaluacion = 'curricular' | 'entrevista';
+
+export type EtapaDeEvaluacion = {
+    peso_porcentaje: number;
+    puntaje_maximo: string;
+    puntaje_minimo: string;
+};
+
+export type CargoComite =
+    | 'presidente'
+    | 'secretario'
+    | 'vocal'
+    | 'representante_area_usuaria';
+
+export type OpcionDeCargo = { valor: CargoComite; etiqueta: string };
+
+export type MiembroDelComite = {
+    id: number;
+    cargo: CargoComite;
+    cargo_etiqueta: string;
+    user_id: number;
+    nombre: string;
+    desactivado: boolean;
+    resolucion_numero: string;
+    resolucion_fecha: string;
+};
+
+export type PersonaDelPersonal = {
+    id: number;
+    nombre: string;
+    rol_etiqueta: string;
+};
+
+export type DocumentoDelPanel = {
+    id: number;
+    tipo: string;
+    tipo_etiqueta: string;
+    nombre: string;
+    estado: 'pendiente' | 'verificado' | 'rechazado';
+    estado_etiqueta: string;
+    motivo_rechazo: string | null;
+    tamano_bytes: number | null;
+    vigente: boolean;
+};

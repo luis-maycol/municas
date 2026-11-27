@@ -5,15 +5,28 @@ namespace App\Http\Controllers\Rrhh;
 use App\Actions\Convocatorias\CrearConvocatoria;
 use App\Actions\Convocatorias\EditarConvocatoria;
 use App\Actions\Convocatorias\EliminarBorrador;
+use App\Actions\Convocatorias\PublicarConvocatoria;
+use App\Enums\CargoComite;
+use App\Enums\EstadoConvocatoria;
 use App\Enums\GrupoRequisito;
+use App\Enums\Rol;
+use App\Enums\TipoEtapaEvaluacion;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Rrhh\CambioDeConvocatoriaRequest;
 use App\Http\Requests\Rrhh\GuardarConvocatoriaRequest;
+use App\Models\ComiteMiembro;
 use App\Models\Convocatoria;
+use App\Models\DocumentoConvocatoria;
+use App\Models\EtapaEvaluacion;
 use App\Models\Municipalidad;
 use App\Models\Puesto;
 use App\Models\Requisito;
+use App\Models\User;
+use App\Services\CronogramaDeLima;
 use App\Services\EstadoEfectivo;
+use App\Services\LimitesDelPlan;
 use App\Services\RelojDeBaseDeDatos;
+use App\Services\RequisitosParaPublicar;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
@@ -28,7 +41,7 @@ use Inertia\Response;
  */
 class ConvocatoriaController extends Controller
 {
-    public function index(Municipalidad $municipalidad, RelojDeBaseDeDatos $reloj): Response
+    public function index(Municipalidad $municipalidad, RelojDeBaseDeDatos $reloj, LimitesDelPlan $limites): Response
     {
         Gate::authorize('viewAny', [Convocatoria::class, $municipalidad]);
 
@@ -46,6 +59,7 @@ class ConvocatoriaController extends Controller
                     'postulacion_cierre_en' => $convocatoria->postulacion_cierre_en?->toIso8601String(),
                     'puestos_count' => (int) $convocatoria->getAttribute('puestos_count'),
                 ]),
+            'limite' => $limites->resumenDeConvocatorias($municipalidad),
         ]);
     }
 
@@ -67,12 +81,12 @@ class ConvocatoriaController extends Controller
         return to_route('rrhh.convocatorias.show', [$municipalidad, $convocatoria]);
     }
 
-    public function show(Municipalidad $municipalidad, Convocatoria $convocatoria, RelojDeBaseDeDatos $reloj): Response
+    public function show(Municipalidad $municipalidad, Convocatoria $convocatoria, RelojDeBaseDeDatos $reloj, CronogramaDeLima $cronograma, RequisitosParaPublicar $requisitos): Response
     {
         Gate::authorize('view', $convocatoria);
 
         $ahora = $reloj->ahora();
-        $convocatoria->load('puestos.requisitos');
+        $convocatoria->load(['puestos.requisitos', 'etapasEvaluacion', 'miembrosComite.usuario', 'documentos']);
 
         return Inertia::render('rrhh/convocatorias/show', [
             'convocatoria' => [
@@ -99,20 +113,65 @@ class ConvocatoriaController extends Controller
                     ])->values()->all(),
                 ])->values()->all(),
             ],
+            'cronograma' => $cronograma->formulario($convocatoria),
+            'evaluacion' => collect(TipoEtapaEvaluacion::cases())->mapWithKeys(function (TipoEtapaEvaluacion $tipo) use ($convocatoria): array {
+                $etapa = $convocatoria->etapasEvaluacion->first(fn (EtapaEvaluacion $etapa): bool => $etapa->tipo === $tipo);
+
+                return [$tipo->value => $etapa === null ? null : [
+                    'peso_porcentaje' => $etapa->peso_porcentaje,
+                    'puntaje_maximo' => $etapa->puntaje_maximo,
+                    'puntaje_minimo' => $etapa->puntaje_minimo,
+                ]];
+            })->all(),
+            'comite' => $convocatoria->miembrosComite
+                ->filter(fn (ComiteMiembro $miembro): bool => $miembro->reemplazado_en === null)
+                ->map(fn (ComiteMiembro $miembro): array => [
+                    'id' => $miembro->id,
+                    'cargo' => $miembro->cargo->value,
+                    'cargo_etiqueta' => $miembro->cargo->etiqueta(),
+                    'user_id' => $miembro->user_id,
+                    'nombre' => $miembro->usuario->name,
+                    'desactivado' => $miembro->usuario->desactivado_en !== null,
+                    'resolucion_numero' => $miembro->resolucion_numero,
+                    'resolucion_fecha' => $miembro->resolucion_fecha->toDateString(),
+                ])->values()->all(),
+            'personal' => User::query()
+                ->whereIn('rol', [Rol::Rrhh, Rol::Evaluador])
+                ->whereNull('desactivado_en')
+                ->orderBy('name')
+                ->get(['id', 'name', 'rol'])
+                ->map(fn (User $usuario): array => ['id' => $usuario->id, 'nombre' => $usuario->name, 'rol_etiqueta' => $usuario->rol->etiqueta()])
+                ->all(),
+            'documentos' => Inertia::always(fn (): array => $this->documentos($convocatoria)),
+            'faltantes_para_publicar' => $convocatoria->estado === EstadoConvocatoria::Borrador ? $requisitos->faltantesParaPublicar($convocatoria) : [],
             'edicion' => EstadoEfectivo::edicionPermitida($convocatoria, $ahora),
             'grupos' => array_map(
                 fn (GrupoRequisito $grupo): array => ['valor' => $grupo->value, 'etiqueta' => $grupo->etiqueta()],
                 GrupoRequisito::cases(),
             ),
+            'cargos' => array_map(
+                fn (CargoComite $cargo): array => ['valor' => $cargo->value, 'etiqueta' => $cargo->etiqueta()],
+                CargoComite::cases(),
+            ),
+            'documento_max_bytes' => (int) config('municas.documento_max_bytes'),
             'hora_servidor' => $ahora->toIso8601String(),
         ]);
     }
 
     public function update(GuardarConvocatoriaRequest $request, Municipalidad $municipalidad, Convocatoria $convocatoria, EditarConvocatoria $editar): RedirectResponse
     {
-        $editar->ejecutar($convocatoria, $request->datos(), $request->version());
+        $editar->ejecutar($convocatoria, $request->datos(), $request->version(), $request->feDeErratas());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Se guardaron los datos de la convocatoria.']);
+
+        return to_route('rrhh.convocatorias.show', [$municipalidad, $convocatoria]);
+    }
+
+    public function publicar(CambioDeConvocatoriaRequest $request, Municipalidad $municipalidad, Convocatoria $convocatoria, PublicarConvocatoria $publicar): RedirectResponse
+    {
+        $publicar->ejecutar($convocatoria, $request->version());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Se publicó la convocatoria {$convocatoria->codigo}."]);
 
         return to_route('rrhh.convocatorias.show', [$municipalidad, $convocatoria]);
     }
@@ -126,6 +185,32 @@ class ConvocatoriaController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => "Se eliminó el borrador {$convocatoria->codigo}."]);
 
         return to_route('rrhh.convocatorias.index', $municipalidad);
+    }
+
+    /**
+     * Documentos de la convocatoria en el orden en que se subieron. La página los recarga con
+     * `only: ['documentos']` mientras alguno está en verificación.
+     *
+     * @return list<array{id: int, tipo: string, tipo_etiqueta: string, nombre: string, estado: string, estado_etiqueta: string, motivo_rechazo: string|null, tamano_bytes: int|null, vigente: bool}>
+     */
+    private function documentos(Convocatoria $convocatoria): array
+    {
+        return array_values(DocumentoConvocatoria::query()
+            ->where('convocatoria_id', $convocatoria->id)
+            ->orderBy('id')
+            ->get()
+            ->map(fn (DocumentoConvocatoria $documento): array => [
+                'id' => $documento->id,
+                'tipo' => $documento->tipo->value,
+                'tipo_etiqueta' => $documento->tipo->etiqueta(),
+                'nombre' => $documento->nombre,
+                'estado' => $documento->estado->value,
+                'estado_etiqueta' => $documento->estado->etiqueta(),
+                'motivo_rechazo' => $documento->motivo_rechazo,
+                'tamano_bytes' => $documento->tamano_bytes,
+                'vigente' => $documento->estaVigente(),
+            ])
+            ->all());
     }
 
     /**

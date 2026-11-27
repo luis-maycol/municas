@@ -54,6 +54,10 @@ use Illuminate\Support\Carbon;
  * @property-read Municipalidad $municipalidad
  * @property-read Convocatoria|null $origen
  * @property-read Collection<int, Puesto> $puestos
+ * @property-read Collection<int, EtapaEvaluacion> $etapasEvaluacion
+ * @property-read Collection<int, ComiteMiembro> $miembrosComite
+ * @property-read Collection<int, DocumentoConvocatoria> $documentos
+ * @property-read Collection<int, Comunicado> $comunicados
  */
 #[Table('convocatorias')]
 #[Fillable([
@@ -152,5 +156,39 @@ class Convocatoria extends Model
     public function puestos(): HasMany
     {
         return $this->hasMany(Puesto::class)->orderBy('orden')->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<EtapaEvaluacion, $this>
+     */
+    public function etapasEvaluacion(): HasMany
+    {
+        return $this->hasMany(EtapaEvaluacion::class);
+    }
+
+    /**
+     * Miembros del comité, vigentes y reemplazados (R-75).
+     *
+     * @return HasMany<ComiteMiembro, $this>
+     */
+    public function miembrosComite(): HasMany
+    {
+        return $this->hasMany(ComiteMiembro::class);
+    }
+
+    /**
+     * @return HasMany<DocumentoConvocatoria, $this>
+     */
+    public function documentos(): HasMany
+    {
+        return $this->hasMany(DocumentoConvocatoria::class);
+    }
+
+    /**
+     * @return HasMany<Comunicado, $this>
+     */
+    public function comunicados(): HasMany
+    {
+        return $this->hasMany(Comunicado::class)->orderBy('publicado_en')->orderBy('id');
     }
 }

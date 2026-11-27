@@ -26,10 +26,10 @@ class OrdenarPuestos
      *
      * @throws ValidationException
      */
-    public function ejecutar(Convocatoria $convocatoria, array $ids, int $version): void
+    public function ejecutar(Convocatoria $convocatoria, array $ids, int $version, ?string $feDeErratas = null): void
     {
-        DB::transaction(function () use ($convocatoria, $ids, $version): void {
-            $this->guarda->paraEditar($convocatoria, $version);
+        DB::transaction(function () use ($convocatoria, $ids, $version, $feDeErratas): void {
+            $comunicado = $this->guarda->paraEditar($convocatoria, $version, $feDeErratas, 'puestos');
 
             $actuales = Puesto::query()->where('convocatoria_id', $convocatoria->id)->pluck('id')->sort()->values()->all();
             $recibidos = $ids;
@@ -47,6 +47,7 @@ class OrdenarPuestos
                 'seccion' => 'puestos',
                 'operacion' => 'puestos_reordenados',
                 'orden' => $ids,
+                ...$comunicado ? ['fe_de_erratas_id' => $comunicado->id] : [],
             ]);
         });
     }

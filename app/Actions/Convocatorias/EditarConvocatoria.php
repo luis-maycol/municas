@@ -32,11 +32,11 @@ class EditarConvocatoria
      *
      * @throws ValidationException
      */
-    public function ejecutar(Convocatoria $convocatoria, array $datos, int $version): Convocatoria
+    public function ejecutar(Convocatoria $convocatoria, array $datos, int $version, ?string $feDeErratas = null): Convocatoria
     {
         try {
-            return DB::transaction(function () use ($convocatoria, $datos, $version): Convocatoria {
-                $this->guarda->paraEditar($convocatoria, $version);
+            return DB::transaction(function () use ($convocatoria, $datos, $version, $feDeErratas): Convocatoria {
+                $comunicado = $this->guarda->paraEditar($convocatoria, $version, $feDeErratas, 'datos');
 
                 $antes = $convocatoria->only(self::CAMPOS);
                 $convocatoria->fill($datos)->save();
@@ -44,7 +44,7 @@ class EditarConvocatoria
 
                 $cambiados = array_values(array_filter(self::CAMPOS, fn (string $campo): bool => $antes[$campo] !== $despues[$campo]));
 
-                if ($cambiados !== []) {
+                if ($cambiados !== [] || $comunicado !== null) {
                     $conValor = array_flip(array_diff($cambiados, self::TEXTOS_LIBRES));
 
                     $this->auditor->registrar('convocatoria.editada', $convocatoria, [
@@ -52,8 +52,11 @@ class EditarConvocatoria
                         'campos' => $cambiados,
                         'antes' => array_intersect_key($antes, $conValor),
                         'despues' => array_intersect_key($despues, $conValor),
+                        ...$comunicado ? ['fe_de_erratas_id' => $comunicado->id] : [],
                     ]);
                 }
+
+                $this->guarda->verificarQueSigaCompleta($convocatoria);
 
                 return $convocatoria;
             });

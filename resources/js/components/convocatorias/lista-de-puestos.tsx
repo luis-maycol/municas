@@ -1,6 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import { ArrowDown, ArrowUp, Plus } from 'lucide-react';
 import { useState } from 'react';
+import CampoFeDeErratas from '@/components/convocatorias/campo-fe-de-erratas';
 import FormularioPuesto from '@/components/convocatorias/formulario-puesto';
 import DialogoDeAccion from '@/components/dialogo-de-accion';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -17,6 +18,7 @@ type Props = {
     slug: string;
     convocatoria: ConvocatoriaDelPanel;
     grupos: OpcionDeGrupo[];
+    conFeDeErratas: boolean;
     /** Id del texto que explica por qué no se puede editar; sin él, se edita. */
     motivoSoloLectura?: string;
 };
@@ -75,6 +77,7 @@ export default function ListaDePuestos({
     slug,
     convocatoria,
     grupos,
+    conFeDeErratas,
     motivoSoloLectura,
 }: Props) {
     const [editando, setEditando] = useState<number | 'nuevo' | null>(null);
@@ -128,6 +131,7 @@ export default function ListaDePuestos({
                                 convocatoriaId={convocatoria.id}
                                 version={convocatoria.version}
                                 grupos={grupos}
+                                conFeDeErratas={conFeDeErratas}
                                 puesto={puesto}
                                 alTerminar={() => setEditando(null)}
                             />
@@ -143,28 +147,37 @@ export default function ListaDePuestos({
                                 </h3>
                                 {editable && (
                                     <div className="flex flex-wrap gap-2">
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="icon"
-                                            aria-label={`Subir el puesto ${puesto.cargo}`}
-                                            disabled={indice === 0}
-                                            onClick={() => mover(indice, -1)}
-                                        >
-                                            <ArrowUp aria-hidden="true" />
-                                        </Button>
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="icon"
-                                            aria-label={`Bajar el puesto ${puesto.cargo}`}
-                                            disabled={
-                                                indice === puestos.length - 1
-                                            }
-                                            onClick={() => mover(indice, 1)}
-                                        >
-                                            <ArrowDown aria-hidden="true" />
-                                        </Button>
+                                        {!conFeDeErratas && (
+                                            <>
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="icon"
+                                                    aria-label={`Subir el puesto ${puesto.cargo}`}
+                                                    disabled={indice === 0}
+                                                    onClick={() =>
+                                                        mover(indice, -1)
+                                                    }
+                                                >
+                                                    <ArrowUp aria-hidden="true" />
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="icon"
+                                                    aria-label={`Bajar el puesto ${puesto.cargo}`}
+                                                    disabled={
+                                                        indice ===
+                                                        puestos.length - 1
+                                                    }
+                                                    onClick={() =>
+                                                        mover(indice, 1)
+                                                    }
+                                                >
+                                                    <ArrowDown aria-hidden="true" />
+                                                </Button>
+                                            </>
+                                        )}
                                         <Button
                                             type="button"
                                             variant="outline"
@@ -198,12 +211,26 @@ export default function ListaDePuestos({
                                             })}
                                             etiquetaConfirmar="Quitar puesto"
                                             peligro
+                                            camposConError={['fe_de_erratas']}
                                         >
-                                            <input
-                                                type="hidden"
-                                                name="version"
-                                                value={convocatoria.version}
-                                            />
+                                            {(errores) => (
+                                                <>
+                                                    <input
+                                                        type="hidden"
+                                                        name="version"
+                                                        value={
+                                                            convocatoria.version
+                                                        }
+                                                    />
+                                                    {conFeDeErratas && (
+                                                        <CampoFeDeErratas
+                                                            error={
+                                                                errores.fe_de_erratas
+                                                            }
+                                                        />
+                                                    )}
+                                                </>
+                                            )}
                                         </DialogoDeAccion>
                                     </div>
                                 )}
@@ -247,6 +274,7 @@ export default function ListaDePuestos({
                     convocatoriaId={convocatoria.id}
                     version={convocatoria.version}
                     grupos={grupos}
+                    conFeDeErratas={conFeDeErratas}
                     alTerminar={() => setEditando(null)}
                 />
             ) : (

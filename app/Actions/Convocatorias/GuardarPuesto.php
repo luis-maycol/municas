@@ -37,10 +37,10 @@ class GuardarPuesto
      *
      * @throws ValidationException
      */
-    public function ejecutar(Convocatoria $convocatoria, ?Puesto $puesto, array $datos, array $requisitos, int $version): Puesto
+    public function ejecutar(Convocatoria $convocatoria, ?Puesto $puesto, array $datos, array $requisitos, int $version, ?string $feDeErratas = null): Puesto
     {
-        return DB::transaction(function () use ($convocatoria, $puesto, $datos, $requisitos, $version): Puesto {
-            $this->guarda->paraEditar($convocatoria, $version);
+        return DB::transaction(function () use ($convocatoria, $puesto, $datos, $requisitos, $version, $feDeErratas): Puesto {
+            $comunicado = $this->guarda->paraEditar($convocatoria, $version, $feDeErratas, 'puestos');
 
             $antes = $puesto?->only(self::CAMPOS) ?? [];
 
@@ -63,7 +63,10 @@ class GuardarPuesto
                 'antes' => array_intersect_key($antes, array_flip($cambiados)),
                 'despues' => array_intersect_key($despues, array_flip($cambiados)),
                 'requisitos' => $cambiosDeRequisitos,
+                ...$comunicado ? ['fe_de_erratas_id' => $comunicado->id] : [],
             ]);
+
+            $this->guarda->verificarQueSigaCompleta($convocatoria);
 
             return $puesto;
         });

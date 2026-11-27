@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Convocatoria;
+use Carbon\CarbonImmutable;
+use Carbon\Exceptions\InvalidFormatException;
+
+/**
+ * Conversión del cronograma entre el formulario y la BD (FR-008, FR-010, R-63). RRHH escribe
+ * fecha y hora de Lima (`AAAA-MM-DDTHH:MM`); se guarda en UTC. En los seis fines de plazo
+ * escribe el último minuto incluido y se guarda el minuto siguiente (23:59 ⇒ 00:00 del día
+ * siguiente); al editar se resta para que el campo muestre lo que escribió.
+ */
+class CronogramaDeLima
+{
+    public const string FORMATO = 'Y-m-d\TH:i';
+
+    private const string ZONA = 'America/Lima';
+
+    /**
+     * Instante UTC de lo que escribió RRHH; `null` si el valor no tiene el formato.
+     */
+    public function aUtc(string $campo, string $valor): ?CarbonImmutable
+    {
+        try {
+            $instante = CarbonImmutable::createFromFormat('!'.self::FORMATO, $valor, self::ZONA);
+        } catch (InvalidFormatException) {
+            return null;
+        }
+
+        if ($instante === null || $instante->format(self::FORMATO) !== $valor) {
+            return null;
+        }
+
+        $instante = $instante->utc();
+
+        return $this->esFinDePlazo($campo) ? $instante->addMinute() : $instante;
+    }
+
+    /**
+     * Lo que el formulario debe mostrar para una columna guardada en UTC.
+     */
+    public function paraFormulario(string $campo, ?CarbonImmutable $instante): ?string
+    {
+        if ($instante === null) {
+            return null;
+        }
+
+        $local = $instante->setTimezone(self::ZONA);
+
+        return ($this->esFinDePlazo($campo) ? $local->subMinute() : $local)->format(self::FORMATO);
+    }
+
+    /**
+     * Las 14 fechas del cronograma como las muestra el formulario.
+     *
+     * @return array<string, string|null>
+     */
+    public function formulario(Convocatoria $convocatoria): array
+    {
+        $valores = [];
+
+        foreach (Convocatoria::CRONOGRAMA as $campo) {
+            $instante = $convocatoria->getAttribute($campo);
+            $valores[$campo] = $this->paraFormulario($campo, $instante instanceof CarbonImmutable ? $instante : null);
+        }
+
+        return $valores;
+    }
+
+    public function esFinDePlazo(string $campo): bool
+    {
+        return in_array($campo, Convocatoria::FINES_DE_PLAZO, true);
+    }
+}
