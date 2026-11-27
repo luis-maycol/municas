@@ -109,6 +109,18 @@ class Municipalidad extends Model
         return $this->hasMany(Invitacion::class, 'tenant_id');
     }
 
+    /**
+     * Convocatorias de la municipalidad. La usan las rutas con `scopeBindings` para resolver
+     * `{convocatoria}` dentro de `{municipalidad}`; el Global Scope de `Convocatoria` sigue
+     * filtrando por el tenant actual.
+     *
+     * @return HasMany<Convocatoria, $this>
+     */
+    public function convocatorias(): HasMany
+    {
+        return $this->hasMany(Convocatoria::class, 'tenant_id');
+    }
+
     public function estaActiva(): bool
     {
         return $this->estado === EstadoMunicipalidad::Activa;

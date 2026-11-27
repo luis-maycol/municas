@@ -3,6 +3,7 @@
 use App\Enums\PeriodoContratado;
 use App\Enums\Rol;
 use App\Models\Auditoria;
+use App\Models\Convocatoria;
 use App\Models\Municipalidad;
 use App\Models\Plan;
 use App\Models\Postulante;
@@ -10,6 +11,7 @@ use App\Models\SolicitudCambioPlan;
 use App\Models\User;
 use App\Services\MunicipalidadActual;
 use App\Services\RelojDeBaseDeDatos;
+use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -344,4 +346,105 @@ function textosDe(string $ruta): string
         'json' => implode("\n", (array) json_decode($contenido, true)),
         default => (string) preg_replace(['#/\*.*?\*/#s', '#^\s*//.*$#m'], '', $contenido),
     };
+}
+
+/*
+|--------------------------------------------------------------------------
+| Convocatorias (feature 004)
+|--------------------------------------------------------------------------
+*/
+
+/**
+ * RRHH con doble factor de la municipalidad, listo para entrar al panel.
+ */
+function rrhhDeConvocatorias(Municipalidad $municipalidad): User
+{
+    app(MunicipalidadActual::class)->limpiar();
+
+    return crearUsuarioGlobal(User::factory()->rrhh($municipalidad)->conDobleFactor());
+}
+
+/**
+ * Ejecuta `$crear` dentro de un contexto global declarado: las factories con BelongsToTenant
+ * fallan cerradas sin él (R-03). Antes limpia el tenant que pudo dejar la última petición de
+ * la prueba (MunicipalidadActual es `scoped`): si no, las filas nuevas tomarían ese tenant.
+ *
+ * @template TResultado
+ *
+ * @param  Closure(): TResultado  $crear
+ * @return TResultado
+ */
+function enContextoGlobal(Closure $crear): mixed
+{
+    app(MunicipalidadActual::class)->limpiar();
+
+    return app(MunicipalidadActual::class)->sinAislamiento($crear);
+}
+
+/**
+ * Borrador de la municipalidad, recargado de la BD para tener todas sus columnas.
+ *
+ * @param  array<string, mixed>  $atributos
+ */
+function borradorDe(Municipalidad $municipalidad, array $atributos = []): Convocatoria
+{
+    return enContextoGlobal(fn (): Convocatoria => Convocatoria::factory()->create(['tenant_id' => $municipalidad->id, ...$atributos])->refresh());
+}
+
+/**
+ * Hora del Primary: las pruebas de plazo fijan las fechas respecto de ella, nunca con
+ * travelTo(), que no mueve el reloj de MySQL (Principio II).
+ */
+function horaDeLaBd(): CarbonImmutable
+{
+    return app(RelojDeBaseDeDatos::class)->ahora();
+}
+
+/**
+ * Convocatoria leída sin aislamiento, como al terminar la petición.
+ */
+function convocatoriaFresca(Convocatoria $convocatoria): ?Convocatoria
+{
+    return consultarSinAislamiento(fn (): ?Convocatoria => Convocatoria::query()->find($convocatoria->id));
+}
+
+/**
+ * Auditorías de una acción, leídas sin aislamiento y en orden de registro.
+ *
+ * @return list<Auditoria>
+ */
+function auditoriasDe(string $accion): array
+{
+    return consultarSinAislamiento(fn (): array => Auditoria::query()->where('accion', $accion)->orderBy('id')->get()->all());
+}
+
+/**
+ * Cronograma completo y en orden como lo escribe RRHH (`AAAA-MM-DDTHH:MM` en hora de Lima),
+ * desde el día siguiente a `$ahora`: 14 días de difusión (siempre 10 hábiles), 5 de
+ * postulación y las etapas posteriores. Los fines son el último minuto incluido (23:59).
+ *
+ * @return array<string, string>
+ */
+function cronogramaDeLima(CarbonImmutable $ahora): array
+{
+    $dia = $ahora->setTimezone('America/Lima')->addDay()->startOfDay();
+    $inicio = fn (int $dias): string => $dia->addDays($dias)->format('Y-m-d').'T08:00';
+    $fin = fn (int $dias): string => $dia->addDays($dias)->format('Y-m-d').'T23:59';
+
+    return [
+        'difusion_inicio_en' => $inicio(0),
+        'difusion_fin_en' => $fin(13),
+        'postulacion_inicio_en' => $inicio(14),
+        'postulacion_cierre_en' => $fin(18),
+        'curricular_inicio_en' => $inicio(19),
+        'curricular_fin_en' => $fin(21),
+        'resultados_curriculares_en' => $inicio(22),
+        'reclamos_inicio_en' => $inicio(22),
+        'reclamos_fin_en' => $fin(23),
+        'absolucion_inicio_en' => $inicio(24),
+        'absolucion_fin_en' => $fin(25),
+        'entrevista_inicio_en' => $inicio(26),
+        'entrevista_fin_en' => $fin(28),
+        'resultados_finales_en' => $inicio(29),
+    ];
 }

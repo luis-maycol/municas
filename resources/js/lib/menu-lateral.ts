@@ -3,6 +3,7 @@ import {
     Building2,
     CreditCard,
     FilePen,
+    FileText,
     Gauge,
     History,
     LayoutGrid,
@@ -23,6 +24,7 @@ import { index as municipalidades } from '@/routes/admin/municipalidades';
 import { index as planes } from '@/routes/admin/planes';
 import { show as perfilDelPostulante } from '@/routes/postulante/perfil';
 import { index as auditoria } from '@/routes/rrhh/auditoria';
+import { index as convocatorias } from '@/routes/rrhh/convocatorias';
 import { show as miPlan } from '@/routes/rrhh/plan';
 import { index as usuarios } from '@/routes/rrhh/usuarios';
 import type { NavItem } from '@/types';
@@ -132,6 +134,16 @@ export function seccionesDelMenu(
             icon: CreditCard,
         });
         secciones.push(
+            {
+                titulo: 'Procesos CAS',
+                items: [
+                    {
+                        title: 'Convocatorias',
+                        href: convocatorias(municipalidadSlug),
+                        icon: FileText,
+                    },
+                ],
+            },
             {
                 titulo: 'Personal',
                 items: [

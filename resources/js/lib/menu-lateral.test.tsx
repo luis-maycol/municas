@@ -61,6 +61,7 @@ test('RRHH ve sus secciones dentro de su municipalidad', () => {
                 ['Mi plan', '/huamanga/rrhh/plan'],
             ],
         ],
+        ['Procesos CAS', [['Convocatorias', '/huamanga/rrhh/convocatorias']]],
         ['Personal', [['Usuarios', '/huamanga/rrhh/usuarios']]],
         ['Supervisión', [['Auditoría', '/huamanga/rrhh/auditoria']]],
     ]);

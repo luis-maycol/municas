@@ -29,3 +29,11 @@ export function formatearSolesCorto(centimos: number): string {
 
     return formatearSoles(centimos);
 }
+
+/**
+ * Remuneración mensual de un puesto CAS (FR-002): mismo formato que los precios, «S/ 2,500.00».
+ * Es un sueldo, no un precio de MuniCAS: no lleva la nota «incluye IGV» de los planes (002).
+ */
+export function formatearRemuneracion(centimos: number): string {
+    return formatearSoles(centimos);
+}

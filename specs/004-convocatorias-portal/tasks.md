@@ -132,14 +132,14 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 
 ### Tests for User Story 1 ⚠️
 
-- [ ] T293 [P] [US1] Prueba `tests/Feature/Convocatorias/BorradorTest.php` (rojo hasta T297) (US1-1 a US1-4 y US1-6; FR-001 a FR-004):
+- [x] T293 [P] [US1] Prueba `tests/Feature/Convocatorias/BorradorTest.php` (rojo hasta T297) (US1-1 a US1-4 y US1-6; FR-001 a FR-004):
     - Crear un borrador con código y objeto, y la auditoría `convocatoria.creada`.
     - El código es único por municipalidad, y el mismo código se acepta en otra.
     - Agregar, editar, reordenar y quitar puestos y requisitos; los requisitos conservan su `id` al editar.
     - Rechazos: 0 plazas, remuneración `0`, más de 2 decimales y un puesto sin requisito de `formacion`.
     - Eliminar un borrador quita sus hijos; una convocatoria con `publicada_en` no se elimina; eliminar un borrador que es origen de una copia deja la copia con `origen_id` nulo, sin error de FK.
     - Una `version` desfasada da 422.
-- [ ] T294 [P] [US1] Prueba `tests/Feature/Convocatorias/AccesoTest.php` (rojo hasta T297) con un dataset de rutas `rrhh.convocatorias.*` y `rrhh.puestos.*` (FR-005, FR-038, SC-008):
+- [x] T294 [P] [US1] Prueba `tests/Feature/Convocatorias/AccesoTest.php` (rojo hasta T297) con un dataset de rutas `rrhh.convocatorias.*` y `rrhh.puestos.*` (FR-005, FR-038, SC-008):
     - 403 para un evaluador y un postulante.
     - 404 para un RRHH de otra municipalidad, idéntico al de un ID inexistente.
     - Con la municipalidad suspendida, las escrituras se rechazan por `solo.lectura`.
@@ -148,7 +148,7 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 
 ### Implementation for User Story 1
 
-- [ ] T295 [US1] Crear los FormRequest en `app/Http/Requests/Rrhh/` (FR-001 a FR-003):
+- [x] T295 [US1] Crear los FormRequest en `app/Http/Requests/Rrhh/` (FR-001 a FR-003):
     - `GuardarConvocatoriaRequest`: `codigo` obligatorio, máximo 60, único en la municipalidad con el Global Scope; `objeto` obligatorio, máximo 1 000; `version` entero.
     - `GuardarPuestoRequest`:
         - `cargo` y `unidad_organica` obligatorios, máximo 150.
@@ -160,15 +160,15 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 
     Mensajes en español que dicen qué hacer.
 
-- [ ] T296 [US1] Crear en `app/Actions/Convocatorias/` las acciones `CrearConvocatoria`, `EditarConvocatoria`, `EliminarBorrador`, `GuardarPuesto`, `QuitarPuesto` y `OrdenarPuestos`, para el camino del borrador (R-66; `data-model.md`, «Eliminación de un borrador»; FR-001 a FR-004):
+- [x] T296 [US1] Crear en `app/Actions/Convocatorias/` las acciones `CrearConvocatoria`, `EditarConvocatoria`, `EliminarBorrador`, `GuardarPuesto`, `QuitarPuesto` y `OrdenarPuestos`, para el camino del borrador (R-66; `data-model.md`, «Eliminación de un borrador»; FR-001 a FR-004):
     - **Guarda**: `UPDATE` condicional con `version` y `estado = 'borrador'`.
     - **`GuardarPuesto`**: conserva los requisitos con `id`, crea los nuevos y borra los ausentes.
     - **`EliminarBorrador`**: en la misma transacción, primero `origen_id = NULL` en las convocatorias copiadas de este borrador, y luego el borrado explícito en orden con `publicada_en IS NULL`; los objetos del almacenamiento se borran después del commit.
     - **Auditoría**: `convocatoria.creada`, `.editada` (antes y después) y `.eliminada`.
-- [ ] T297 [US1] Crear `app/Http/Controllers/Rrhh/ConvocatoriaController.php` (`index`, `create`, `store`, `show`, `update`, `destroy`) y `app/Http/Controllers/Rrhh/PuestoController.php` (`store`, `update`, `destroy`, `ordenar`), según `contracts/rutas-http.md`, con `Inertia::render` y `Inertia::flash('toast')` (deja en verde T293 y T294).
+- [x] T297 [US1] Crear `app/Http/Controllers/Rrhh/ConvocatoriaController.php` (`index`, `create`, `store`, `show`, `update`, `destroy`) y `app/Http/Controllers/Rrhh/PuestoController.php` (`store`, `update`, `destroy`, `ordenar`), según `contracts/rutas-http.md`, con `Inertia::render` y `Inertia::flash('toast')` (deja en verde T293 y T294).
     - Registrar las rutas en `routes/rrhh.php`.
     - La lista pagina de 20 en 20 y muestra el estado efectivo con `RelojDeBaseDeDatos::ahora()`.
-- [ ] T298 [US1] Crear las pantallas del panel según `docs/design.md` (densidad de panel, componentes shadcn/ui existentes; FR-001 a FR-003):
+- [x] T298 [US1] Crear las pantallas del panel según `docs/design.md` (densidad de panel, componentes shadcn/ui existentes; FR-001 a FR-003):
     - `resources/js/pages/rrhh/convocatorias/index.tsx`: tabla con código, estado como insignia y cierre en hora de Lima, y estado vacío con «Crear convocatoria».
     - `resources/js/pages/rrhh/convocatorias/create.tsx`.
     - `resources/js/pages/rrhh/convocatorias/show.tsx`, con las pestañas «Datos» y «Puestos» por ahora.
@@ -506,6 +506,7 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 - [ ] T363 🧑 USUARIO Recorrer en local los escenarios 1 a 17 de `quickstart.md` y registrarlos en `checklists/verificacion-manual.md`. Incluye las pantallas del panel, que requieren sesión: las revisa el usuario (Regla 11), con teclado, NVDA o Narrador, y Lighthouse a 390, 768 y 1024 px (SC-001, SC-009, SC-010, SC-011).
 - [ ] T364 🧑 USUARIO **Producción**, tras fusionar la 004 a `main` (requiere T324 a T327): comprobar P1 a P4 de `quickstart.md` (P5 se ejecuta en la sesión de pruebas de carga) y que `Provincia::count()` sea 196, y registrarlo en `checklists/verificacion-manual.md` (FR-016, FR-034, SC-003, R-67, R-68).
 - [ ] T367 [P] Crear el script k6 `tests/carga/portal.js` (k6 aprobado el 2026-11-14) para SC-003: 1 000 visitantes virtuales durante el último minuto antes de un cierre, repartidos entre `/convocatorias` con filtros y el detalle de una convocatoria en postulación; la URL base y los identificadores salen de variables de entorno (`__ENV.BASE_URL`, sin dominio escrito); umbrales `http_req_duration: ['p(95)<1000']` y `http_req_failed: ['rate==0']`; un comentario inicial con cómo ejecutarlo. Se comprueba con `k6 inspect tests/carga/portal.js`; la ejecución contra producción queda para la sesión de pruebas de carga (quickstart, P5) (SC-003, R-79).
+- [ ] T368 Hacer que `tests/Arch/AislamientoTest.php` pase también cuando se corre solo (`php artisan test tests/Arch/AislamientoTest.php`). Hoy falla «todo modelo con columna tenant_id usa BelongsToTenant» porque `municas_test` queda a medio revertir tras las pruebas de `tests/Migraciones` (`DatabaseMigrations`) y ese archivo no vuelve a migrar. Detectado al implementar la Phase 2 (2026-11-26); anotado a pedido del usuario para corregirlo en el cierre.
 - [ ] T365 Cerrar la feature: revisar que `checklists/verificacion-manual.md` esté completa, correr `composer check` y `npm run check`, y resumir resultados y pendientes (SC-001 a SC-011). Pendientes conocidos: el respaldo de `municas-archivos`, que se decide en la 005, y la ejecución de `tests/carga/portal.js` contra producción en la sesión de pruebas de carga.
 
 ---
