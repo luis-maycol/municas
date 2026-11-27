@@ -36,8 +36,8 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 
 **Purpose**: dependencia aprobada, disco de archivos, configuración y datos del INEI.
 
-- [ ] T278 Instalar `league/flysystem-aws-s3-v3` con `composer require league/flysystem-aws-s3-v3`. Es la única dependencia nueva, aprobada por el usuario el 2026-11-25 y justificada en el Complexity Tracking de `plan.md` (R-67).
-- [ ] T279 [P] Agregar el disco `archivos` en `config/filesystems.php` (R-67):
+- [x] T278 Instalar `league/flysystem-aws-s3-v3` con `composer require league/flysystem-aws-s3-v3`. Es la única dependencia nueva, aprobada por el usuario el 2026-11-25 y justificada en el Complexity Tracking de `plan.md` (R-67).
+- [x] T279 [P] Agregar el disco `archivos` en `config/filesystems.php` (R-67):
     - `driver` sale de `env('ARCHIVOS_DRIVER', 'local')`.
     - En local: `root` es `storage_path('app/archivos')`, con `serve => true`.
     - En `s3`: `key` de `R2_ARCHIVOS_ACCESS_KEY_ID`, `secret` de `R2_ARCHIVOS_SECRET_ACCESS_KEY`, `region` de `R2_ARCHIVOS_REGION` (por defecto `auto`), `bucket` de `R2_ARCHIVOS_BUCKET`, `endpoint` de `R2_ARCHIVOS_ENDPOINT` y `use_path_style_endpoint => true`.
@@ -45,7 +45,7 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 
     Además: agregar las variables vacías a `.env.example` y `ARCHIVOS_DRIVER=local` a `phpunit.xml`.
 
-- [ ] T280 [P] Ampliar `config/municas.php` con:
+- [x] T280 [P] Ampliar `config/municas.php` con:
     - `cache_convocatorias = (bool) env('MUNICAS_CACHE_CONVOCATORIAS', true)` y `cache_convocatorias_segundos = 3600` (R-69).
     - `difusion_minima_dias_habiles = 10` (FR-009, R-81).
     - `documento_max_bytes = 10485760` (FR-015).
@@ -54,7 +54,7 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 
     Agregar `MUNICAS_CACHE_CONVOCATORIAS=true` a `.env.example`.
 
-- [ ] T281 [P] Crear `database/data/ubigeo-provincias.csv` (carpeta aprobada el 2026-11-25) con la cabecera `codigo_provincia,provincia,codigo_departamento,departamento` y las 196 provincias de los 25 departamentos (24 más el Callao), con codificación del INEI (no de RENIEC) (R-62).
+- [x] T281 [P] Crear `database/data/ubigeo-provincias.csv` (carpeta aprobada el 2026-11-25) con la cabecera `codigo_provincia,provincia,codigo_departamento,departamento` y las 196 provincias de los 25 departamentos (24 más el Callao), con codificación del INEI (no de RENIEC) (R-62).
     - **Fuente**: el Sistema de Información Distrital del INEI o la edición más reciente del Directorio Nacional de Municipalidades.
     - **Cotejo**: con una segunda lista de codificación INEI.
     - **Registro**: en el mismo commit, completar en `research.md` (R-62) la fuente usada, su edición, la fecha de consulta, la lista del cotejo y su resultado. Es la única edición de specs permitida en esta tarea.
@@ -293,10 +293,10 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
     - Pestaña «Documentos»: subida con barra de progreso accesible (`progress` con etiqueta), estado `pendiente`, `verificado` o `rechazado` mediante recarga parcial `only: ['documentos']`, y vista previa.
     - Botón «Publicar» con diálogo de confirmación y lista de faltantes.
     - Campo «Fe de erratas» obligatorio cuando `edicion = con_fe_de_erratas`, y avisos de solo lectura cuando no se puede editar.
-- [ ] T324 🧑 USUARIO [US2] **Panel de Cloudflare, R2**: crear el bucket privado `municas-archivos`, separado de `municas-respaldos`, sin acceso público ni dominio público (`r2.dev` ni propio) (quickstart, «Tareas manuales de infraestructura», paso 1; R-67).
-- [ ] T325 🧑 USUARIO [US2] **Panel de Cloudflare, R2**: en `municas-archivos`, Settings → CORS Policy, la regla del quickstart: `AllowedOrigins` `https://<DOMINIO>`, `AllowedMethods` `PUT`, `AllowedHeaders` `content-type`, `MaxAgeSeconds` 3600 (paso 2; R-67).
-- [ ] T326 🧑 USUARIO [US2] **Panel de Cloudflare, R2**: crear un token «Object Read & Write» limitado al bucket `municas-archivos` y guardar el Access Key ID, el Secret y el endpoint S3 de la cuenta en el gestor de contraseñas (paso 3; R-67).
-- [ ] T327 🧑 USUARIO [US2] **Servidor**: agregar a `/var/www/municas/shared/.env`, con el bloque del quickstart y `read -rs` para las claves, `ARCHIVOS_DRIVER=s3`, `R2_ARCHIVOS_BUCKET`, `R2_ARCHIVOS_ENDPOINT`, `R2_ARCHIVOS_REGION=auto`, `R2_ARCHIVOS_ACCESS_KEY_ID`, `R2_ARCHIVOS_SECRET_ACCESS_KEY` y `MUNICAS_CACHE_CONVOCATORIAS=true`. Comprobar que no haya nombres repetidos con `cut -d= -f1 | sort | uniq -d`. Debe estar hecho antes de fusionar la 004 a `main` (R-67, R-69).
+- [x] T324 🧑 USUARIO [US2] **Panel de Cloudflare, R2**: crear el bucket privado `municas-archivos`, separado de `municas-respaldos`, sin acceso público ni dominio público (`r2.dev` ni propio) (quickstart, «Tareas manuales de infraestructura», paso 1; R-67).
+- [x] T325 🧑 USUARIO [US2] **Panel de Cloudflare, R2**: en `municas-archivos`, Settings → CORS Policy, la regla del quickstart: `AllowedOrigins` `https://<DOMINIO>`, `AllowedMethods` `PUT`, `AllowedHeaders` `content-type`, `MaxAgeSeconds` 3600 (paso 2; R-67).
+- [x] T326 🧑 USUARIO [US2] **Panel de Cloudflare, R2**: crear un token «Object Read & Write» limitado al bucket `municas-archivos` y guardar el Access Key ID, el Secret y el endpoint S3 de la cuenta en el gestor de contraseñas (paso 3; R-67).
+- [x] T327 🧑 USUARIO [US2] **Servidor**: agregar a `/var/www/municas/shared/.env`, con el bloque del quickstart y `read -rs` para las claves, `ARCHIVOS_DRIVER=s3`, `R2_ARCHIVOS_BUCKET`, `R2_ARCHIVOS_ENDPOINT`, `R2_ARCHIVOS_REGION=auto`, `R2_ARCHIVOS_ACCESS_KEY_ID`, `R2_ARCHIVOS_SECRET_ACCESS_KEY` y `MUNICAS_CACHE_CONVOCATORIAS=true`. Comprobar que no haya nombres repetidos con `cut -d= -f1 | sort | uniq -d`. Debe estar hecho antes de fusionar la 004 a `main` (R-67, R-69).
 
 **Checkpoint**: US1 y US2 permiten crear y publicar convocatorias completas.
 

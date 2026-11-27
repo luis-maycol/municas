@@ -60,6 +60,34 @@ return [
             'report' => false,
         ],
 
+        /*
+        | Documentos de las convocatorias (feature 004, R-67). En producción es el
+        | bucket privado municas-archivos de Cloudflare R2; en local, una carpeta de
+        | storage que también firma URL temporales; en las pruebas, Storage::fake().
+        | Los PDF nunca pasan por PHP: se suben y descargan con URL prefirmadas.
+        */
+
+        'archivos' => env('ARCHIVOS_DRIVER', 'local') === 's3'
+            ? [
+                'driver' => 's3',
+                'key' => env('R2_ARCHIVOS_ACCESS_KEY_ID'),
+                'secret' => env('R2_ARCHIVOS_SECRET_ACCESS_KEY'),
+                'region' => env('R2_ARCHIVOS_REGION', 'auto'),
+                'bucket' => env('R2_ARCHIVOS_BUCKET'),
+                'endpoint' => env('R2_ARCHIVOS_ENDPOINT'),
+                'use_path_style_endpoint' => true,
+                'throw' => true,
+                'report' => true,
+            ]
+            : [
+                'driver' => 'local',
+                'root' => storage_path('app/archivos'),
+                'url' => rtrim((string) env('APP_URL', 'http://localhost'), '/').'/archivos',
+                'serve' => true,
+                'throw' => true,
+                'report' => true,
+            ],
+
     ],
 
     /*

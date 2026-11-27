@@ -35,6 +35,7 @@ return [
         'politica-privacidad',
         'passkeys',
         'demo',
+        'archivos',
     ],
 
     'invitacion_dias' => 7,
@@ -102,6 +103,33 @@ return [
     'cache_planes' => (bool) env('MUNICAS_CACHE_PLANES', true),
 
     'cache_planes_segundos' => 3600,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Convocatorias y portal público (feature 004)
+    |--------------------------------------------------------------------------
+    |
+    | Caché del portal con su interruptor para medir sin ella (FR-034, R-69);
+    | días hábiles mínimos de difusión en Talento Perú (FR-009, R-81); tamaño
+    | máximo de cada documento (FR-015); vigencia de las URL prefirmadas de
+    | subida y descarga (R-67, R-68) y horas tras las que se limpian los
+    | documentos que nunca se confirmaron (R-67).
+    |
+    */
+
+    'cache_convocatorias' => (bool) env('MUNICAS_CACHE_CONVOCATORIAS', true),
+
+    'cache_convocatorias_segundos' => 3600,
+
+    'difusion_minima_dias_habiles' => 10,
+
+    'documento_max_bytes' => 10485760,
+
+    'subida_minutos' => 15,
+
+    'descarga_minutos' => 5,
+
+    'documentos_pendientes_horas' => 24,
 
     /*
     |--------------------------------------------------------------------------
