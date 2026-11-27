@@ -52,6 +52,7 @@ Route::delete('convocatorias/{convocatoria}', [ConvocatoriaController::class, 'd
 Route::scopeBindings()->whereNumber(['convocatoria', 'puesto', 'documento'])->group(function (): void {
     Route::post('convocatorias/{convocatoria}/publicar', [ConvocatoriaController::class, 'publicar'])->name('convocatorias.publicar');
     Route::post('convocatorias/{convocatoria}/cancelar', [ConvocatoriaController::class, 'cancelar'])->name('convocatorias.cancelar');
+    Route::post('convocatorias/{convocatoria}/copiar', [ConvocatoriaController::class, 'copiar'])->name('convocatorias.copiar');
     Route::post('convocatorias/{convocatoria}/comunicados', [ComunicadoController::class, 'store'])->name('comunicados.store');
 
     Route::post('convocatorias/{convocatoria}/puestos', [PuestoController::class, 'store'])->name('puestos.store');

@@ -13,9 +13,17 @@ import FormularioProrroga from '@/components/convocatorias/formulario-prorroga';
 import ListaDePuestos from '@/components/convocatorias/lista-de-puestos';
 import Pestanas from '@/components/convocatorias/pestanas';
 import DialogoDeAccion from '@/components/dialogo-de-accion';
+import { Campo } from '@/components/municipalidad-formulario';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Input } from '@/components/ui/input';
 import { finDePlazo } from '@/lib/fecha';
-import { destroy, index, publicar, show } from '@/routes/rrhh/convocatorias';
+import {
+    copiar,
+    destroy,
+    index,
+    publicar,
+    show,
+} from '@/routes/rrhh/convocatorias';
 import type {
     ComunicadoDelPanel,
     ConvocatoriaDelPanel,
@@ -165,6 +173,50 @@ export default function DetalleDeConvocatoria({
                             </p>
                         )}
                     </div>
+                    <DialogoDeAccion
+                        disparador="Nueva convocatoria a partir de esta"
+                        titulo="Nueva convocatoria a partir de esta"
+                        descripcion={
+                            <>
+                                Se crea un borrador con el objeto, las
+                                bonificaciones, los puestos con sus requisitos y
+                                la configuración de la evaluación. No se copian
+                                las fechas del cronograma, el comité, los
+                                documentos, los comunicados ni las prórrogas.
+                                Esta convocatoria no cambia.
+                            </>
+                        }
+                        accion={copiar.form(argumentos)}
+                        etiquetaConfirmar="Crear borrador"
+                        camposConError={['codigo']}
+                        tamanoDisparador="default"
+                        claseDisparador="w-full sm:w-auto"
+                        motivoDeshabilitado={
+                            suspendida ? MOTIVO_SOLO_LECTURA : undefined
+                        }
+                    >
+                        {(errores) => (
+                            <Campo
+                                id="copia-codigo"
+                                etiqueta="Código de la convocatoria nueva"
+                                ayuda="Por ejemplo, CAS N.° 010-2026-MDS/CS. Máximo 60 caracteres; no puede repetirse en la municipalidad."
+                                error={errores.codigo}
+                            >
+                                {(describedBy) => (
+                                    <Input
+                                        id="copia-codigo"
+                                        name="codigo"
+                                        maxLength={60}
+                                        required
+                                        aria-invalid={
+                                            errores.codigo ? true : undefined
+                                        }
+                                        aria-describedby={describedBy}
+                                    />
+                                )}
+                            </Campo>
+                        )}
+                    </DialogoDeAccion>
                     {cancelable && (
                         <DialogoDeCancelacion
                             slug={slug}

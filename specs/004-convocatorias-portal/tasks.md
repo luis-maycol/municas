@@ -452,7 +452,7 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 
 ### Tests for User Story 6 ⚠️
 
-- [ ] T353 [P] [US6] Prueba `tests/Feature/Convocatorias/CopiarTest.php` (rojo hasta T354) (US6-1 a US6-4; FR-028):
+- [x] T353 [P] [US6] Prueba `tests/Feature/Convocatorias/CopiarTest.php` (rojo hasta T354) (US6-1 a US6-4; FR-028):
     - Copia objeto, bonificaciones, puestos, requisitos (con `id` nuevos) y etapas de evaluación.
     - No copia fechas, comité, documentos, comunicados, prórrogas ni `afectada_por_suspension`.
     - `origen_id` y la auditoría `convocatoria.copiada`.
@@ -462,8 +462,8 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 
 ### Implementation for User Story 6
 
-- [ ] T354 [US6] Crear la acción `CopiarConvocatoria` (R-76) y la ruta `rrhh.convocatorias.copiar`, con `codigo` nuevo validado como en `GuardarConvocatoriaRequest` y redirección al borrador (FR-028; deja en verde T353).
-- [ ] T355 [US6] Agregar en `show.tsx` la acción «Nueva convocatoria a partir de esta», con un diálogo que pide el código nuevo y explica qué se copia y qué no (FR-028).
+- [x] T354 [US6] Crear la acción `CopiarConvocatoria` (R-76) y la ruta `rrhh.convocatorias.copiar`, con `codigo` nuevo validado como en `GuardarConvocatoriaRequest` y redirección al borrador (FR-028; deja en verde T353).
+- [x] T355 [US6] Agregar en `show.tsx` la acción «Nueva convocatoria a partir de esta», con un diálogo que pide el código nuevo y explica qué se copia y qué no (FR-028).
 
 **Checkpoint**: volver a convocar toma minutos (SC-002).
 

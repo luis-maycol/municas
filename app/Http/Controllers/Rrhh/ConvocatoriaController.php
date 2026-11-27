@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Rrhh;
 
 use App\Actions\Convocatorias\CancelarConvocatoria;
+use App\Actions\Convocatorias\CopiarConvocatoria;
 use App\Actions\Convocatorias\CrearConvocatoria;
 use App\Actions\Convocatorias\EditarConvocatoria;
 use App\Actions\Convocatorias\EliminarBorrador;
@@ -15,6 +16,7 @@ use App\Enums\TipoEtapaEvaluacion;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Rrhh\CambioDeConvocatoriaRequest;
 use App\Http\Requests\Rrhh\CancelarConvocatoriaRequest;
+use App\Http\Requests\Rrhh\CopiarConvocatoriaRequest;
 use App\Http\Requests\Rrhh\GuardarConvocatoriaRequest;
 use App\Models\ComiteMiembro;
 use App\Models\Comunicado;
@@ -198,6 +200,19 @@ class ConvocatoriaController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => "Se canceló la convocatoria {$convocatoria->codigo} y se publicó el comunicado."]);
 
         return to_route('rrhh.convocatorias.show', [$municipalidad, $convocatoria]);
+    }
+
+    /**
+     * Borrador nuevo a partir de esta convocatoria (FR-028); redirige a la copia para completar
+     * fechas, comité y documentos.
+     */
+    public function copiar(CopiarConvocatoriaRequest $request, Municipalidad $municipalidad, Convocatoria $convocatoria, CopiarConvocatoria $copiar): RedirectResponse
+    {
+        $copia = $copiar->ejecutar($convocatoria, $request->codigo());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Se creó el borrador {$copia->codigo} a partir de {$convocatoria->codigo}. Falta completar el cronograma, el comité y los documentos."]);
+
+        return to_route('rrhh.convocatorias.show', [$municipalidad, $copia]);
     }
 
     public function destroy(Municipalidad $municipalidad, Convocatoria $convocatoria, EliminarBorrador $eliminar): RedirectResponse

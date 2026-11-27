@@ -3,6 +3,7 @@
 use App\Actions\Convocatorias\CambiarEtapasPosteriores;
 use App\Actions\Convocatorias\CancelarConvocatoria;
 use App\Actions\Convocatorias\ConfirmarSubidaDeDocumento;
+use App\Actions\Convocatorias\CopiarConvocatoria;
 use App\Actions\Convocatorias\CrearConvocatoria;
 use App\Actions\Convocatorias\EditarConvocatoria;
 use App\Actions\Convocatorias\EliminarBorrador;
@@ -366,6 +367,7 @@ function intentosDeAdelantarElCierre(): array
             ->ejecutar($c, ['curricular_inicio_en' => $c->postulacion_cierre_en?->subDay()], 'Se adelanta la evaluación.', $c->version),
         ConfirmarSubidaDeDocumento::class => fn (Convocatoria $c) => app(ConfirmarSubidaDeDocumento::class)
             ->ejecutar($c, DocumentoConvocatoria::factory()->de($c)->create(['tipo' => TipoDocumento::FormatoDeclaracion]), null, 'Fe de erratas.'),
+        CopiarConvocatoria::class => fn (Convocatoria $c) => app(CopiarConvocatoria::class)->ejecutar($c, 'CAS COPIA'),
         CrearConvocatoria::class => fn () => app(CrearConvocatoria::class)->ejecutar(['codigo' => 'CAS NUEVA', 'objeto' => 'Otra convocatoria.']),
         EditarConvocatoria::class => fn (Convocatoria $c) => app(EditarConvocatoria::class)
             ->ejecutar($c, ['codigo' => $c->codigo, 'objeto' => 'Otro objeto.'], $c->version, 'Fe de erratas.'),
