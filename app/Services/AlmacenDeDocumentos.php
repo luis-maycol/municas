@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Convocatoria;
+use App\Models\DocumentoConvocatoria;
+use Carbon\CarbonImmutable;
+use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+/**
+ * Puerto del almacenamiento de documentos (Principio V, R-67, R-68, contracts/servicios-y-
+ * trabajos.md): el único lugar que conoce el disco `archivos`, las claves y las URL temporales.
+ * Los PDF nunca pasan por PHP al subirse ni al descargarse (Regla 4): se usan URL prefirmadas.
+ *
+ * El vencimiento de las URL sale de `REQUEST_TIME` de PHP, no de la BD ni de `now()`: no es hora
+ * de negocio (el proveedor firma con la hora de PHP de todos modos) y leer la BD en cada
+ * descarga del pico sería una consulta extra (Complexity Tracking de plan.md).
+ */
+class AlmacenDeDocumentos
+{
+    private const string DISCO = 'archivos';
+
+    /**
+     * `tenants/{tenant_id}/convocatorias/{convocatoria_id}/{uuid}.pdf` (Regla 4).
+     */
+    public function claveNueva(Convocatoria $convocatoria): string
+    {
+        return "tenants/{$convocatoria->tenant_id}/convocatorias/{$convocatoria->id}/".Str::uuid()->toString().'.pdf';
+    }
+
+    /**
+     * URL prefirmada para el `PUT` directo del navegador, con las cabeceras que debe enviar. Vence
+     * a los `subida_minutos` de la petición.
+     *
+     * @return array{url: string, headers: array<string, string>, vence_en: CarbonImmutable}
+     */
+    public function urlDeSubida(string $clave, int $tamanoBytes): array
+    {
+        $venceEn = $this->horaDeLaPeticion()->addMinutes((int) config('municas.subida_minutos'));
+
+        // El tamaño declarado entra en la firma: R2 rechaza un archivo de otro tamaño.
+        $firmada = $this->disco()->temporaryUploadUrl($clave, $venceEn, ['ContentType' => 'application/pdf', 'ContentLength' => $tamanoBytes]);
+        $cabeceras = [];
+
+        foreach ((array) ($firmada['headers'] ?? []) as $nombre => $valor) {
+            // El navegador pone `Host` y `Content-Length` por su cuenta y no deja fijarlas.
+            if (in_array(strtolower((string) $nombre), ['host', 'content-length'], true)) {
+                continue;
+            }
+
+            $cabeceras[(string) $nombre] = is_array($valor) ? implode(', ', array_map(strval(...), $valor)) : (string) $valor;
+        }
+
+        return [
+            'url' => (string) $firmada['url'],
+            'headers' => ['Content-Type' => 'application/pdf', ...$cabeceras],
+            'vence_en' => $venceEn,
+        ];
+    }
+
+    /**
+     * URL temporal de descarga que el navegador recibe en una redirección (R-68).
+     */
+    public function urlDeDescarga(DocumentoConvocatoria $documento): string
+    {
+        $nombre = str_replace(['"', '\\', "\r", "\n"], '', $documento->nombre);
+
+        return $this->disco()->temporaryUrl(
+            $documento->clave,
+            $this->horaDeLaPeticion()->addMinutes((int) config('municas.descarga_minutos')),
+            [
+                'ResponseContentDisposition' => 'attachment; filename="'.$nombre.'.pdf"',
+                'ResponseContentType' => 'application/pdf',
+            ],
+        );
+    }
+
+    /**
+     * Tamaño real en bytes, o nulo si el objeto no existe.
+     */
+    public function tamano(string $clave): ?int
+    {
+        return $this->disco()->exists($clave) ? $this->disco()->size($clave) : null;
+    }
+
+    /**
+     * Flujo de lectura del objeto, para recorrerlo por partes sin cargarlo en memoria; nulo si
+     * no se pudo abrir. Quien lo abre lo cierra.
+     *
+     * @return resource|null
+     */
+    public function abrir(string $clave)
+    {
+        $flujo = $this->disco()->readStream($clave);
+
+        return is_resource($flujo) ? $flujo : null;
+    }
+
+    /**
+     * Solo pendientes, rechazados o de borradores eliminados (R-67).
+     */
+    public function borrar(string $clave): void
+    {
+        $this->disco()->delete($clave);
+    }
+
+    private function horaDeLaPeticion(): CarbonImmutable
+    {
+        return CarbonImmutable::createFromTimestamp((int) ($_SERVER['REQUEST_TIME'] ?? time()), 'UTC');
+    }
+
+    private function disco(): FilesystemAdapter
+    {
+        return Storage::disk(self::DISCO);
+    }
+}

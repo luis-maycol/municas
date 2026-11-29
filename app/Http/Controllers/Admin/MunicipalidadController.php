@@ -15,6 +15,7 @@ use App\Models\Invitacion;
 use App\Models\Municipalidad;
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\CatalogoDeConvocatorias;
 use App\Services\MetricasDeUso;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -117,15 +118,17 @@ class MunicipalidadController extends Controller
 
     /**
      * Si cambian el plan o el periodo, `AsignarPlan` fija el precio vigente y audita
-     * `municipalidad.plan_cambiado` con origen `edicion` (FR-009, R-23).
+     * `municipalidad.plan_cambiado` con origen `edicion` (FR-009, R-23). La razón social se ve en
+     * el portal: su caché se borra después del commit (FR-034).
      */
-    public function update(ActualizarMunicipalidadRequest $request, Municipalidad $municipalidad, AsignarPlan $asignarPlan): RedirectResponse
+    public function update(ActualizarMunicipalidadRequest $request, Municipalidad $municipalidad, AsignarPlan $asignarPlan, CatalogoDeConvocatorias $catalogo): RedirectResponse
     {
         $plan = Plan::query()->findOrFail($request->integer('plan_id'));
         $periodo = PeriodoContratado::from($request->string('periodo')->toString());
 
-        DB::transaction(function () use ($request, $municipalidad, $plan, $periodo, $asignarPlan): void {
+        DB::transaction(function () use ($request, $municipalidad, $plan, $periodo, $asignarPlan, $catalogo): void {
             $municipalidad->update($request->safe()->only(['razon_social', 'ruc', 'ubigeo', 'tipo']));
+            $catalogo->invalidarMunicipalidad($municipalidad);
 
             if ($municipalidad->plan_id !== $plan->id || $municipalidad->periodo !== $periodo) {
                 $asignarPlan->ejecutar($municipalidad, $plan, $periodo, 'edicion');

@@ -6,7 +6,7 @@ import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import AuthDosColumnasLayout from '@/layouts/auth/auth-dos-columnas-layout';
 import PostulanteLayout from '@/layouts/postulante-layout';
-import PublicoLayout from '@/layouts/publico-layout';
+import PublicoLayout, { PortalLayout } from '@/layouts/publico-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import PostulanteConfiguracionLayout from '@/layouts/settings/postulante-configuracion-layout';
 import { cargarLayoutDePagina, layoutDePagina } from '@/lib/layout-de-pagina';
@@ -109,4 +109,11 @@ test('los layouts y el proveedor de tooltips quedan fuera del bundle inicial', (
             ),
         ).toEqual([]);
     }
+});
+
+test('las páginas del portal usan el layout público con la barra y el pie de la landing', async () => {
+    expect(await layoutCargado('portal/index')).toBe(PortalLayout);
+    expect(await layoutCargado('portal/convocatoria', paginaDe('rrhh'))).toBe(
+        PortalLayout,
+    );
 });

@@ -5,6 +5,7 @@ namespace App\Actions\Municipalidades;
 use App\Enums\EstadoMunicipalidad;
 use App\Models\Municipalidad;
 use App\Services\Auditor;
+use App\Services\CatalogoDeConvocatorias;
 use App\Services\RelojDeBaseDeDatos;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -18,6 +19,7 @@ class DarDeBajaMunicipalidad
     public function __construct(
         private readonly RelojDeBaseDeDatos $reloj,
         private readonly Auditor $auditor,
+        private readonly CatalogoDeConvocatorias $catalogo,
     ) {}
 
     /**
@@ -44,6 +46,9 @@ class DarDeBajaMunicipalidad
             $this->auditor->registrar('municipalidad.dada_de_baja', $municipalidad, [
                 'estado_anterior' => $estadoAnterior->value,
             ]);
+
+            // El portal muestra el estado de la municipalidad (FR-034).
+            $this->catalogo->invalidarMunicipalidad($municipalidad);
 
             return $municipalidad;
         });

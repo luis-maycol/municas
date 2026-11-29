@@ -2,6 +2,7 @@
 
 use App\Contracts\ConvocatoriasPublicadasDeLaMunicipalidad;
 use App\Models\Auditoria;
+use App\Models\Convocatoria;
 use App\Models\Municipalidad;
 use App\Services\MunicipalidadActual;
 use Illuminate\Database\Eloquent\Collection;
@@ -66,4 +67,24 @@ test('con convocatorias publicadas el identificador no se corrige: 422 con motiv
 
     expect($municipalidad->refresh()->slug)->toBe('huamanga')
         ->and(auditoriasDeSlugCorregido())->toHaveCount(0);
+});
+
+test('una convocatoria que se publicó bloquea la corrección del identificador; un borrador no', function () {
+    $municipalidad = Municipalidad::factory()->create(['slug' => 'huamanga']);
+    $borrador = enContextoGlobal(fn (): Convocatoria => Convocatoria::factory()->create(['tenant_id' => $municipalidad->id]));
+    $superAdmin = superAdminConDobleFactor();
+
+    $this->actingAs($superAdmin)
+        ->patch(route('admin.municipalidades.identificador.update', $municipalidad), ['slug' => 'ayacucho'])
+        ->assertSessionHasNoErrors();
+
+    expect($municipalidad->refresh()->slug)->toBe('ayacucho');
+
+    enContextoGlobal(fn () => $borrador->forceFill(['estado' => 'publicada', 'publicada_en' => horaDeLaBd()])->save());
+
+    $this->actingAs($superAdmin)
+        ->patch(route('admin.municipalidades.identificador.update', $municipalidad), ['slug' => 'huamanga-centro'])
+        ->assertSessionHasErrors(['slug' => 'El identificador corto ya no se puede cambiar: la municipalidad tiene convocatorias publicadas.']);
+
+    expect($municipalidad->refresh()->slug)->toBe('ayacucho');
 });

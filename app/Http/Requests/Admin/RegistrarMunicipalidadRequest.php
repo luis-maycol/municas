@@ -5,6 +5,7 @@ namespace App\Http\Requests\Admin;
 use App\Enums\PeriodoContratado;
 use App\Enums\TipoMunicipalidad;
 use App\Models\Municipalidad;
+use App\Rules\ProvinciaDeUbigeo;
 use App\Rules\Ruc;
 use App\Rules\SlugMunicipalidad;
 use App\Rules\Ubigeo;
@@ -44,7 +45,7 @@ class RegistrarMunicipalidadRequest extends FormRequest
         return [
             'razon_social' => ['required', 'string', 'max:200'],
             'ruc' => ['required', 'string', new Ruc, 'unique:municipalidades,ruc'],
-            'ubigeo' => ['required', 'string', new Ubigeo],
+            'ubigeo' => ['required', 'string', new Ubigeo, new ProvinciaDeUbigeo],
             'tipo' => ['required', Rule::enum(TipoMunicipalidad::class)],
             'slug' => ['required', 'string', new SlugMunicipalidad, 'unique:municipalidades,slug'],
             // Máximo 1 MB y 2000 × 2000 px: el logo se sirve tal cual, sin imágenes pesadas.

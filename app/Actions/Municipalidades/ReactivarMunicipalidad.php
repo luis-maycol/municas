@@ -5,6 +5,7 @@ namespace App\Actions\Municipalidades;
 use App\Enums\EstadoMunicipalidad;
 use App\Models\Municipalidad;
 use App\Services\Auditor;
+use App\Services\CatalogoDeConvocatorias;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -15,7 +16,10 @@ use Illuminate\Validation\ValidationException;
  */
 class ReactivarMunicipalidad
 {
-    public function __construct(private readonly Auditor $auditor) {}
+    public function __construct(
+        private readonly Auditor $auditor,
+        private readonly CatalogoDeConvocatorias $catalogo,
+    ) {}
 
     /**
      * @throws ValidationException si la municipalidad no está suspendida
@@ -37,6 +41,9 @@ class ReactivarMunicipalidad
             ])->save();
 
             $this->auditor->registrar('municipalidad.reactivada', $municipalidad);
+
+            // El portal muestra el estado de la municipalidad (FR-034).
+            $this->catalogo->invalidarMunicipalidad($municipalidad);
 
             return $municipalidad;
         });

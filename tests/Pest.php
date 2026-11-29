@@ -1,20 +1,33 @@
 <?php
 
+use App\Enums\CargoComite;
+use App\Enums\EstadoConvocatoria;
+use App\Enums\GrupoRequisito;
 use App\Enums\PeriodoContratado;
 use App\Enums\Rol;
+use App\Enums\TipoDocumento;
+use App\Enums\TipoEtapaEvaluacion;
 use App\Models\Auditoria;
+use App\Models\ComiteMiembro;
+use App\Models\Convocatoria;
+use App\Models\DocumentoConvocatoria;
+use App\Models\EtapaEvaluacion;
 use App\Models\Municipalidad;
 use App\Models\Plan;
 use App\Models\Postulante;
+use App\Models\Puesto;
+use App\Models\Requisito;
 use App\Models\SolicitudCambioPlan;
 use App\Models\User;
 use App\Services\MunicipalidadActual;
 use App\Services\RelojDeBaseDeDatos;
+use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -344,4 +357,246 @@ function textosDe(string $ruta): string
         'json' => implode("\n", (array) json_decode($contenido, true)),
         default => (string) preg_replace(['#/\*.*?\*/#s', '#^\s*//.*$#m'], '', $contenido),
     };
+}
+
+/*
+|--------------------------------------------------------------------------
+| Convocatorias (feature 004)
+|--------------------------------------------------------------------------
+*/
+
+/**
+ * RRHH con doble factor de la municipalidad, listo para entrar al panel.
+ */
+function rrhhDeConvocatorias(Municipalidad $municipalidad): User
+{
+    app(MunicipalidadActual::class)->limpiar();
+
+    return crearUsuarioGlobal(User::factory()->rrhh($municipalidad)->conDobleFactor());
+}
+
+/**
+ * Ejecuta `$crear` dentro de un contexto global declarado: las factories con BelongsToTenant
+ * fallan cerradas sin él (R-03). Antes limpia el tenant que pudo dejar la última petición de
+ * la prueba (MunicipalidadActual es `scoped`): si no, las filas nuevas tomarían ese tenant.
+ *
+ * @template TResultado
+ *
+ * @param  Closure(): TResultado  $crear
+ * @return TResultado
+ */
+function enContextoGlobal(Closure $crear): mixed
+{
+    app(MunicipalidadActual::class)->limpiar();
+
+    return app(MunicipalidadActual::class)->sinAislamiento($crear);
+}
+
+/**
+ * Borrador de la municipalidad, recargado de la BD para tener todas sus columnas.
+ *
+ * @param  array<string, mixed>  $atributos
+ */
+function borradorDe(Municipalidad $municipalidad, array $atributos = []): Convocatoria
+{
+    return enContextoGlobal(fn (): Convocatoria => Convocatoria::factory()->create(['tenant_id' => $municipalidad->id, ...$atributos])->refresh());
+}
+
+/**
+ * Hora del Primary: las pruebas de plazo fijan las fechas respecto de ella, nunca con
+ * travelTo(), que no mueve el reloj de MySQL (Principio II).
+ */
+function horaDeLaBd(): CarbonImmutable
+{
+    return app(RelojDeBaseDeDatos::class)->ahora();
+}
+
+/**
+ * Convocatoria leída sin aislamiento, como al terminar la petición.
+ */
+function convocatoriaFresca(Convocatoria $convocatoria): ?Convocatoria
+{
+    return consultarSinAislamiento(fn (): ?Convocatoria => Convocatoria::query()->find($convocatoria->id));
+}
+
+/**
+ * Auditorías de una acción, leídas sin aislamiento y en orden de registro.
+ *
+ * @return list<Auditoria>
+ */
+function auditoriasDe(string $accion): array
+{
+    return consultarSinAislamiento(fn (): array => Auditoria::query()->where('accion', $accion)->orderBy('id')->get()->all());
+}
+
+/**
+ * Cronograma completo y en orden como lo escribe RRHH (`AAAA-MM-DDTHH:MM` en hora de Lima),
+ * desde el día siguiente a `$ahora`: 14 días de difusión (siempre 10 hábiles), 5 de
+ * postulación y las etapas posteriores. Los fines son el último minuto incluido (23:59).
+ *
+ * @return array<string, string>
+ */
+function cronogramaDeLima(CarbonImmutable $ahora): array
+{
+    $dia = $ahora->setTimezone('America/Lima')->addDay()->startOfDay();
+    $inicio = fn (int $dias): string => $dia->addDays($dias)->format('Y-m-d').'T08:00';
+    $fin = fn (int $dias): string => $dia->addDays($dias)->format('Y-m-d').'T23:59';
+
+    return [
+        'difusion_inicio_en' => $inicio(0),
+        'difusion_fin_en' => $fin(13),
+        'postulacion_inicio_en' => $inicio(14),
+        'postulacion_cierre_en' => $fin(18),
+        'curricular_inicio_en' => $inicio(19),
+        'curricular_fin_en' => $fin(21),
+        'resultados_curriculares_en' => $inicio(22),
+        'reclamos_inicio_en' => $inicio(22),
+        'reclamos_fin_en' => $fin(23),
+        'absolucion_inicio_en' => $inicio(24),
+        'absolucion_fin_en' => $fin(25),
+        'entrevista_inicio_en' => $inicio(26),
+        'entrevista_fin_en' => $fin(28),
+        'resultados_finales_en' => $inicio(29),
+    ];
+}
+
+/**
+ * PDF mínimo válido para las pruebas de documentos: empieza con `%PDF-`.
+ */
+function contenidoDePdf(string $relleno = 'Bases de la convocatoria'): string
+{
+    return "%PDF-1.7\n% {$relleno}\n%%EOF\n";
+}
+
+/**
+ * Documento verificado de la convocatoria, con su objeto en el disco `archivos` (ya falso).
+ *
+ * @param  array<string, mixed>  $atributos
+ */
+function documentoVerificado(Convocatoria $convocatoria, TipoDocumento $tipo = TipoDocumento::Bases, array $atributos = []): DocumentoConvocatoria
+{
+    return enContextoGlobal(function () use ($convocatoria, $tipo, $atributos): DocumentoConvocatoria {
+        $documento = DocumentoConvocatoria::factory()->de($convocatoria)->verificado()->create(['tipo' => $tipo, ...$atributos]);
+        Storage::disk('archivos')->put($documento->clave, contenidoDePdf());
+
+        return $documento;
+    });
+}
+
+/**
+ * Borrador listo para publicar (FR-019): cronograma desde la hora de la BD, un puesto con su
+ * requisito de formación, la evaluación 60/40, el comité con su resolución y las bases
+ * verificadas. Requiere `Storage::fake('archivos')`. Con `$desde`, el cronograma empieza el
+ * día siguiente a esa hora (p. ej. en el pasado, para una postulación ya iniciada).
+ *
+ * @param  array<string, mixed>  $atributos
+ */
+function borradorCompleto(Municipalidad $municipalidad, array $atributos = [], ?CarbonImmutable $desde = null): Convocatoria
+{
+    $personal = [
+        crearUsuarioGlobal(User::factory()->rrhh($municipalidad)),
+        crearUsuarioGlobal(User::factory()->evaluador($municipalidad)),
+        crearUsuarioGlobal(User::factory()->evaluador($municipalidad)),
+    ];
+    $ahora = $desde ?? horaDeLaBd();
+
+    $convocatoria = enContextoGlobal(function () use ($municipalidad, $personal, $ahora, $atributos): Convocatoria {
+        $convocatoria = Convocatoria::factory()->completa($ahora)->create(['tenant_id' => $municipalidad->id, ...$atributos]);
+        $puesto = Puesto::factory()->de($convocatoria)->create(['cargo' => 'Asistente administrativo']);
+        Requisito::factory()->de($puesto)->create(['grupo' => GrupoRequisito::Formacion]);
+
+        EtapaEvaluacion::factory()->de($convocatoria)->create(['tipo' => TipoEtapaEvaluacion::Curricular, 'peso_porcentaje' => 60]);
+        EtapaEvaluacion::factory()->de($convocatoria)->create(['tipo' => TipoEtapaEvaluacion::Entrevista, 'peso_porcentaje' => 40]);
+
+        foreach ([CargoComite::Presidente, CargoComite::Secretario, CargoComite::Vocal] as $indice => $cargo) {
+            ComiteMiembro::factory()->de($convocatoria)->create(['user_id' => $personal[$indice]->id, 'cargo' => $cargo]);
+        }
+
+        return $convocatoria;
+    });
+
+    documentoVerificado($convocatoria);
+
+    return convocatoriaFresca($convocatoria);
+}
+
+/**
+ * Convocatoria completa ya publicada, sin pasar por la acción de publicar.
+ *
+ * @param  array<string, mixed>  $atributos
+ */
+function publicadaCompleta(Municipalidad $municipalidad, array $atributos = [], ?CarbonImmutable $desde = null): Convocatoria
+{
+    $convocatoria = borradorCompleto($municipalidad, $atributos, $desde);
+
+    enContextoGlobal(fn () => $convocatoria->forceFill(['estado' => EstadoConvocatoria::Publicada, 'publicada_en' => horaDeLaBd()])->save());
+
+    return convocatoriaFresca($convocatoria);
+}
+
+/*
+|--------------------------------------------------------------------------
+| Portal público (feature 004, US3)
+|--------------------------------------------------------------------------
+*/
+
+/**
+ * Fechas de la postulación y del inicio curricular de una convocatoria del portal. El resto del
+ * cronograma queda nulo, así que los CHECK de orden solo comparan estas tres.
+ *
+ * @return array<string, CarbonImmutable>
+ */
+function plazosDePostulacion(CarbonImmutable $inicio, CarbonImmutable $cierre, ?CarbonImmutable $curricular = null): array
+{
+    return [
+        'postulacion_inicio_en' => $inicio,
+        'postulacion_cierre_en' => $cierre,
+        'curricular_inicio_en' => $curricular ?? $cierre->addDays(3),
+    ];
+}
+
+/**
+ * Convocatoria fuera de borrador para el portal, con un puesto por cargo (cada uno con su
+ * requisito de formación). Sin fechas en `$atributos`, lleva el cronograma completo desde la
+ * hora de la BD (postulación en el futuro).
+ *
+ * @param  array<string, mixed>  $atributos
+ * @param  list<string>  $cargos
+ */
+function convocatoriaDelPortal(Municipalidad $municipalidad, EstadoConvocatoria $estado = EstadoConvocatoria::Publicada, array $atributos = [], array $cargos = ['Asistente administrativo']): Convocatoria
+{
+    $ahora = horaDeLaBd();
+
+    return enContextoGlobal(function () use ($municipalidad, $estado, $atributos, $cargos, $ahora): Convocatoria {
+        $conFechas = array_intersect_key($atributos, array_flip(Convocatoria::CRONOGRAMA)) !== [];
+        $factory = $conFechas ? Convocatoria::factory() : Convocatoria::factory()->completa($ahora);
+
+        $convocatoria = $factory->create([
+            'tenant_id' => $municipalidad->id,
+            'estado' => $estado,
+            'publicada_en' => $estado === EstadoConvocatoria::Borrador ? null : $ahora,
+            'cancelada_en' => $estado === EstadoConvocatoria::Cancelada ? $ahora : null,
+            ...$atributos,
+        ]);
+
+        foreach ($cargos as $orden => $cargo) {
+            $puesto = Puesto::factory()->de($convocatoria)->create(['cargo' => $cargo, 'orden' => $orden]);
+            Requisito::factory()->de($puesto)->create(['grupo' => GrupoRequisito::Formacion]);
+        }
+
+        return $convocatoria->refresh();
+    });
+}
+
+/**
+ * Props de una página del portal visitada sin tenant, como cualquier visitante: el servicio
+ * `scoped` MunicipalidadActual puede conservar el tenant de la última petición del panel.
+ *
+ * @return array<string, mixed>
+ */
+function propsDelPortal(string $url): array
+{
+    app(MunicipalidadActual::class)->limpiar();
+
+    return propsDeInertia(test()->get($url));
 }

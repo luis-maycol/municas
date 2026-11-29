@@ -35,9 +35,20 @@ type Props = {
     razonSocial: string;
     src?: string | null;
     className?: string;
+    /** `lazy` en listados largos (R-80); el tamaño fijo evita saltos al cargar. */
+    loading?: 'lazy' | 'eager';
+    width?: number;
+    height?: number;
 };
 
-function LogoConImagen({ razonSocial, src, className }: Props) {
+function LogoConImagen({
+    razonSocial,
+    src,
+    className,
+    loading,
+    width,
+    height,
+}: Props) {
     const [fallo, setFallo] = useState(false);
     const imagen = useRef<HTMLImageElement>(null);
 
@@ -76,6 +87,9 @@ function LogoConImagen({ razonSocial, src, className }: Props) {
             ref={imagen}
             src={src}
             alt={razonSocial}
+            loading={loading}
+            width={width}
+            height={height}
             onError={() => setFallo(true)}
             className={cn(
                 'size-10 shrink-0 rounded-lg border border-border bg-card object-contain',

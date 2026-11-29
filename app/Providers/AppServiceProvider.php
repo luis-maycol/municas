@@ -8,8 +8,8 @@ use App\Contracts\PostulacionesAbiertasDelPostulante;
 use App\Contracts\PostulacionesDelPeriodo;
 use App\Models\Passkey;
 use App\Policies\PostulantePolicy;
+use App\Services\ConvocatoriasPublicadasEnLaBd;
 use App\Services\MunicipalidadActual;
-use App\Services\SinConvocatoriasPublicadas;
 use App\Services\SinPostulaciones;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -37,7 +37,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(MunicipalidadActual::class);
-        $this->app->bind(ConvocatoriasPublicadasDeLaMunicipalidad::class, SinConvocatoriasPublicadas::class);
+        $this->app->bind(ConvocatoriasPublicadasDeLaMunicipalidad::class, ConvocatoriasPublicadasEnLaBd::class);
         $this->app->bind(PostulacionesAbiertasDelPostulante::class, SinPostulaciones::class);
         $this->app->bind(PostulacionesDelPeriodo::class, SinPostulaciones::class);
     }

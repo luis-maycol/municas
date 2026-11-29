@@ -17,7 +17,9 @@ use Illuminate\Database\Eloquent\Collection;
  * - `usuarios`: la misma cifra que limita las altas en `LimitesDelPlan` (FR-005), con su
  *   desglose: `usuarios_activos` (personal sin desactivar) más `invitaciones_pendientes`
  *   (pendientes y sin vencer). Los criterios son los de `LimitesDelPlan`, no una copia.
- * - `convocatorias_activas`: 0 hasta que la feature de convocatorias exista y se cuente aquí.
+ * - `convocatorias_activas`: publicadas, en postulación, cerradas y en evaluación, con el
+ *   criterio `soloConvocatoriasActivas()` de `LimitesDelPlan`, la misma cifra que limita
+ *   publicar (FR-020, R-77).
  *
  * @phpstan-type Metricas array{usuarios: int, usuarios_activos: int, invitaciones_pendientes: int, convocatorias_activas: int, almacenamiento_bytes: int, plan: array{nombre: string, max_usuarios: int, max_convocatorias_activas: int, max_almacenamiento_mb: int}}
  */
@@ -47,6 +49,7 @@ class MetricasDeUso
         $municipalidades->loadCount([
             'personal as usuarios_activos' => fn ($consulta) => $this->limitesDelPlan->soloPersonalActivo($consulta),
             'invitaciones as invitaciones_pendientes' => fn ($consulta) => $this->limitesDelPlan->soloInvitacionesVigentes($consulta),
+            'convocatorias as convocatorias_activas' => fn ($consulta) => $this->limitesDelPlan->soloConvocatoriasActivas($consulta),
         ]);
 
         $metricas = [];
@@ -59,7 +62,7 @@ class MetricasDeUso
                 'usuarios' => $activos + $pendientes,
                 'usuarios_activos' => $activos,
                 'invitaciones_pendientes' => $pendientes,
-                'convocatorias_activas' => 0,
+                'convocatorias_activas' => (int) $municipalidad->getAttribute('convocatorias_activas'),
                 'almacenamiento_bytes' => $municipalidad->almacenamiento_usado_bytes,
                 'plan' => [
                     'nombre' => $municipalidad->plan->nombre,

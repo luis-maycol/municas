@@ -13,9 +13,16 @@ import {
     SheetTrigger,
 } from '@/components/ui/sheet';
 import { dashboard, home, login } from '@/routes';
+import portal from '@/routes/portal';
 import { show as perfilDelPostulante } from '@/routes/postulante/perfil';
 
 export type InicioDeCuenta = 'postulante' | 'panel' | null;
+
+/**
+ * `landing`: anclas de las secciones de la portada. `portal`: el catálogo de convocatorias y la
+ * portada para municipalidades (R-80: el portal usa la misma barra).
+ */
+export type VarianteDeBarra = 'landing' | 'portal';
 
 const SECCIONES = [
     { ancla: '#producto', texto: 'Producto' },
@@ -23,6 +30,17 @@ const SECCIONES = [
     { ancla: '#planes', texto: 'Planes' },
     { ancla: '#preguntas', texto: 'Preguntas' },
 ] as const;
+
+/** Enlace de la landing al portal para el ciudadano (FR-036). */
+const ENLACE_AL_PORTAL = {
+    texto: 'Ver convocatorias abiertas',
+    href: portal.index(),
+};
+
+const ENLACES_DEL_PORTAL = [
+    { texto: 'Convocatorias', href: portal.index() },
+    { texto: 'Para municipalidades', href: home() },
+];
 
 const ENLACE =
     'rounded-full px-3 py-2 text-etiqueta font-medium text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none';
@@ -44,20 +62,25 @@ function accesoDeCuenta(inicio: InicioDeCuenta) {
 }
 
 /**
- * Barra flotante en píldora de la landing: logo, anclas de sección, acceso de la cuenta y
- * «Solicitar demo». En celular, las anclas, el acceso y «Solicitar demo» pasan a un menú
+ * Barra flotante en píldora de la landing: logo, anclas de sección, «Ver convocatorias abiertas»,
+ * acceso de la cuenta y «Solicitar demo». En el portal (`variante="portal"`) cambia las anclas
+ * por los enlaces al catálogo y a la portada. En celular, las anclas, el acceso y «Solicitar demo» pasan a un menú
  * compacto (Sheet), para que la barra quepa aunque el texto esté ampliado. Sin forma de pedir
  * la demo (`conDemo` falso: sin correo de contacto y sin formulario), el botón no se muestra.
  */
 export default function BarraLanding({
     inicio,
     conDemo,
+    variante = 'landing',
 }: {
     inicio: InicioDeCuenta;
     conDemo: boolean;
+    variante?: VarianteDeBarra;
 }) {
     const [menuAbierto, setMenuAbierto] = useState(false);
     const acceso = accesoDeCuenta(inicio);
+    const enlaces =
+        variante === 'landing' ? [ENLACE_AL_PORTAL] : ENLACES_DEL_PORTAL;
 
     return (
         <header className="sticky top-3 z-40 px-3 pt-3 sm:px-6">
@@ -73,11 +96,19 @@ export default function BarraLanding({
                 </Link>
 
                 <ul className="hidden items-center gap-1 lg:flex">
-                    {SECCIONES.map((seccion) => (
-                        <li key={seccion.ancla}>
-                            <a href={seccion.ancla} className={ENLACE}>
-                                {seccion.texto}
-                            </a>
+                    {variante === 'landing' &&
+                        SECCIONES.map((seccion) => (
+                            <li key={seccion.ancla}>
+                                <a href={seccion.ancla} className={ENLACE}>
+                                    {seccion.texto}
+                                </a>
+                            </li>
+                        ))}
+                    {enlaces.map((enlace) => (
+                        <li key={enlace.texto}>
+                            <Link href={enlace.href} className={ENLACE}>
+                                {enlace.texto}
+                            </Link>
                         </li>
                     ))}
                 </ul>
@@ -124,15 +155,28 @@ export default function BarraLanding({
                             </SheetHeader>
 
                             <ul className="flex flex-col gap-1">
-                                {SECCIONES.map((seccion) => (
-                                    <li key={seccion.ancla}>
+                                {variante === 'landing' &&
+                                    SECCIONES.map((seccion) => (
+                                        <li key={seccion.ancla}>
+                                            <SheetClose asChild>
+                                                <a
+                                                    href={seccion.ancla}
+                                                    className={`${ENLACE} flex min-h-11 items-center rounded-lg text-cuerpo`}
+                                                >
+                                                    {seccion.texto}
+                                                </a>
+                                            </SheetClose>
+                                        </li>
+                                    ))}
+                                {enlaces.map((enlace) => (
+                                    <li key={enlace.texto}>
                                         <SheetClose asChild>
-                                            <a
-                                                href={seccion.ancla}
+                                            <Link
+                                                href={enlace.href}
                                                 className={`${ENLACE} flex min-h-11 items-center rounded-lg text-cuerpo`}
                                             >
-                                                {seccion.texto}
-                                            </a>
+                                                {enlace.texto}
+                                            </Link>
                                         </SheetClose>
                                     </li>
                                 ))}
