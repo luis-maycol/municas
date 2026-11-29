@@ -25,8 +25,9 @@ export function consultaDe(
 
 /**
  * Resultados del catálogo (FR-029, R-80): el total, tarjetas apiladas en celular y tabla desde
- * 1024 px, el estado vacío y la paginación con los filtros. Lo usan el portal y la página de
- * cada municipalidad, cada uno con su ruta.
+ * 1024 px, el estado vacío y la paginación con los filtros. Sin filtros, el estado vacío dice que
+ * aún no hay convocatorias; con filtros, ofrece volver a verlas todas. Lo usan el portal y la
+ * página de cada municipalidad, cada uno con su ruta.
  */
 export default function Resultados({
     convocatorias,
@@ -38,6 +39,7 @@ export default function Resultados({
     rutaDe: (opciones?: RouteQueryOptions) => RouteDefinition<'get'>;
 }) {
     const { data, current_page, last_page, total } = convocatorias;
+    const hayFiltros = Object.values(filtros).some((valor) => valor !== null);
 
     return (
         <section aria-labelledby="resultados" className="mt-8 grid gap-4">
@@ -48,12 +50,22 @@ export default function Resultados({
 
             {data.length === 0 ? (
                 <div className="grid justify-items-start gap-3 rounded-xl border border-border bg-card p-6">
-                    <p className="text-cuerpo">
-                        No encontramos convocatorias con esos filtros.
-                    </p>
-                    <Button asChild variant="outline" className="h-11">
-                        <Link href={rutaDe()}>Ver todas las convocatorias</Link>
-                    </Button>
+                    {hayFiltros ? (
+                        <>
+                            <p className="text-cuerpo">
+                                No encontramos convocatorias con esos filtros.
+                            </p>
+                            <Button asChild variant="outline" className="h-11">
+                                <Link href={rutaDe()}>
+                                    Ver todas las convocatorias
+                                </Link>
+                            </Button>
+                        </>
+                    ) : (
+                        <p className="text-cuerpo">
+                            Todavía no hay convocatorias publicadas.
+                        </p>
+                    )}
                 </div>
             ) : (
                 <>

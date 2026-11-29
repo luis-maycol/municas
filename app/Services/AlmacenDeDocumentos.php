@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Support\Stringable;
 
 /**
  * Puerto del almacenamiento de documentos (Principio V, R-67, R-68, contracts/servicios-y-
@@ -61,20 +62,41 @@ class AlmacenDeDocumentos
     }
 
     /**
-     * URL temporal de descarga que el navegador recibe en una redirección (R-68).
+     * URL temporal de descarga que el navegador recibe en una redirección (R-68). R2 responde con
+     * el tipo y la disposición firmados en la URL: `inline` para que el PDF se abra en el
+     * navegador en vez de descargarse.
      */
     public function urlDeDescarga(DocumentoConvocatoria $documento): string
     {
-        $nombre = str_replace(['"', '\\', "\r", "\n"], '', $documento->nombre);
-
         return $this->disco()->temporaryUrl(
             $documento->clave,
             $this->horaDeLaPeticion()->addMinutes((int) config('municas.descarga_minutos')),
             [
-                'ResponseContentDisposition' => 'attachment; filename="'.$nombre.'.pdf"',
+                'ResponseContentDisposition' => $this->disposicionEnLinea($documento->nombre),
                 'ResponseContentType' => 'application/pdf',
             ],
         );
+    }
+
+    /**
+     * `inline; filename="…"` con el nombre visible saneado (RFC 6266): sin controles, comillas
+     * ni barras. Si el nombre no es ASCII, `filename` lleva su versión ASCII y `filename*`, el
+     * nombre en UTF-8 codificado (RFC 8187).
+     */
+    private function disposicionEnLinea(string $nombre): string
+    {
+        $visible = Str::of($nombre)
+            ->replaceMatches('/[\x00-\x1F\x7F"]/u', '')
+            ->replace(['/', '\\'], '-')
+            ->squish()
+            ->whenEmpty(fn (): Stringable => Str::of('documento'))
+            ->append('.pdf')
+            ->toString();
+
+        $ascii = Str::of(Str::ascii($visible))->replaceMatches('/[^\x20-\x7E]|%/', '')->squish()->toString();
+        $disposicion = 'inline; filename="'.$ascii.'"';
+
+        return $ascii === $visible ? $disposicion : $disposicion."; filename*=UTF-8''".rawurlencode($visible);
     }
 
     /**
