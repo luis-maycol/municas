@@ -67,9 +67,20 @@ export function formatearFechaHoraLarga(iso: string): string {
  * de 2026, hasta las 23:59:59».
  */
 export function finDePlazo(iso: string): string {
-    const ultimoSegundo = new Date(Date.parse(iso) - 1000);
+    const ultimoSegundo = ultimoSegundoIncluido(iso);
 
     return `${formatoFechaLarga.format(ultimoSegundo)}, hasta las ${formatoHoraConSegundos.format(ultimoSegundo)}`;
+}
+
+/** Fin de plazo en formato corto para tablas: `2026-12-15T05:00:00Z` da «14/12/2026 23:59:59». */
+export function finDePlazoCorto(iso: string): string {
+    const ultimoSegundo = ultimoSegundoIncluido(iso);
+
+    return `${formatoFecha.format(ultimoSegundo)} ${formatoHoraConSegundos.format(ultimoSegundo)}`;
+}
+
+function ultimoSegundoIncluido(iso: string): Date {
+    return new Date(Date.parse(iso) - 1000);
 }
 
 /*

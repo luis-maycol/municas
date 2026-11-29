@@ -1,6 +1,7 @@
 import { expect, test } from 'vite-plus/test';
 import {
     finDePlazo,
+    finDePlazoCorto,
     formatearDiaDeCalendario,
     formatearFecha,
     formatearFechaHora,
@@ -41,6 +42,10 @@ test('un fin de plazo se muestra como el último segundo incluido del minuto ant
     expect(finDePlazo('2026-12-10T17:00:00Z')).toBe(
         '10 de diciembre de 2026, hasta las 11:59:59',
     );
+});
+
+test('en el listado, el fin de plazo corto muestra el último segundo incluido', () => {
+    expect(finDePlazoCorto('2026-12-15T05:00:00Z')).toBe('14/12/2026 23:59:59');
 });
 
 test('un instante del cronograma se muestra con la fecha larga y la hora de Lima', () => {

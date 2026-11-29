@@ -1,4 +1,5 @@
 import { Form } from '@inertiajs/react';
+import CampoFechaHora from '@/components/convocatorias/campo-fecha-hora';
 import CampoFeDeErratas from '@/components/convocatorias/campo-fe-de-erratas';
 import GrupoDeFormulario, {
     CLASE_DOS_COLUMNAS,
@@ -8,7 +9,6 @@ import GrupoDeFormulario, {
 import { Campo } from '@/components/municipalidad-formulario';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { update } from '@/routes/rrhh/cronograma';
 import type { CronogramaDelFormulario } from '@/types/convocatorias';
@@ -169,23 +169,19 @@ export default function FormularioCronograma({
                                             error={errors[campo.nombre]}
                                         >
                                             {(describedBy) => (
-                                                <Input
+                                                <CampoFechaHora
                                                     id={campo.nombre}
                                                     name={campo.nombre}
-                                                    type="datetime-local"
-                                                    defaultValue={
-                                                        cronograma[
-                                                            campo.nombre
-                                                        ] ?? ''
+                                                    valor={
+                                                        cronograma[campo.nombre]
                                                     }
-                                                    aria-invalid={
-                                                        errors[campo.nombre]
-                                                            ? true
-                                                            : undefined
+                                                    etiqueta={`${etapa.titulo}, ${campo.etiqueta}`}
+                                                    esFin={campo.esFin}
+                                                    invalido={
+                                                        errors[campo.nombre] !==
+                                                        undefined
                                                     }
-                                                    aria-describedby={
-                                                        describedBy
-                                                    }
+                                                    describedBy={describedBy}
                                                 />
                                             )}
                                         </Campo>

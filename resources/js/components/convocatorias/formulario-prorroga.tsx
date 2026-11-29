@@ -1,4 +1,5 @@
 import { Form } from '@inertiajs/react';
+import CampoFechaHora from '@/components/convocatorias/campo-fecha-hora';
 import CamposDeEtapasPosteriores from '@/components/convocatorias/campos-de-etapas-posteriores';
 import SubidaDeDocumentoPublico from '@/components/convocatorias/subida-de-documento-publico';
 import GrupoDeFormulario, {
@@ -12,7 +13,6 @@ import {
 } from '@/components/municipalidad-formulario';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/rrhh/prorrogas';
 import type {
@@ -116,21 +116,20 @@ export default function FormularioProrroga({
                                     error={errors.cierre_nuevo}
                                 >
                                     {(describedBy) => (
-                                        <Input
+                                        <CampoFechaHora
                                             id="prorroga-cierre"
                                             name="cierre_nuevo"
-                                            type="datetime-local"
+                                            valor={
+                                                cronograma.postulacion_cierre_en
+                                            }
+                                            etiqueta="Cierre de la postulación"
+                                            esFin
                                             required
-                                            defaultValue={
-                                                cronograma.postulacion_cierre_en ??
-                                                ''
+                                            invalido={
+                                                errors.cierre_nuevo !==
+                                                undefined
                                             }
-                                            aria-invalid={
-                                                errors.cierre_nuevo
-                                                    ? true
-                                                    : undefined
-                                            }
-                                            aria-describedby={describedBy}
+                                            describedBy={describedBy}
                                         />
                                     )}
                                 </Campo>

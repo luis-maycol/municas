@@ -2,7 +2,7 @@ import { Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
 import EstadoDeLaConvocatoria from '@/components/convocatorias/estado-convocatoria';
 import { Button } from '@/components/ui/button';
-import { formatearFechaHora } from '@/lib/fecha';
+import { finDePlazoCorto } from '@/lib/fecha';
 import { create, index, show } from '@/routes/rrhh/convocatorias';
 import type { ResumenDeConvocatoria } from '@/types/convocatorias';
 
@@ -21,7 +21,7 @@ const MOTIVO_SOLO_LECTURA = 'motivo-solo-lectura';
 
 function Cierre({ convocatoria }: { convocatoria: ResumenDeConvocatoria }) {
     return convocatoria.postulacion_cierre_en ? (
-        <>{formatearFechaHora(convocatoria.postulacion_cierre_en)}</>
+        <>{finDePlazoCorto(convocatoria.postulacion_cierre_en)}</>
     ) : (
         <span className="text-muted-foreground">Sin cronograma</span>
     );

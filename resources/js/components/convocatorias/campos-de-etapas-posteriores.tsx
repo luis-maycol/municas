@@ -1,3 +1,4 @@
+import CampoFechaHora from '@/components/convocatorias/campo-fecha-hora';
 import {
     ETAPAS,
     lecturaDelFin,
@@ -6,7 +7,6 @@ import GrupoDeFormulario, {
     CLASE_DOS_COLUMNAS,
 } from '@/components/grupo-de-formulario';
 import { Campo } from '@/components/municipalidad-formulario';
-import { Input } from '@/components/ui/input';
 import type { CronogramaDelFormulario } from '@/types/convocatorias';
 
 /** Etapas desde la evaluación curricular: las que cambian tras el inicio (FR-006a, FR-023). */
@@ -48,17 +48,16 @@ export default function CamposDeEtapasPosteriores({
                             error={errores[campo.nombre]}
                         >
                             {(describedBy) => (
-                                <Input
+                                <CampoFechaHora
                                     id={id}
                                     name={campo.nombre}
-                                    type="datetime-local"
-                                    defaultValue={
-                                        cronograma[campo.nombre] ?? ''
+                                    valor={cronograma[campo.nombre]}
+                                    etiqueta={`${etapa.titulo}, ${campo.etiqueta}`}
+                                    esFin={campo.esFin}
+                                    invalido={
+                                        errores[campo.nombre] !== undefined
                                     }
-                                    aria-invalid={
-                                        errores[campo.nombre] ? true : undefined
-                                    }
-                                    aria-describedby={describedBy}
+                                    describedBy={describedBy}
                                 />
                             )}
                         </Campo>
