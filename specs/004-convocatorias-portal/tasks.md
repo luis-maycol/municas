@@ -495,7 +495,7 @@ description: 'Lista de tareas de la feature 004: convocatorias CAS y portal púb
 
 ## Phase 10: Polish & Cross-Cutting Concerns
 
-- [ ] T359 Completar `tests/Feature/Convocatorias/AccesoTest.php` con un dataset generado desde `Route::getRoutes()` para todas las rutas `rrhh.convocatorias.*`, `rrhh.puestos.*`, `rrhh.cronograma.*`, `rrhh.evaluacion.*`, `rrhh.comite.*`, `rrhh.documentos.*`, `rrhh.comunicados.*` y `rrhh.prorrogas.*`: 403 por rol y 404 cruzado en cada una (FR-005, FR-038, SC-008).
+- [X] T359 Completar `tests/Feature/Convocatorias/AccesoTest.php` con un dataset generado desde `Route::getRoutes()` para todas las rutas `rrhh.convocatorias.*`, `rrhh.puestos.*`, `rrhh.cronograma.*`, `rrhh.evaluacion.*`, `rrhh.comite.*`, `rrhh.documentos.*`, `rrhh.comunicados.*` y `rrhh.prorrogas.*`: 403 por rol y 404 cruzado en cada una (FR-005, FR-038, SC-008).
 - [ ] T360 [P] Completar `docs/operacion.md` con (R-65, R-67, R-69, R-62):
     - El bucket `municas-archivos`: CORS, rotación del token y qué no se borra.
     - Las tareas `municas:avanzar-convocatorias` y `municas:limpiar-documentos-pendientes`.
