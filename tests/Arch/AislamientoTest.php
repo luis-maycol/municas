@@ -14,6 +14,13 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Pest\Repositories\DatasetsRepository;
 
+/*
+| Las pruebas de modelos leen el esquema (`Schema::hasColumn`). RefreshDatabase va a nivel de
+| archivo: en un `describe()` Pest no aplica el trait, y corrida sola esta prueba leía la BD a
+| medio revertir que dejan las pruebas de tests/Migraciones (DatabaseMigrations) (T368).
+*/
+pest()->use(RefreshDatabase::class);
+
 /**
  * Devuelve el código de cada archivo PHP de app/ sin comentarios, indexado por su ruta relativa.
  *
@@ -229,7 +236,7 @@ describe('modelos con tenant', function () {
 
         expect($enDataset)->not->toBe([])->and($faltantes)->toBe([]);
     });
-})->uses(RefreshDatabase::class);
+});
 
 describe('ContextoGlobal', function () {
     test('su lista cerrada de rutas es exactamente el registro y el desafío de doble factor, y cada ruta existe', function () {

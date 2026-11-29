@@ -52,6 +52,17 @@ function unicoPuestoDe(Convocatoria $convocatoria): Puesto
 }
 
 /**
+ * Único puesto con una remuneración inicial fija y distinta de los S/ 3000 que envían las
+ * pruebas: la factory la elige al azar y, si coincidiera, el cambio no sería un cambio.
+ */
+function puestoConRemuneracionInicial(Convocatoria $convocatoria, int $centimos = 250000): Puesto
+{
+    consultarSinAislamiento(fn (): bool => unicoPuestoDe($convocatoria)->forceFill(['remuneracion_centimos' => $centimos])->save());
+
+    return unicoPuestoDe($convocatoria);
+}
+
+/**
  * @return list<Comunicado>
  */
 function comunicadosDe(Convocatoria $convocatoria): array
@@ -62,7 +73,7 @@ function comunicadosDe(Convocatoria $convocatoria): array
 test('publicada antes del inicio: editar un puesto sin fe de erratas da 422', function () {
     $municipalidad = Municipalidad::factory()->create();
     $convocatoria = publicadaCompleta($municipalidad);
-    $puesto = unicoPuestoDe($convocatoria);
+    $puesto = puestoConRemuneracionInicial($convocatoria);
 
     $this->actingAs(rrhhDeConvocatorias($municipalidad))
         ->patch(route('rrhh.puestos.update', [$municipalidad, $convocatoria, $puesto]), formularioDelPuesto($puesto, $convocatoria->version, ['remuneracion' => '3000']))
@@ -76,7 +87,7 @@ test('publicada antes del inicio: editar un puesto sin fe de erratas da 422', fu
 test('con la fe de erratas el cambio se guarda, se publica el comunicado y se audita el antes y el después', function () {
     $municipalidad = Municipalidad::factory()->create();
     $convocatoria = publicadaCompleta($municipalidad);
-    $puesto = unicoPuestoDe($convocatoria);
+    $puesto = puestoConRemuneracionInicial($convocatoria);
     $rrhh = rrhhDeConvocatorias($municipalidad);
     $texto = 'Se corrige la remuneración mensual del puesto de Asistente administrativo.';
 
@@ -158,6 +169,7 @@ test('con el inicio ya pasado según la BD, puestos, requisitos, evaluación y d
     $municipalidad = Municipalidad::factory()->create();
     // El cronograma empezó hace 16 días: la postulación abrió ayer y el comando aún no corrió.
     $convocatoria = publicadaCompleta($municipalidad, desde: horaDeLaBd()->subDays(16));
+    puestoConRemuneracionInicial($convocatoria);
 
     expect($convocatoria->estado)->toBe(EstadoConvocatoria::Publicada);
 
