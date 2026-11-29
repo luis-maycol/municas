@@ -212,3 +212,94 @@ El dominio es solo configuración (FR-006a, research R-60). Pasos para cambiar d
 4. **`.env`**: `APP_URL`, `MAIL_FROM_ADDRESS` y `MUNICAS_CORREO_CONTACTO` con `<NUEVO>`; como `deploy`, desde `current`: `php artisan config:cache`, `php artisan queue:restart` y `php artisan inertia:stop-ssr`. Los scripts de despliegue y de medición leen el dominio de `APP_URL`.
 5. **Efectos**: se pierden las sesiones abiertas, y las llaves de acceso registradas dejan de servir porque están ligadas al dominio de `APP_URL`. Esas cuentas entran con contraseña y doble factor y registran otra llave. Avisa al personal antes.
 6. Repite las filas 1 a 6, 22, 23 y 27 de la verificación manual con `<NUEVO>`.
+
+## Bucket de documentos `municas-archivos`
+
+Los documentos de las convocatorias (bases, formatos, adjuntos de comunicados) viven en el bucket **privado** `municas-archivos` de Cloudflare R2, separado de `municas-respaldos` (spec 004, research R-67). Los PDF nunca pasan por PHP: el navegador sube con una URL prefirmada de 15 min y descarga con otra de 5 min. La configuración inicial está en las tareas manuales del [quickstart de la 004](../specs/004-convocatorias-portal/quickstart.md#tareas-manuales-de-infraestructura-producción).
+
+- **Nunca** actives el acceso público del bucket ni un dominio público (`r2.dev` o propio): expondría borradores y documentos rechazados.
+- No confundas el bucket con los archivos de respaldo `municas-archivos-<fecha>.tar.gz.age` del bucket `municas-respaldos`: son cosas distintas.
+
+### CORS
+
+Sin la regla CORS, el navegador bloquea la subida (el `PUT` directo). En el panel de Cloudflare, R2 → `municas-archivos` → **Settings → CORS Policy**, la política es exactamente:
+
+```json
+[
+    {
+        "AllowedOrigins": ["https://<DOMINIO>"],
+        "AllowedMethods": ["PUT"],
+        "AllowedHeaders": ["content-type"],
+        "MaxAgeSeconds": 3600
+    }
+]
+```
+
+Al [migrar a un dominio propio](#migrar-a-un-dominio-propio), cambia `AllowedOrigins` por `https://<NUEVO>` en el mismo momento que `APP_URL`. Las descargas no necesitan CORS: son una redirección normal del navegador.
+
+Si una subida falla en la consola del navegador con un error de CORS, revisa que el origen coincida con `APP_URL` (con `https://` y sin `/` final).
+
+### Rotación del token de R2
+
+El token es «Object Read & Write» limitado al bucket `municas-archivos`. Rótalo una vez al año, si se expuso o si alguien con acceso deja el proyecto:
+
+1. **Panel de Cloudflare**, R2 → **Manage API tokens**: crea un token nuevo con el mismo permiso y el mismo bucket. No borres aún el anterior.
+2. **Servidor**, como administrador, sin mostrar los valores en la terminal:
+
+    ```bash
+    ENV=/var/www/municas/shared/.env
+    read -rs CLAVE; sudo -u deploy sed -i "s|^R2_ARCHIVOS_ACCESS_KEY_ID=.*|R2_ARCHIVOS_ACCESS_KEY_ID=$CLAVE|" $ENV
+    read -rs CLAVE; sudo -u deploy sed -i "s|^R2_ARCHIVOS_SECRET_ACCESS_KEY=.*|R2_ARCHIVOS_SECRET_ACCESS_KEY=$CLAVE|" $ENV
+    unset CLAVE
+    cd /var/www/municas/current
+    sudo -u deploy php artisan config:cache && sudo -u deploy php artisan queue:restart
+    ```
+
+3. Comprueba que sigue funcionando: abre una base publicada desde el portal (redirección y PDF) y sube un documento de prueba a un borrador (pasa a «Verificado»).
+4. Recién entonces borra el token anterior en el panel de Cloudflare. Las URL ya firmadas con él dejan de servir, pero vencen en minutos de todos modos.
+
+### Qué no se borra
+
+- **Nunca** se borra a mano un objeto de una convocatoria que salió de borrador: los documentos `verificado` son la versión pública y los reemplazos dejan el anterior (marcado `reemplazado_en`). La aplicación tampoco los borra.
+- La aplicación solo borra: los documentos `pendiente` de más de 24 h (tarea programada, abajo), los `rechazado` al verificarse y los de un borrador que se elimina o se quita.
+- El bucket **no** entra en los respaldos de la 003 (cubren MySQL y `storage/app`). Su respaldo se decide en la 005, con los expedientes; mientras tanto, la durabilidad de R2 y la regla anterior son la protección.
+
+## Tareas programadas de las convocatorias
+
+Las ejecuta el `schedule:run` de cada minuto de la 003 (spec 004). Para ver que están registradas, **Servidor**, como `deploy`, desde `/var/www/municas/current`:
+
+```bash
+php artisan schedule:list | grep convocatorias
+```
+
+- **`municas:avanzar-convocatorias`**, cada minuto, sin solaparse (R-65). Mueve con la hora de la BD `publicada → en_postulacion → cerrada → en_evaluacion` según el cronograma, audita cada cambio (`convocatoria.transicion_automatica`) y borra la caché del portal si cambió algo. Es repetible: correrlo a mano (`php artisan municas:avanzar-convocatorias`) no hace daño y pone al día las convocatorias si el cron estuvo detenido. Mientras tanto, el portal ya muestra el estado correcto (estado efectivo, R-64); lo que se atrasa es el estado guardado y la auditoría.
+- **`municas:limpiar-documentos-pendientes`**, diario a las 03:30 de Lima (R-67). Borra las filas `pendiente` de más de 24 h (subidas que nadie confirmó) y sus objetos del bucket. Es repetible; no toca documentos verificados ni rechazados.
+
+Si una de las dos falla, el error queda en `shared/storage/logs/`. Corrige la causa y córrela a mano.
+
+## Caché del portal de convocatorias
+
+El portal (`/convocatorias`, el detalle y `/{slug}`) lee de la caché de Redis un índice de convocatorias y una entrada por detalle, que vencen a la hora y se borran después de cada cambio visible (R-69). Si Redis falla, el portal lee de MySQL sin caer.
+
+El interruptor es `MUNICAS_CACHE_CONVOCATORIAS` en `shared/.env` (por defecto `true`). Apagarlo solo sirve para medir o para descartar la caché ante una sospecha de datos viejos; en el pico del cierre debe estar encendido.
+
+**Medir con la caché apagada**, como `deploy`, desde `/var/www/municas/current`, fuera del horario de cierres:
+
+```bash
+sed -i 's/^MUNICAS_CACHE_CONVOCATORIAS=.*/MUNICAS_CACHE_CONVOCATORIAS=false/' /var/www/municas/shared/.env
+php artisan config:cache
+for i in 1 2 3 4 5; do curl -s -o /dev/null -w '%{time_starttransfer}\n' https://<DOMINIO>/convocatorias; done
+```
+
+Repite la medición con `true` (y `php artisan config:cache`) y compara los tiempos hasta el primer byte. Para una carga real, usa el script de k6 de la sesión de pruebas de carga (`tests/carga/portal.js`, P5 del quickstart de la 004) con cada valor. **Al terminar, deja el interruptor en `true`** y vuelve a correr `php artisan config:cache`.
+
+## Actualizar el catálogo de provincias del INEI
+
+Los 25 departamentos y las 196 provincias se cargan desde `database/data/ubigeo-provincias.csv` con la migración `2026_11_26_000003_cargar_catalogo_ubigeo`, que hace `upsert` por código (R-62). Si el INEI crea o renombra una provincia:
+
+1. **PC**: actualiza el CSV con la fuente del INEI (mismo formato y cabecera: `codigo_provincia,provincia,codigo_departamento,departamento`) y anota la fuente en el registro de R-62.
+2. Crea una migración **nueva** (`php artisan make:migration actualizar_catalogo_ubigeo_<aaaa>`) que vuelva a leer el CSV y haga el mismo `upsert` que la original. **Nunca** edites la migración que ya corrió: en producción no se volvería a ejecutar.
+3. Ajusta `Migraciones/CatalogoUbigeoTest` al nuevo total y corre `composer check`.
+4. El despliegue corre la migración solo. Comprueba en el servidor: `sudo -u deploy php artisan tinker --execute 'echo App\Models\Provincia::count();'`.
+
+No borres una provincia del catálogo: las municipalidades guardan su código. Si una desaparece, se decide aparte cómo reasignarlas.
