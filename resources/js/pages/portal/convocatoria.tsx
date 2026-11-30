@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import LogoMunicipalidad from '@/components/logo-municipalidad';
 import AvisoMunicipalidad from '@/components/portal/aviso-municipalidad';
 import Comunicados, { EnlaceDeDescarga } from '@/components/portal/comunicados';
@@ -7,6 +8,11 @@ import Cronograma from '@/components/portal/cronograma';
 import CuentaRegresiva from '@/components/portal/cuenta-regresiva';
 import InsigniaEstado from '@/components/portal/insignia-estado';
 import ListaRequisitos from '@/components/portal/lista-requisitos';
+import {
+    crearRelojDelServidor,
+    seguirEstadoDelPlazo,
+} from '@/lib/cuenta-regresiva';
+import type { CambioDeEstado } from '@/lib/cuenta-regresiva';
 import { finDePlazo, formatearFechaHoraLarga } from '@/lib/fecha';
 import { formatearRemuneracion } from '@/lib/moneda';
 import portal from '@/routes/portal';
@@ -17,18 +23,28 @@ type Props = {
     hora_servidor: string;
 };
 
+type Cuenta = {
+    modo: 'inicio' | 'cierre';
+    objetivo: string;
+    horaServidor: string;
+};
+
 /**
  * Cuenta regresiva según el estado efectivo (FR-032): hasta el inicio en «Publicada» y hasta el
  * cierre en «En postulación»; en los demás estados no hay cuenta.
  */
-function cuentaDe(convocatoria: DetalleDeConvocatoria) {
+function cuentaDe(
+    convocatoria: DetalleDeConvocatoria,
+    horaServidor: string,
+): Cuenta | null {
     if (
         convocatoria.estado_efectivo === 'publicada' &&
         convocatoria.postulacion_inicio_en
     ) {
         return {
-            modo: 'inicio' as const,
+            modo: 'inicio',
             objetivo: convocatoria.postulacion_inicio_en,
+            horaServidor,
         };
     }
 
@@ -37,12 +53,66 @@ function cuentaDe(convocatoria: DetalleDeConvocatoria) {
         convocatoria.postulacion_cierre_en
     ) {
         return {
-            modo: 'cierre' as const,
+            modo: 'cierre',
             objetivo: convocatoria.postulacion_cierre_en,
+            horaServidor,
         };
     }
 
     return null;
+}
+
+/**
+ * Estado, etiqueta y cuenta que se muestran sin recargar: parten del estado efectivo que envió
+ * el servidor y avanzan en cada hito con el reloj del servidor (`hora_servidor`), nunca con el
+ * del dispositivo. Tras un cambio en vivo, la tarjeta cuenta hasta el cierre y, al pasarlo,
+ * queda en «Postulación cerrada».
+ */
+function useEstadoEnVivo(
+    convocatoria: DetalleDeConvocatoria,
+    horaServidor: string,
+) {
+    const [cambio, setCambio] = useState<
+        (CambioDeEstado & { base: string }) | null
+    >(null);
+    const {
+        estado_efectivo: estado,
+        postulacion_inicio_en: inicio,
+        postulacion_cierre_en: cierre,
+    } = convocatoria;
+
+    useEffect(
+        () =>
+            seguirEstadoDelPlazo({
+                estado,
+                plazo: { inicio, cierre },
+                reloj: crearRelojDelServidor(horaServidor),
+                alCambiar: (nuevo) =>
+                    setCambio({ ...nuevo, base: horaServidor }),
+            }),
+        [estado, inicio, cierre, horaServidor],
+    );
+
+    // Un cambio vale solo para la visita en la que ocurrió (cada visita trae su hora_servidor).
+    if (cambio === null || cambio.base !== horaServidor) {
+        return {
+            estado,
+            etiqueta: convocatoria.estado_etiqueta,
+            cuenta: cuentaDe(convocatoria, horaServidor),
+        };
+    }
+
+    return {
+        estado: cambio.estado,
+        etiqueta: cambio.etiqueta,
+        cuenta: cierre
+            ? {
+                  modo: 'cierre' as const,
+                  objetivo: cierre,
+                  horaServidor: cambio.horaServidor,
+              }
+            : null,
+    };
 }
 
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
@@ -64,7 +134,10 @@ export default function PortalConvocatoria({
     convocatoria,
     hora_servidor,
 }: Props) {
-    const cuenta = cuentaDe(convocatoria);
+    const { estado, etiqueta, cuenta } = useEstadoEnVivo(
+        convocatoria,
+        hora_servidor,
+    );
     const { bonificaciones } = convocatoria;
 
     return (
@@ -111,10 +184,7 @@ export default function PortalConvocatoria({
                     <h1 className="text-titulo-pagina font-bold tracking-tight">
                         {convocatoria.codigo}
                     </h1>
-                    <InsigniaEstado
-                        estado={convocatoria.estado_efectivo}
-                        etiqueta={convocatoria.estado_etiqueta}
-                    />
+                    <InsigniaEstado estado={estado} etiqueta={etiqueta} />
                 </div>
 
                 <AvisoMunicipalidad
@@ -236,7 +306,8 @@ export default function PortalConvocatoria({
                 <aside className="grid gap-6" aria-label="Fechas y documentos">
                     {cuenta && (
                         <CuentaRegresiva
-                            horaServidor={hora_servidor}
+                            key={cuenta.modo}
+                            horaServidor={cuenta.horaServidor}
                             objetivo={cuenta.objetivo}
                             modo={cuenta.modo}
                         />

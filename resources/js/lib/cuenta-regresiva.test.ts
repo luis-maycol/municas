@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import {
     crearRelojDelServidor,
+    estadoSegunElPlazo,
     debeAnunciar,
     iniciarCuentaRegresiva,
     partesDe,
+    seguirEstadoDelPlazo,
     textoParaLectores,
 } from '@/lib/cuenta-regresiva';
-import type { Instantanea } from '@/lib/cuenta-regresiva';
+import type { CambioDeEstado, Instantanea } from '@/lib/cuenta-regresiva';
 
 // Rojo esperado hasta T337: resources/js/lib/cuenta-regresiva.ts (FR-032, SC-006, R-71).
 
@@ -199,4 +201,90 @@ test('una pestaña en segundo plano se pone al día con el reloj monótono al vo
     cuenta.recalcular();
 
     expect(instantaneas.at(-1)?.restanteMs).toBe(9 * HORA);
+});
+
+test('el estado mostrado sigue el intervalo semiabierto [inicio, cierre)', () => {
+    const plazo = {
+        inicio: '2026-12-01T13:00:00.000Z',
+        cierre: '2026-12-01T14:00:00.000Z',
+    };
+    const en = (hora: string) =>
+        estadoSegunElPlazo('publicada', plazo, Date.parse(hora));
+
+    expect(en('2026-12-01T12:59:59.999Z')).toBe('publicada');
+    expect(en('2026-12-01T13:00:00.000Z')).toBe('en_postulacion');
+    expect(en('2026-12-01T13:59:59.999Z')).toBe('en_postulacion');
+    expect(en('2026-12-01T14:00:00.000Z')).toBe('cerrada');
+    expect(
+        estadoSegunElPlazo('cancelada', plazo, Date.parse(plazo.cierre)),
+    ).toBe('cancelada');
+});
+
+test('sin recargar, pasa de «Publicada» a «En postulación» y a «Cerrada» con la hora del servidor, aunque el dispositivo esté adelantado', () => {
+    vi.setSystemTime(new Date('2026-12-05T00:00:00Z'));
+    const monotono = relojMonotono();
+    const cambios: CambioDeEstado[] = [];
+    const detener = seguirEstadoDelPlazo({
+        estado: 'publicada',
+        plazo: {
+            inicio: '2026-12-01T13:00:30.000Z',
+            cierre: '2026-12-01T13:01:30.000Z',
+        },
+        reloj: crearRelojDelServidor(
+            '2026-12-01T13:00:00.000Z',
+            monotono.ahora,
+        ),
+        alCambiar: (cambio) => cambios.push(cambio),
+    });
+
+    monotono.avanzar(29 * SEGUNDO);
+    vi.advanceTimersByTime(29 * SEGUNDO);
+    expect(cambios).toEqual([]);
+
+    monotono.avanzar(SEGUNDO);
+    vi.advanceTimersByTime(SEGUNDO);
+    expect(cambios).toEqual([
+        {
+            estado: 'en_postulacion',
+            etiqueta: 'En postulación',
+            horaServidor: '2026-12-01T13:00:30.000Z',
+        },
+    ]);
+
+    monotono.avanzar(MINUTO);
+    vi.advanceTimersByTime(MINUTO);
+    expect(cambios.at(-1)).toEqual({
+        estado: 'cerrada',
+        etiqueta: 'Cerrada',
+        horaServidor: '2026-12-01T13:01:30.000Z',
+    });
+    expect(vi.getTimerCount()).toBe(0);
+
+    detener();
+});
+
+test('un inicio a semanas no desborda el temporizador ni cambia antes de tiempo', () => {
+    const monotono = relojMonotono();
+    const cambios: CambioDeEstado[] = [];
+    const detener = seguirEstadoDelPlazo({
+        estado: 'publicada',
+        plazo: {
+            inicio: '2027-01-15T13:00:00.000Z',
+            cierre: '2027-01-20T13:00:00.000Z',
+        },
+        reloj: crearRelojDelServidor(
+            '2026-12-01T13:00:00.000Z',
+            monotono.ahora,
+        ),
+        alCambiar: (cambio) => cambios.push(cambio),
+    });
+
+    monotono.avanzar(HORA);
+    vi.advanceTimersByTime(HORA);
+
+    expect(cambios).toEqual([]);
+    expect(vi.getTimerCount()).toBe(1);
+
+    detener();
+    expect(vi.getTimerCount()).toBe(0);
 });

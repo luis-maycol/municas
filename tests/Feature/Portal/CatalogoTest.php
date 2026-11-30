@@ -1,9 +1,11 @@
 <?php
 
 use App\Enums\EstadoConvocatoria;
+use App\Models\Convocatoria;
 use App\Models\Municipalidad;
 use App\Models\User;
 use App\Services\MunicipalidadActual;
+use App\Services\RelojDeBaseDeDatos;
 use Carbon\CarbonImmutable;
 
 // Rojo esperado hasta T336: CatalogoDeConvocatorias (T334), las rutas públicas y PortalController
@@ -102,6 +104,34 @@ test('el estado se muestra con la hora de la BD aunque el comando de transicione
     expect($estados)->toBe(['YA-ABRIO' => 'en_postulacion', 'YA-CERRO' => 'cerrada'])
         ->and(codigosDelCatalogo(['estado' => 'cerrada']))->toBe(['YA-CERRO'])
         ->and(codigosDelCatalogo(['estado' => 'en_postulacion']))->toBe(['YA-ABRIO']);
+});
+
+test('el estado de la caché del portal se recalcula con la hora de la BD aunque el comando de transiciones no haya corrido', function () {
+    $municipalidad = Municipalidad::factory()->create();
+    $ahora = horaDeLaBd();
+    $convocatoria = convocatoriaDelPortal($municipalidad, EstadoConvocatoria::EnPostulacion, ['codigo' => 'POR-CERRAR', ...plazosDePostulacion($ahora->subDay(), $ahora->addHour(), $ahora->addDays(3))]);
+    $enElListado = fn (string $url): array => array_column(propsDelPortal($url)['convocatorias']['data'], 'estado_efectivo', 'codigo');
+    $indice = route('portal.index');
+    $deLaMunicipalidad = route('portal.municipalidad', $municipalidad->slug);
+
+    expect($enElListado($indice))->toBe(['POR-CERRAR' => 'en_postulacion'])
+        ->and($enElListado($deLaMunicipalidad))->toBe(['POR-CERRAR' => 'en_postulacion']);
+
+    // Un cambio sin invalidar no se ve: lo que sigue sale de la caché.
+    enContextoGlobal(fn () => Convocatoria::query()->whereKey($convocatoria->id)->update(['codigo' => 'SIN-INVALIDAR']));
+    app()->instance(RelojDeBaseDeDatos::class, new class($ahora->addHours(2)) extends RelojDeBaseDeDatos
+    {
+        public function __construct(private readonly CarbonImmutable $fija) {}
+
+        public function ahora(): CarbonImmutable
+        {
+            return $this->fija;
+        }
+    });
+
+    expect($enElListado($indice))->toBe(['POR-CERRAR' => 'cerrada'])
+        ->and($enElListado($deLaMunicipalidad))->toBe(['POR-CERRAR' => 'cerrada'])
+        ->and(propsDelPortal(route('portal.index', ['estado' => 'en_postulacion']))['convocatorias']['data'])->toBe([]);
 });
 
 test('los filtros de municipalidad, provincia, estado y cargo se combinan', function () {
