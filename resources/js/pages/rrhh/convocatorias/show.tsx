@@ -266,6 +266,7 @@ export default function DetalleDeConvocatoria({
                                 }
                                 accion={publicar.form(argumentos)}
                                 etiquetaConfirmar="Publicar convocatoria"
+                                confirmarDeshabilitado={faltantes.length > 0}
                                 varianteDisparador="default"
                                 tamanoDisparador="default"
                                 claseDisparador="w-full sm:w-auto"
@@ -309,10 +310,16 @@ export default function DetalleDeConvocatoria({
 
                 {erroresDeLaPagina.length > 0 && (
                     <Alert variant="destructive">
-                        <AlertTitle>El cambio no se guardó</AlertTitle>
+                        <AlertTitle>
+                            {esBorrador
+                                ? 'No se publicó'
+                                : 'El cambio no se guardó'}
+                        </AlertTitle>
                         <AlertDescription>
                             <p role="alert">
-                                La convocatoria publicada debe seguir completa:
+                                {esBorrador
+                                    ? 'Aún no se puede publicar. Falta:'
+                                    : 'La convocatoria publicada debe seguir completa:'}
                             </p>
                             <ListaDeFaltantes faltantes={erroresDeLaPagina} />
                         </AlertDescription>

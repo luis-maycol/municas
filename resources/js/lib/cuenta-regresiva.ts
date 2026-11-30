@@ -189,3 +189,137 @@ export function iniciarCuentaRegresiva({
 
     return { detener, recalcular };
 }
+
+/*
+ * Estado mostrado según el plazo (R-64 en el cliente): la página llega con el estado efectivo
+ * calculado con la hora de la BD y, sin recargar, lo adelanta «Publicada» → «En postulación» →
+ * «Cerrada» con el mismo reloj del servidor (intervalo semiabierto [inicio, cierre)). Solo sirve
+ * para mostrar: el plazo lo decide la BD.
+ */
+
+const ETIQUETAS_DEL_PLAZO = {
+    en_postulacion: 'En postulación',
+    cerrada: 'Cerrada',
+} as const;
+
+/** Espera máxima de un temporizador: `setTimeout` desborda pasados ~24,8 días. */
+const ESPERA_MAXIMA = HORA;
+
+type Plazo = { inicio: string | null; cierre: string | null };
+
+export type CambioDeEstado = {
+    estado: keyof typeof ETIQUETAS_DEL_PLAZO;
+    etiqueta: string;
+    /** Hora del servidor en el cambio, para reiniciar la cuenta regresiva desde ella. */
+    horaServidor: string;
+};
+
+export function estadoSegunElPlazo<Estado extends string>(
+    estado: Estado,
+    { inicio, cierre }: Plazo,
+    ahoraMs: number,
+): Estado | CambioDeEstado['estado'] {
+    let actual: Estado | CambioDeEstado['estado'] = estado;
+
+    if (
+        actual === 'publicada' &&
+        inicio !== null &&
+        ahoraMs >= Date.parse(inicio)
+    ) {
+        actual = 'en_postulacion';
+    }
+
+    if (
+        actual === 'en_postulacion' &&
+        cierre !== null &&
+        ahoraMs >= Date.parse(cierre)
+    ) {
+        actual = 'cerrada';
+    }
+
+    return actual;
+}
+
+/**
+ * Programa un temporizador hasta el próximo hito (inicio o cierre) y avisa cada cambio de
+ * estado. Al volver a una pestaña en segundo plano revisa de inmediato. Devuelve `detener`.
+ */
+export function seguirEstadoDelPlazo({
+    estado,
+    plazo,
+    reloj,
+    alCambiar,
+}: {
+    estado: string;
+    plazo: Plazo;
+    reloj: () => number;
+    alCambiar: (cambio: CambioDeEstado) => void;
+}): () => void {
+    let actual = estado;
+    let espera: ReturnType<typeof setTimeout> | null = null;
+
+    const proximoHito = (): string | null =>
+        actual === 'publicada'
+            ? plazo.inicio
+            : actual === 'en_postulacion'
+              ? plazo.cierre
+              : null;
+
+    const programar = () => {
+        if (espera !== null) {
+            clearTimeout(espera);
+            espera = null;
+        }
+
+        const hito = proximoHito();
+
+        if (hito === null) {
+            return;
+        }
+
+        const faltan = Math.max(0, Date.parse(hito) - reloj());
+        espera = setTimeout(revisar, Math.min(faltan, ESPERA_MAXIMA));
+    };
+
+    function revisar() {
+        const ahora = reloj();
+        const nuevo = estadoSegunElPlazo(actual, plazo, ahora);
+
+        if (
+            nuevo !== actual &&
+            (nuevo === 'en_postulacion' || nuevo === 'cerrada')
+        ) {
+            actual = nuevo;
+            alCambiar({
+                estado: nuevo,
+                etiqueta: ETIQUETAS_DEL_PLAZO[nuevo],
+                horaServidor: new Date(ahora).toISOString(),
+            });
+        }
+
+        programar();
+    }
+
+    const alVolver = () => {
+        if (!document.hidden) {
+            revisar();
+        }
+    };
+
+    if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', alVolver);
+    }
+
+    revisar();
+
+    return () => {
+        if (espera !== null) {
+            clearTimeout(espera);
+            espera = null;
+        }
+
+        if (typeof document !== 'undefined') {
+            document.removeEventListener('visibilitychange', alVolver);
+        }
+    };
+}

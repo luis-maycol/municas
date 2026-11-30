@@ -36,6 +36,8 @@ type Props = {
      * suspendida). Si se indica, el disparador se muestra deshabilitado y no abre el diálogo.
      */
     motivoDeshabilitado?: string;
+    /** Deshabilita «Confirmar» dentro del diálogo, p. ej. si aún faltan datos para la acción. */
+    confirmarDeshabilitado?: boolean;
     children?: ReactNode | ((errores: ErroresDelFormulario) => ReactNode);
 };
 
@@ -56,6 +58,7 @@ export default function DialogoDeAccion({
     tamanoDisparador = 'sm',
     camposConError = [],
     motivoDeshabilitado,
+    confirmarDeshabilitado = false,
     children,
 }: Props) {
     const [abierto, setAbierto] = useState(false);
@@ -139,7 +142,9 @@ export default function DialogoDeAccion({
                                         variant={
                                             peligro ? 'destructive' : 'default'
                                         }
-                                        disabled={processing}
+                                        disabled={
+                                            processing || confirmarDeshabilitado
+                                        }
                                     >
                                         {processing && <Spinner />}
                                         {etiquetaConfirmar}
