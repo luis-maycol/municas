@@ -54,7 +54,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
     Cada texto debe ser claro y en español, sin jerga, y aclarar que la aceptación electrónica tiene valor de declaración jurada.
 
-- [ ] T374 🧑 USUARIO Revisar los cinco textos de T373 (con asesoría legal o con el RRHH de la visita) y aprobarlos o pedir cambios antes de fusionar a `main`. Registrar la aprobación en `checklists/verificacion-manual.md` (FR-019, FR-020, Assumptions de la spec).
+- [x] T374 🧑 USUARIO Revisar los cinco textos de T373 (con asesoría legal o con el RRHH de la visita) y aprobarlos o pedir cambios antes de fusionar a `main`. Registrar la aprobación en `checklists/verificacion-manual.md` (FR-019, FR-020, Assumptions de la spec).
 
 ---
 

@@ -7,4 +7,4 @@ Declaro bajo juramento que:
 
 Sé que la municipalidad presume que lo que declaro es cierto y que puede comprobarlo después, según el Texto Único Ordenado de la Ley 27444, Ley del Procedimiento Administrativo General. Si se comprueba que algo es falso, mi postulación queda descalificada o, si ya fui contratado, el contrato puede resolverse, sin perjuicio de las responsabilidades administrativas, civiles y penales que correspondan, como la de falsa declaración en un procedimiento administrativo (artículo 411 del Código Penal).
 
-Al marcar la casilla y enviar mi postulación acepto esta declaración por medios electrónicos. Esa aceptación tiene el mismo valor que una declaración jurada firmada en papel.
+Al marcar la casilla y enviar mi postulación acepto esta declaración por medios electrónicos. Mi aceptación electrónica queda registrada con la fecha y hora del servidor y los datos de mi sesión. La municipalidad puede pedirme ratificarla con mi firma antes de firmar el contrato.

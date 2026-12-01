@@ -9,4 +9,4 @@ Declaro bajo juramento que:
 
 Si algo de lo declarado cambia antes de firmar el contrato, lo informaré a la municipalidad.
 
-Al marcar la casilla y enviar mi postulación acepto esta declaración por medios electrónicos. Esa aceptación tiene el mismo valor que una declaración jurada firmada en papel.
+Al marcar la casilla y enviar mi postulación acepto esta declaración por medios electrónicos. Mi aceptación electrónica queda registrada con la fecha y hora del servidor y los datos de mi sesión. La municipalidad puede pedirme ratificarla con mi firma antes de firmar el contrato.
