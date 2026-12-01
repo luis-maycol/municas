@@ -287,7 +287,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T405 [P] [US2] Prueba `tests/Feature/Postulaciones/FichaTest.php` (rojo hasta T410) (FR-011 a FR-013):
+- [x] T405 [P] [US2] Prueba `tests/Feature/Postulaciones/FichaTest.php` (rojo hasta T410) (FR-011 a FR-013):
     - Guardar la respuesta acepta una declaración de 1 000 caracteres y rechaza una de 1 001.
     - Las formaciones y experiencias deben ser del postulante (ajenas ⇒ 422).
     - Un requisito de otro puesto da 404, y el guardado sube `revision`.
@@ -295,7 +295,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     - En `tests/Migraciones/`: con otra conexión reteniendo un candado exclusivo sobre la convocatoria, guardar y retirar terminan sin esperarlo.
     - La completitud exige declaración en todos los requisitos y al menos un sustento no rechazado ni pendiente en formación, experiencia general, experiencia específica y cursos; en conocimientos, el sustento es opcional.
     - El `contenido` enviado copia las entradas del perfil, y editarlas o borrarlas después no cambia la versión.
-- [ ] T406 [P] [US2] Prueba `tests/Feature/Postulaciones/SustentosTest.php` (rojo hasta T412), con `Storage::fake('archivos')` (FR-014 a FR-016, R-87):
+- [x] T406 [P] [US2] Prueba `tests/Feature/Postulaciones/SustentosTest.php` (rojo hasta T412), con `Storage::fake('archivos')` (FR-014 a FR-016, R-87):
     - **Inicio de la subida**: devuelve la URL y la clave `tenants/{t}/convocatorias/{c}/{uuid}.pdf`.
     - **Revisión**: iniciar una subida sube `revision`; tras un envío, añadir solo un archivo y reenviar crea una versión nueva.
     - **Inmutabilidad**: el job deja el sustento en una clave nueva y borra la original; escribir después en la original no cambia el objeto del expediente.
@@ -305,8 +305,8 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     - **Quitar**: marca `desvinculado_en`.
     - **Envío**: se bloquea con un sustento `pendiente` o `rechazado`; un rechazo posterior al envío se ve en la versión sin anularla.
     - **Ver**: `postulacion.sustentos.show` redirige `inline` solo con un sustento propio; de otro postulante, 404.
-- [ ] T407 [P] [US2] Prueba Vitest `resources/js/lib/huella-de-archivo.test.ts` (rojo hasta T413): el SHA-256 hex de un contenido conocido con `crypto.subtle`, y el mensaje claro cuando `crypto.subtle` no existe (R-86).
-- [ ] T408 [P] [US2] Prueba `tests/Feature/Postulaciones/AlmacenamientoTest.php` (rojo hasta T415) (FR-017, FR-017a, R-92):
+- [x] T407 [P] [US2] Prueba Vitest `resources/js/lib/huella-de-archivo.test.ts` (rojo hasta T413): el SHA-256 hex de un contenido conocido con `crypto.subtle`, y el mensaje claro cuando `crypto.subtle` no existe (R-86).
+- [x] T408 [P] [US2] Prueba `tests/Feature/Postulaciones/AlmacenamientoTest.php` (rojo hasta T415) (FR-017, FR-017a, R-92):
     - `UsoDeAlmacenamiento` suma por municipalidad los sustentos verificados no borrados, los documentos verificados y las constancias.
     - Con un plan de 1 MB, la subida y el envío funcionan igual.
     - `aviso()` devuelve 80 o 100; dos llamadas seguidas suman una sola vez y un cambio de plan se refleja al instante.

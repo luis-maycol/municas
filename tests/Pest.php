@@ -700,3 +700,58 @@ function mensajeDeCierre(CarbonImmutable $cierre): string
 
     return 'La postulación cerró a las '.$ultimoMinuto->format('H:i').':59 del '.$ultimoMinuto->format('d/m/Y').'.';
 }
+
+/**
+ * Requisito nuevo del puesto, al final de su orden.
+ */
+function agregarRequisito(Puesto $puesto, GrupoRequisito $grupo, string $descripcion): Requisito
+{
+    return enContextoGlobal(fn (): Requisito => Requisito::factory()->de($puesto)->create([
+        'grupo' => $grupo,
+        'descripcion' => $descripcion,
+        'orden' => (int) $puesto->requisitos()->max('orden') + 1,
+    ]));
+}
+
+/**
+ * Inicia la subida de un sustento del postulante (JSON, como useHttp).
+ *
+ * @param  array<string, mixed>  $datos
+ */
+function iniciarSubidaDeSustento(Postulante $postulante, Convocatoria $convocatoria, array $datos): TestResponse
+{
+    app(MunicipalidadActual::class)->limpiar();
+
+    return test()->actingAs($postulante->user)->postJson(rutaDePostulacion('sustentos.store', $convocatoria), [
+        'nombre' => 'titulo.pdf',
+        'tamano_bytes' => 1024,
+        'sha256' => str_repeat('a', 64),
+        ...$datos,
+    ]);
+}
+
+/**
+ * Bytes ocupados en el almacenamiento de la municipalidad por un documento verificado de una
+ * convocatoria en borrador (cuenta para el plan, no para las convocatorias activas, R-92).
+ */
+function ocuparAlmacenamiento(Municipalidad $municipalidad, int $bytes): void
+{
+    enContextoGlobal(function () use ($municipalidad, $bytes): void {
+        $convocatoria = Convocatoria::factory()->create(['tenant_id' => $municipalidad->id]);
+        DocumentoConvocatoria::factory()->de($convocatoria)->verificado()->create(['tamano_bytes' => $bytes]);
+    });
+}
+
+/**
+ * PDF mínimo con `$paginas` objetos `/Type /Page` (sin object streams), para el inspector.
+ */
+function pdfConPaginas(int $paginas = 2): string
+{
+    $objetos = '';
+
+    for ($pagina = 1; $pagina <= $paginas; $pagina++) {
+        $objetos .= ($pagina + 2)." 0 obj\n<< /Type /Page /Parent 2 0 R >>\nendobj\n";
+    }
+
+    return "%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Count {$paginas} >>\nendobj\n{$objetos}%%EOF\n";
+}
