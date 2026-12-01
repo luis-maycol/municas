@@ -45,6 +45,9 @@ test('las páginas del postulante y la landing conservan su layout', async () =>
     expect(
         await layoutCargado('postulante/perfil/index', paginaDe('postulante')),
     ).toBe(PostulanteLayout);
+    expect(
+        await layoutCargado('postulacion/asistente', paginaDe('postulante')),
+    ).toBe(PostulanteLayout);
     expect(await layoutCargado('landing')).toBeNull();
     expect(
         await layoutCargado('admin/planes/index', paginaDe('super_admin')),

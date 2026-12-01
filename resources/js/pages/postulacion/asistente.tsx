@@ -1,0 +1,293 @@
+import { Head, Link, usePage } from '@inertiajs/react';
+import { ArrowLeft, TriangleAlert } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import IndicadorDePasos from '@/components/postulacion/indicador-de-pasos';
+import PasoConfirmacion from '@/components/postulacion/paso-confirmacion';
+import PasoDatos from '@/components/postulacion/paso-datos';
+import PasoPuesto from '@/components/postulacion/paso-puesto';
+import PasoRevision from '@/components/postulacion/paso-revision';
+import CuentaRegresiva from '@/components/portal/cuenta-regresiva';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { iniciarCuentaRegresiva } from '@/lib/cuenta-regresiva';
+import { finDePlazo } from '@/lib/fecha';
+import {
+    faltantesParaEnviar,
+    pasoHabilitado,
+    PASOS,
+} from '@/lib/pasos-del-asistente';
+import type { Paso } from '@/lib/pasos-del-asistente';
+import portal from '@/routes/portal';
+import { show } from '@/routes/postulacion';
+import type {
+    PropsDelAsistente,
+    RutaDeLaConvocatoria,
+} from '@/types/postulacion';
+
+const MINUTO_MS = 60_000;
+
+/** Errores del envío y del inicio que se resumen arriba del paso (FR-038). */
+const CAMPOS_CON_RESUMEN = ['plazo', 'revision', 'completitud', 'puesto_id'];
+
+const TITULOS: Record<Paso, string> = {
+    puesto: 'Elige el puesto',
+    datos: 'Revisa tus datos',
+    declaraciones: 'Declaraciones juradas',
+    expediente: 'Tu expediente',
+    revision: 'Revisa y envía',
+    confirmacion: 'Confirmación',
+};
+
+/**
+ * Aviso de los últimos minutos antes del cierre (FR-005) con la hora del servidor, en una región
+ * `aria-live="polite"` que solo cambia una vez: no interrumpe cada segundo.
+ */
+function AvisoDeCierre({
+    cierre,
+    horaServidor,
+    minutos,
+}: {
+    cierre: string;
+    horaServidor: string;
+    minutos: number;
+}) {
+    const [cerca, setCerca] = useState(false);
+
+    useEffect(() => {
+        const cuenta = iniciarCuentaRegresiva({
+            horaServidor,
+            objetivo: cierre,
+            textoAlTerminar: '',
+            alCambiar: ({ restanteMs }) =>
+                setCerca(restanteMs > 0 && restanteMs <= minutos * MINUTO_MS),
+        });
+
+        return cuenta.detener;
+    }, [cierre, horaServidor, minutos]);
+
+    return (
+        <div aria-live="polite">
+            {cerca && (
+                <Alert className="border-transparent bg-warning-soft text-warning">
+                    <TriangleAlert aria-hidden="true" />
+                    <AlertTitle>Quedan menos de {minutos} minutos</AlertTitle>
+                    <AlertDescription className="text-warning">
+                        Envía tu postulación cuanto antes. Lo que no envíes
+                        antes del cierre no se tomará en cuenta.
+                    </AlertDescription>
+                </Alert>
+            )}
+        </div>
+    );
+}
+
+/**
+ * Asistente de postulación (FR-001, FR-005, FR-038, R-97): Puesto → Datos → Declaraciones →
+ * Expediente → Revisión → Confirmación. El avance vive en el servidor (nada en el navegador); la
+ * cuenta regresiva usa la hora del servidor. Al cambiar de paso, el foco va a su encabezado.
+ */
+export default function Asistente({
+    convocatoria,
+    disponibilidad,
+    puestos,
+    postulacion,
+    perfil,
+    paso,
+    aviso_cierre_minutos: minutosDeAviso,
+    hora_servidor: horaServidor,
+}: PropsDelAsistente) {
+    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const ruta: RutaDeLaConvocatoria = [
+        convocatoria.municipalidad.slug,
+        convocatoria.id,
+    ];
+    const estado = {
+        puestoElegido: postulacion !== null,
+        enviada: postulacion?.version_vigente != null,
+    };
+    const puesto = puestos.find(({ id }) => id === postulacion?.puesto_id);
+    const faltantes = faltantesParaEnviar({
+        identidad: perfil,
+        requisitos: puesto?.requisitos ?? [],
+        borrador: postulacion?.borrador ?? {
+            respuestas: {},
+            declaraciones: [],
+        },
+        sustentos: [],
+        declaracionesRequeridas: [],
+    });
+    const errores = CAMPOS_CON_RESUMEN.filter((campo) => errors[campo]).map(
+        (campo) => errors[campo],
+    );
+    const encabezado = useRef<HTMLHeadingElement>(null);
+    const pasoAnterior = useRef(paso);
+    const etiqueta = PASOS.find((item) => item.paso === paso)?.etiqueta;
+    const cierre = convocatoria.postulacion_cierre_en;
+    const enPostulacion = convocatoria.estado_efectivo === 'en_postulacion';
+
+    useEffect(() => {
+        if (pasoAnterior.current !== paso) {
+            pasoAnterior.current = paso;
+            encabezado.current?.focus();
+        }
+    }, [paso]);
+
+    const siguiente = (destino: Paso) => (
+        <div>
+            <Button asChild>
+                <Link href={show(ruta, { query: { paso: destino } })}>
+                    Continuar
+                </Link>
+            </Button>
+        </div>
+    );
+
+    return (
+        <>
+            <Head title={`Postulación · ${convocatoria.codigo}`} />
+
+            <div className="grid gap-6">
+                <Link
+                    href={portal.convocatorias.show(ruta)}
+                    className="inline-flex min-h-11 w-fit items-center gap-2 rounded-lg text-etiqueta font-semibold text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                >
+                    <ArrowLeft aria-hidden="true" className="size-4" />
+                    Volver a la convocatoria
+                </Link>
+
+                <header className="grid gap-1">
+                    <p className="text-etiqueta font-semibold text-muted-foreground">
+                        {convocatoria.municipalidad.razon_social}
+                    </p>
+                    <h1 className="text-titulo-pagina font-bold tracking-tight">
+                        Postulación a {convocatoria.codigo}
+                    </h1>
+                    {postulacion && (
+                        <p className="text-ayuda text-muted-foreground">
+                            Código de tu postulación:{' '}
+                            <span className="font-mono font-semibold text-foreground">
+                                {postulacion.codigo}
+                            </span>
+                        </p>
+                    )}
+                </header>
+
+                {!disponibilidad.puede_postular && disponibilidad.motivo && (
+                    <Alert variant="destructive">
+                        <TriangleAlert aria-hidden="true" />
+                        <AlertTitle>
+                            No puedes enviar postulaciones ahora
+                        </AlertTitle>
+                        <AlertDescription>
+                            {disponibilidad.motivo}
+                        </AlertDescription>
+                    </Alert>
+                )}
+
+                {enPostulacion && cierre && (
+                    <div className="grid gap-3">
+                        <CuentaRegresiva
+                            horaServidor={horaServidor}
+                            objetivo={cierre}
+                            modo="cierre"
+                        />
+                        <p className="text-ayuda text-muted-foreground">
+                            La postulación cierra el {finDePlazo(cierre)} (hora
+                            de Lima), según la hora del servidor.
+                        </p>
+                        <AvisoDeCierre
+                            cierre={cierre}
+                            horaServidor={horaServidor}
+                            minutos={minutosDeAviso}
+                        />
+                    </div>
+                )}
+
+                <IndicadorDePasos
+                    actual={paso}
+                    habilitado={(destino) => pasoHabilitado(destino, estado)}
+                    hrefDe={(destino) =>
+                        show.url(ruta, { query: { paso: destino } })
+                    }
+                />
+
+                {errores.length > 0 && (
+                    <div
+                        role="alert"
+                        className="grid gap-1 rounded-xl border border-transparent bg-danger-soft p-5 text-danger"
+                    >
+                        <p className="text-etiqueta font-semibold">
+                            No pudimos continuar
+                        </p>
+                        <ul className="grid list-disc gap-1 pl-5 text-cuerpo">
+                            {errores.map((error) => (
+                                <li key={error}>{error}</li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+
+                <section
+                    aria-labelledby="titulo-del-paso"
+                    className="grid gap-5"
+                >
+                    <h2
+                        id="titulo-del-paso"
+                        ref={encabezado}
+                        tabIndex={-1}
+                        className="text-titulo-tarjeta font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                        <span className="sr-only">{etiqueta}: </span>
+                        {TITULOS[paso]}
+                    </h2>
+
+                    {paso === 'puesto' && (
+                        <PasoPuesto
+                            ruta={ruta}
+                            puestos={puestos}
+                            postulacion={postulacion}
+                            puedePostular={disponibilidad.puede_postular}
+                        />
+                    )}
+
+                    {paso === 'datos' && (
+                        <PasoDatos ruta={ruta} perfil={perfil} />
+                    )}
+
+                    {(paso === 'declaraciones' || paso === 'expediente') && (
+                        <div className="grid gap-5">
+                            <p className="text-cuerpo text-muted-foreground">
+                                Pronto podrás completar este paso aquí.
+                            </p>
+                            {siguiente(
+                                paso === 'declaraciones'
+                                    ? 'expediente'
+                                    : 'revision',
+                            )}
+                        </div>
+                    )}
+
+                    {paso === 'revision' && postulacion && (
+                        <PasoRevision
+                            ruta={ruta}
+                            postulacion={postulacion}
+                            puesto={puesto}
+                            perfil={perfil}
+                            faltantes={faltantes}
+                            puedePostular={disponibilidad.puede_postular}
+                        />
+                    )}
+
+                    {paso === 'confirmacion' &&
+                        postulacion?.version_vigente && (
+                            <PasoConfirmacion
+                                ruta={ruta}
+                                postulacion={postulacion}
+                                version={postulacion.version_vigente}
+                            />
+                        )}
+                </section>
+            </div>
+        </>
+    );
+}

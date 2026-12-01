@@ -61,6 +61,13 @@ export function formatearFechaHoraLarga(iso: string): string {
     return `${formatoFechaLarga.format(instante)}, ${formatoHora.format(instante)}`;
 }
 
+/** Instante exacto con segundos, como la hora de un envío: «15/12/2026 23:59:58». */
+export function formatearFechaHoraConSegundos(iso: string): string {
+    const instante = new Date(iso);
+
+    return `${formatoFecha.format(instante)} ${formatoHoraConSegundos.format(instante)}`;
+}
+
 /**
  * Fin de plazo (R-63, FR-010): la BD guarda el minuto siguiente al último minuto incluido, así
  * que se muestra el segundo anterior. `2026-12-11T05:00:00Z` (00:00 de Lima) da «10 de diciembre

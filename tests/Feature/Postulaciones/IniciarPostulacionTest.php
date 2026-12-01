@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\MunicipalidadActual;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 
 // Rojo esperado hasta T397: IniciarPostulacion, AsistenteController@store y la ruta
 // postulacion.store (FR-001, FR-004, FR-006, R-83).
@@ -167,4 +168,31 @@ test('un puesto de otra convocatoria responde 422', function () {
         ->assertSessionHasErrors('puesto_id');
 
     expect(postulacionDe($postulante, $convocatoria))->toBeNull();
+});
+
+test('el asistente entrega la convocatoria, los puestos, la identidad y el paso, y explica por qué no se puede postular (T402)', function () {
+    $municipalidad = Municipalidad::factory()->create();
+    $abierta = convocatoriaAbierta($municipalidad);
+    $cerrada = convocatoriaAbierta($municipalidad, horaDeLaBd()->subMicrosecond());
+    $postulante = crearPostulante(datos: ['dni' => '45678912', 'nombres' => 'María Quispe Huamán']);
+
+    $this->actingAs($postulante->user)->get(rutaDePostulacion('show', $abierta))
+        ->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertInertia(fn (Assert $pagina) => $pagina
+            ->component('postulacion/asistente')
+            ->where('paso', 'puesto')
+            ->where('postulacion', null)
+            ->where('disponibilidad', ['puede_postular' => true, 'motivo' => null])
+            ->where('convocatoria.estado_efectivo', 'en_postulacion')
+            ->where('perfil.dni', '45678912')
+            ->has('puestos', 1)
+            ->has('puestos.0.requisitos', 1)
+            ->has('hora_servidor')
+            ->etc());
+
+    app(MunicipalidadActual::class)->limpiar();
+    $props = propsDeInertia($this->actingAs($postulante->user)->get(rutaDePostulacion('show', $cerrada)));
+
+    expect($props['disponibilidad'])->toBe(['puede_postular' => false, 'motivo' => mensajeDeCierre(convocatoriaFresca($cerrada)->postulacion_cierre_en)]);
 });

@@ -1,0 +1,161 @@
+/*
+ * Pasos del asistente de postulación (FR-038, R-97, AGENTS.md): Puesto → Datos → Declaraciones →
+ * Expediente → Revisión → Confirmación. Esta lógica solo sirve para la interfaz: el servidor
+ * vuelve a validar todo al enviar.
+ */
+
+export type Paso =
+    | 'puesto'
+    | 'datos'
+    | 'declaraciones'
+    | 'expediente'
+    | 'revision'
+    | 'confirmacion';
+
+export const PASOS: ReadonlyArray<{ paso: Paso; etiqueta: string }> = [
+    { paso: 'puesto', etiqueta: 'Puesto' },
+    { paso: 'datos', etiqueta: 'Datos' },
+    { paso: 'declaraciones', etiqueta: 'Declaraciones' },
+    { paso: 'expediente', etiqueta: 'Expediente' },
+    { paso: 'revision', etiqueta: 'Revisión' },
+    { paso: 'confirmacion', etiqueta: 'Confirmación' },
+];
+
+export type EstadoDelAsistente = {
+    /** Ya existe la postulación con su puesto. */
+    puestoElegido: boolean;
+    /** Tiene al menos una versión enviada. */
+    enviada: boolean;
+};
+
+/**
+ * Sin puesto elegido solo se puede elegirlo; la confirmación existe solo tras un envío.
+ */
+export function pasoHabilitado(
+    paso: Paso,
+    estado: EstadoDelAsistente,
+): boolean {
+    if (paso === 'puesto') {
+        return true;
+    }
+
+    if (paso === 'confirmacion') {
+        return estado.puestoElegido && estado.enviada;
+    }
+
+    return estado.puestoElegido;
+}
+
+export type EstadoDeSustento =
+    | 'pendiente'
+    | 'subido'
+    | 'verificado'
+    | 'rechazado';
+
+export type DeclaracionMarcada = {
+    tipo: string;
+    referencia: number;
+    sha256: string;
+};
+
+export type EntradaDeRevision = {
+    identidad: { dni: string | null; nombres: string | null };
+    requisitos: Array<{ id: number; grupo: string; descripcion: string }>;
+    borrador: {
+        respuestas: Record<string, { declaracion?: string } | undefined>;
+        declaraciones: DeclaracionMarcada[];
+    };
+    sustentos: Array<{
+        id: number;
+        requisito_id: number | null;
+        nombre: string;
+        estado: EstadoDeSustento;
+    }>;
+    declaracionesRequeridas: Array<DeclaracionMarcada & { titulo: string }>;
+};
+
+export type Faltante = { paso: Paso; mensaje: string };
+
+/** Grupos cuyo requisito necesita al menos un sustento en PDF; en conocimientos es opcional. */
+const GRUPOS_SIN_SUSTENTO_OBLIGATORIO = ['conocimientos'];
+
+/** Sustentos que todavía cuentan para un requisito: ni subiendo ni rechazados. */
+const ESTADOS_VALIDOS: EstadoDeSustento[] = ['subido', 'verificado'];
+
+/**
+ * Lo que falta para enviar, en el orden de los pasos y con el paso donde se corrige
+ * (Revisión, FR-012, FR-015, FR-019, FR-020).
+ */
+export function faltantesParaEnviar(entrada: EntradaDeRevision): Faltante[] {
+    const faltantes: Faltante[] = [];
+    const { identidad, requisitos, borrador, sustentos } = entrada;
+
+    if (!identidad.dni?.trim() || !identidad.nombres?.trim()) {
+        faltantes.push({
+            paso: 'datos',
+            mensaje: 'Completa tu DNI y tus nombres en tu perfil.',
+        });
+    }
+
+    for (const requerida of entrada.declaracionesRequeridas) {
+        const marcada = borrador.declaraciones.some(
+            (declaracion) =>
+                declaracion.tipo === requerida.tipo &&
+                declaracion.referencia === requerida.referencia &&
+                declaracion.sha256 === requerida.sha256,
+        );
+
+        if (!marcada) {
+            faltantes.push({
+                paso: 'declaraciones',
+                mensaje: `Lee y acepta «${requerida.titulo}».`,
+            });
+        }
+    }
+
+    for (const requisito of requisitos) {
+        const declaracion =
+            borrador.respuestas[String(requisito.id)]?.declaracion ?? '';
+
+        if (declaracion.trim() === '') {
+            faltantes.push({
+                paso: 'expediente',
+                mensaje: `Escribe tu declaración para «${requisito.descripcion}».`,
+            });
+        }
+
+        const conSustento = sustentos.some(
+            (sustento) =>
+                sustento.requisito_id === requisito.id &&
+                ESTADOS_VALIDOS.includes(sustento.estado),
+        );
+
+        if (
+            !conSustento &&
+            !GRUPOS_SIN_SUSTENTO_OBLIGATORIO.includes(requisito.grupo)
+        ) {
+            faltantes.push({
+                paso: 'expediente',
+                mensaje: `Adjunta al menos un sustento en PDF para «${requisito.descripcion}».`,
+            });
+        }
+    }
+
+    for (const sustento of sustentos) {
+        if (sustento.estado === 'rechazado') {
+            faltantes.push({
+                paso: 'expediente',
+                mensaje: `Reemplaza o quita «${sustento.nombre}»: fue rechazado.`,
+            });
+        }
+
+        if (sustento.estado === 'pendiente') {
+            faltantes.push({
+                paso: 'expediente',
+                mensaje: `Espera a que termine de subir «${sustento.nombre}».`,
+            });
+        }
+    }
+
+    return faltantes;
+}

@@ -171,6 +171,9 @@ function archivosDeTratoNeutro(): array
         'Requests/SolicitarDemoRequest.php', 'Controllers/SolicitudDemoController.php',
         // Portal público de convocatorias de la 004: tutea como la landing (FR-035).
         'pages/portal/', 'components/portal/',
+        // Postulación de la 005: tutea con el postulante (tasks.md, convenciones).
+        'pages/postulacion/', 'components/postulacion/', 'Controllers/Postulacion/', 'Requests/Postulacion/',
+        'CompletitudDelEnvio.php', 'ResultadoDelEnvio.php',
     ];
 
     return collect([
