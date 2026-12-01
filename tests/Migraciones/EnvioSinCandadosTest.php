@@ -45,7 +45,7 @@ test('el envío corre en READ COMMITTED, su primera sentencia bloquea la fila de
         ];
     });
 
-    $resultado = app(ConfirmarPostulacion::class)->ejecutar($postulacion, $postulacion->revision, '203.0.113.30');
+    $resultado = app(ConfirmarPostulacion::class)->ejecutar($postulacion, $postulacion->revision, aceptacionesMarcadas($postulacion), '203.0.113.30');
 
     $inicio = array_search('SET TRANSACTION ISOLATION LEVEL READ COMMITTED', $consultas, true);
     $candados = collect($dentro['candados'] ?? []);

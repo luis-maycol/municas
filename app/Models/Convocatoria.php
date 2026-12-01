@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Concerns\BelongsToTenant;
 use App\Concerns\GuardaMicrosegundos;
 use App\Enums\EstadoConvocatoria;
+use App\Enums\EstadoDocumento;
+use App\Enums\TipoDocumento;
 use Carbon\CarbonImmutable;
 use Database\Factories\ConvocatoriaFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -203,6 +205,21 @@ class Convocatoria extends Model
     public function documentos(): HasMany
     {
         return $this->hasMany(DocumentoConvocatoria::class);
+    }
+
+    /**
+     * Formatos de declaración jurada verificados y no reemplazados: los que el postulante acepta
+     * uno por uno al enviar (FR-019, R-89), en el orden en que se subieron.
+     *
+     * @return HasMany<DocumentoConvocatoria, $this>
+     */
+    public function formatosVigentes(): HasMany
+    {
+        return $this->documentos()
+            ->where('tipo', TipoDocumento::FormatoDeclaracion)
+            ->where('estado', EstadoDocumento::Verificado)
+            ->whereNull('reemplazado_en')
+            ->orderBy('id');
     }
 
     /**

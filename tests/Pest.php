@@ -21,6 +21,7 @@ use App\Models\Requisito;
 use App\Models\SolicitudCambioPlan;
 use App\Models\User;
 use App\Models\VersionPostulacion;
+use App\Services\AceptacionDeclarada;
 use App\Services\MunicipalidadActual;
 use App\Services\RelojDeBaseDeDatos;
 use Carbon\CarbonImmutable;
@@ -696,6 +697,16 @@ function enviarPostulacion(Postulante $postulante, Convocatoria $convocatoria, i
         'consentimiento' => true,
         ...$datos,
     ]);
+}
+
+/**
+ * Lo marcado en el borrador como lo recibe ConfirmarPostulacion::ejecutar() (R-89).
+ *
+ * @return list<AceptacionDeclarada>
+ */
+function aceptacionesMarcadas(Postulacion $postulacion): array
+{
+    return array_map(AceptacionDeclarada::desde(...), $postulacion->borrador['declaraciones']);
 }
 
 /**

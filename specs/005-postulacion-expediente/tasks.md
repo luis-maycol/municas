@@ -356,8 +356,8 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
 ### Implementation for User Story 3
 
-- [ ] T417 [US3] Agregar el método `declaraciones(...)` a `GuardarBorrador`, con su request y la ruta `PATCH /declaraciones`. La prop `textos_legales` del asistente sale de `TextosLegalesVigentes`, y los formatos verificados de la convocatoria salen con su `sha256` (FR-019).
-- [ ] T418 [US3] En `ConfirmarPostulacion` (FR-019 a FR-021, R-89):
+- [x] T417 [US3] Agregar el método `declaraciones(...)` a `GuardarBorrador`, con su request y la ruta `PATCH /declaraciones`. La prop `textos_legales` del asistente sale de `TextosLegalesVigentes`, y los formatos verificados de la convocatoria salen con su `sha256` (FR-019).
+- [x] T418 [US3] En `ConfirmarPostulacion` (FR-019 a FR-021, R-89):
     - Validar que lo aceptado esté completo y que cada huella sea la vigente.
     - Insertar las `aceptaciones` en la transacción del envío.
     - Incluirlas en el `contenido` y en `CompletitudDelEnvio`.

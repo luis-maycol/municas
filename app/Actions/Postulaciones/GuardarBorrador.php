@@ -6,6 +6,8 @@ use App\Enums\EstadoConvocatoria;
 use App\Models\Convocatoria;
 use App\Models\Postulacion;
 use App\Models\Requisito;
+use App\Services\AceptacionDeclarada;
+use App\Services\CompletitudDelEnvio;
 use App\Services\RelojDeBaseDeDatos;
 use App\Services\ResultadoDelEnvio;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,12 +18,17 @@ use Illuminate\Validation\ValidationException;
  * un `UPDATE` condicional que sube `revision` solo si la convocatoria sigue en plazo según la hora
  * de la BD (en la misma sentencia) y, si se indica, si el borrador sigue en la revisión que vio
  * el postulante. Corre en una transacción `READ COMMITTED` (`enLecturaConfirmada`): no deja
- * candados sobre la convocatoria. US3, US4 y US7 agregan las declaraciones, el puesto y las
- * bonificaciones.
+ * candados sobre la convocatoria. US4 y US7 agregan el puesto y las bonificaciones.
  */
 class GuardarBorrador
 {
-    public function __construct(private readonly RelojDeBaseDeDatos $reloj) {}
+    /** Pide recargar cuando lo marcado ya no es una declaración vigente de la convocatoria. */
+    public const string DECLARACION_NO_VIGENTE = 'Esta declaración ya no está vigente o no es de esta convocatoria. Recarga la página y vuelve a leerla.';
+
+    public function __construct(
+        private readonly RelojDeBaseDeDatos $reloj,
+        private readonly CompletitudDelEnvio $completitud,
+    ) {}
 
     /**
      * Respuesta a un requisito del puesto: la declaración y las entradas del perfil elegidas
@@ -41,6 +48,41 @@ class GuardarBorrador
                 'formaciones' => array_values(array_unique($formaciones)),
                 'experiencias' => array_values(array_unique($experiencias)),
             ];
+
+            $this->subirRevision($postulacion, $revision, ['borrador' => $borrador]);
+
+            return $this->releer($postulacion);
+        });
+    }
+
+    /**
+     * Declaraciones juradas, formatos y consentimiento marcados en el paso «Declaraciones» (FR-019,
+     * FR-020, R-89). Solo marca el borrador, sin hora: la aceptación se registra al enviar. Cada
+     * una debe ser una declaración vigente de la convocatoria (por tipo y referencia); la huella
+     * se guarda tal como la mostró el navegador y el envío la vuelve a comparar.
+     *
+     * @param  list<AceptacionDeclarada>  $marcadas
+     *
+     * @throws ValidationException en `declaraciones.N`, `revision` o `plazo`
+     */
+    public function declaraciones(Postulacion $postulacion, int $revision, array $marcadas): Postulacion
+    {
+        $requeridas = $this->completitud->declaracionesRequeridas($postulacion);
+        $ajenas = [];
+
+        foreach ($marcadas as $indice => $marcada) {
+            if ($this->completitud->buscar($requeridas, $marcada) === null) {
+                $ajenas["declaraciones.{$indice}"] = self::DECLARACION_NO_VIGENTE;
+            }
+        }
+
+        if ($ajenas !== []) {
+            throw ValidationException::withMessages($ajenas);
+        }
+
+        return ConfirmarPostulacion::enLecturaConfirmada(function () use ($postulacion, $revision, $marcadas): Postulacion {
+            $borrador = $this->releer($postulacion)->borrador;
+            $borrador['declaraciones'] = array_map(fn (AceptacionDeclarada $marcada): array => $marcada->enBorrador(), $marcadas);
 
             $this->subirRevision($postulacion, $revision, ['borrador' => $borrador]);
 

@@ -5,19 +5,23 @@ namespace App\Actions\Postulaciones;
 use App\Contracts\FirmadorDocumental;
 use App\Enums\EstadoPostulacion;
 use App\Jobs\GenerarConstancia;
+use App\Models\Aceptacion;
 use App\Models\Convocatoria;
 use App\Models\Municipalidad;
 use App\Models\Postulacion;
 use App\Models\VersionPostulacion;
+use App\Services\AceptacionDeclarada;
 use App\Services\Auditor;
 use App\Services\CompletitudDelEnvio;
 use App\Services\DatosDeConstancia;
+use App\Services\DeclaracionRequerida;
 use App\Services\HuellaDeExpediente;
 use App\Services\RelojDeBaseDeDatos;
 use App\Services\ResultadoDelEnvio;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use LogicException;
 
 /**
@@ -31,6 +35,10 @@ use LogicException;
  * un reintento de una revisión ya enviada devuelve su versión sin evaluar el plazo (FR-007).
  * `UNIQUE (postulacion_id, revision)` y `UNIQUE (postulacion_id, numero)` sostienen la
  * idempotencia aunque otra petición gane la carrera.
+ *
+ * Lo aceptado (declaraciones de ley, formatos y consentimiento) se compara con lo vigente antes de
+ * la sentencia y, con la versión insertada, se registra en `aceptaciones` con la hora del envío y
+ * la IP (FR-019 a FR-021, R-89).
  *
  * Único archivo de la feature con SQL crudo (lista cerrada de tests/Arch/AislamientoTest.php): el
  * Global Scope no actúa sobre él, así que filtra `tenant_id` de forma explícita.
@@ -87,7 +95,12 @@ class ConfirmarPostulacion
         return $conexion->transaction($trabajo);
     }
 
-    public function ejecutar(Postulacion $postulacion, int $revision, string $ip): ResultadoDelEnvio
+    /**
+     * @param  list<AceptacionDeclarada>  $aceptaciones
+     *
+     * @throws ValidationException en `completitud` o `aceptaciones`
+     */
+    public function ejecutar(Postulacion $postulacion, int $revision, array $aceptaciones, string $ip): ResultadoDelEnvio
     {
         // Reintento de un envío ya aceptado: antes de validar nada (FR-007).
         $repetido = $this->versionDeLaRevision($postulacion, $revision);
@@ -96,7 +109,7 @@ class ConfirmarPostulacion
             return ResultadoDelEnvio::repetido($repetido, $postulacion->estado === EstadoPostulacion::Retirada);
         }
 
-        $resultado = self::enLecturaConfirmada(fn (): ?ResultadoDelEnvio => $this->registrar($postulacion, $revision, $ip));
+        $resultado = self::enLecturaConfirmada(fn (): ?ResultadoDelEnvio => $this->registrar($postulacion, $revision, $aceptaciones, $ip));
 
         if ($resultado !== null) {
             return $resultado;
@@ -115,8 +128,10 @@ class ConfirmarPostulacion
 
     /**
      * Dentro de la transacción: el resultado, o nulo si la sentencia del plazo no insertó nada.
+     *
+     * @param  list<AceptacionDeclarada>  $aceptaciones
      */
-    private function registrar(Postulacion $postulacion, int $revision, string $ip): ?ResultadoDelEnvio
+    private function registrar(Postulacion $postulacion, int $revision, array $aceptaciones, string $ip): ?ResultadoDelEnvio
     {
         // Primera sentencia: la fila de la postulación, nunca la de la convocatoria (R-84).
         $bloqueada = Postulacion::query()->useWritePdo()->whereKey($postulacion->id)->lockForUpdate()->firstOrFail();
@@ -132,8 +147,9 @@ class ConfirmarPostulacion
 
         $postulante = $bloqueada->postulante;
         $this->completitud->validar($bloqueada, $postulante);
+        $aceptadas = $this->completitud->aceptaciones($bloqueada, $aceptaciones);
 
-        $contenido = $this->huella->contenido($bloqueada, $postulante);
+        $contenido = $this->huella->contenido($bloqueada, $postulante, $aceptadas);
 
         try {
             $insertadas = DB::connection()->affectingStatement(self::INSERTAR_VERSION, [
@@ -161,6 +177,7 @@ class ConfirmarPostulacion
         }
 
         $version = $this->sellar($bloqueada, $revision);
+        $this->registrarAceptaciones($bloqueada, $version, $aceptadas, $ip);
         $this->registrarVersion($bloqueada, $version);
 
         return ResultadoDelEnvio::aceptado($version, $bloqueada->codigoVisible());
@@ -186,6 +203,29 @@ class ConfirmarPostulacion
         $version->forceFill(['sello' => $sello])->syncOriginalAttribute('sello');
 
         return $version;
+    }
+
+    /**
+     * Una fila inmutable por cada aceptación, con la hora del envío que fijó la BD, la IP y la
+     * huella de lo aceptado (FR-021, R-89), en una sola sentencia con `tenant_id` explícito.
+     *
+     * @param  list<DeclaracionRequerida>  $aceptadas
+     */
+    private function registrarAceptaciones(Postulacion $postulacion, VersionPostulacion $version, array $aceptadas, string $ip): void
+    {
+        $aceptadaEn = $version->enviada_en->format(self::FORMATO_MICROSEGUNDOS);
+
+        Aceptacion::query()->insert(array_map(fn (DeclaracionRequerida $aceptada): array => [
+            'tenant_id' => $postulacion->tenant_id,
+            'version_postulacion_id' => $version->id,
+            'postulante_id' => $postulacion->postulante_id,
+            'tipo' => $aceptada->tipo->value,
+            'texto_legal_id' => $aceptada->esFormato() ? null : $aceptada->referencia,
+            'documento_convocatoria_id' => $aceptada->esFormato() ? $aceptada->referencia : null,
+            'sha256_contenido' => $aceptada->sha256,
+            'aceptada_en' => $aceptadaEn,
+            'ip' => $ip,
+        ], $aceptadas));
     }
 
     /**

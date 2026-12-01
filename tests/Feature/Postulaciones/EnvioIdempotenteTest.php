@@ -58,7 +58,7 @@ test('si otra petición inserta la versión de esa revisión justo antes, la acc
         $competidora = VersionPostulacion::factory()->de($postulacion)->create(['numero' => 1, 'revision' => $postulacion->revision]);
     });
 
-    $resultado = app(ConfirmarPostulacion::class)->ejecutar($postulacion, $postulacion->revision, '203.0.113.20');
+    $resultado = app(ConfirmarPostulacion::class)->ejecutar($postulacion, $postulacion->revision, aceptacionesMarcadas($postulacion), '203.0.113.20');
 
     expect($competidora)->toBeInstanceOf(VersionPostulacion::class)
         ->and($resultado->tipo)->toBe(ResultadoDelEnvio::REPETIDO)

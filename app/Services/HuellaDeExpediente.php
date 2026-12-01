@@ -19,8 +19,8 @@ use InvalidArgumentException;
  * claves de una columna JSON, así que la verificación siempre vuelve a canonizar con este
  * servicio en lugar de comparar los bytes guardados.
  *
- * `contenido(...)` arma ese documento desde la postulación: el puesto, la identidad y la ficha
- * por requisito (US2); US3 y US7 agregan las aceptaciones y las bonificaciones.
+ * `contenido(...)` arma ese documento desde la postulación: el puesto, la identidad, la ficha
+ * por requisito (US2) y las aceptaciones (US3); US7 agrega las bonificaciones.
  */
 class HuellaDeExpediente
 {
@@ -31,11 +31,14 @@ class HuellaDeExpediente
      * social, convocatoria, puesto, la copia de la identidad del postulante tal como está al
      * enviar (FR-036) y, por requisito en el orden del puesto, su texto, la declaración, la copia
      * de las entradas del perfil elegidas (FR-013) y sus sustentos por ID con el tamaño y el
-     * SHA-256 declarados (R-86). Nada depende de la hora del envío.
+     * SHA-256 declarados (R-86). Las aceptaciones, ya comparadas con lo vigente, van en el orden
+     * recibido (por tipo y referencia) con la versión del texto o el ID del formato y la huella
+     * aceptada (R-89). Nada depende de la hora del envío.
      *
+     * @param  list<DeclaracionRequerida>  $aceptaciones
      * @return array<string, mixed>
      */
-    public function contenido(Postulacion $postulacion, Postulante $postulante): array
+    public function contenido(Postulacion $postulacion, Postulante $postulante, array $aceptaciones = []): array
     {
         $postulacion->loadMissing(['municipalidad', 'convocatoria', 'puesto']);
         $sustentos = $postulacion->sustentosVinculados()->get();
@@ -56,7 +59,7 @@ class HuellaDeExpediente
                 ->values()
                 ->all(),
             'bonificaciones' => [],
-            'aceptaciones' => [],
+            'aceptaciones' => array_map(fn (DeclaracionRequerida $aceptacion): array => $aceptacion->enContenido(), $aceptaciones),
         ];
     }
 

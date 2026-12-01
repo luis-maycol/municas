@@ -13,9 +13,10 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 /**
- * Envío de la postulación (FR-002 a FR-008, R-84). Aceptado o repetido: confirmación con el
- * código, el número, la hora, la huella y el sello. Fuera de plazo, municipalidad inactiva o
- * convocatoria no disponible: 422 en `plazo`; borrador cambiado u otra versión: 422 en `revision`.
+ * Envío de la postulación (FR-002 a FR-008, FR-019 a FR-021, R-84, R-89). Aceptado o repetido:
+ * confirmación con el código, el número, la hora, la huella y el sello. Fuera de plazo,
+ * municipalidad inactiva o convocatoria no disponible: 422 en `plazo`; borrador cambiado u otra
+ * versión: 422 en `revision`; declaraciones sin aceptar o cambiadas: 422 en `aceptaciones`.
  */
 class EnvioController extends Controller
 {
@@ -25,7 +26,7 @@ class EnvioController extends Controller
     {
         $postulacion = $this->postulacionDe($request, $convocatoria);
 
-        $resultado = $confirmar->ejecutar($postulacion, $request->integer('revision'), (string) $request->ip());
+        $resultado = $confirmar->ejecutar($postulacion, $request->integer('revision'), $request->aceptaciones(), (string) $request->ip());
 
         if (! $resultado->exitoso()) {
             throw ValidationException::withMessages([$resultado->campo() => $resultado->mensaje]);

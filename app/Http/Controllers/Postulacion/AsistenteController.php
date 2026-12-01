@@ -10,7 +10,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Postulacion\Concerns\ConPostulacionDelPostulante;
 use App\Http\Requests\Postulacion\GuardarRespuestaRequest;
 use App\Http\Requests\Postulacion\IniciarPostulacionRequest;
+use App\Http\Requests\Postulacion\MarcarDeclaracionesRequest;
 use App\Models\Convocatoria;
+use App\Models\DocumentoConvocatoria;
 use App\Models\ExperienciaLaboral;
 use App\Models\FormacionAcademica;
 use App\Models\Municipalidad;
@@ -19,9 +21,12 @@ use App\Models\Postulante;
 use App\Models\Puesto;
 use App\Models\Requisito;
 use App\Models\Sustento;
+use App\Services\DeclaracionRequerida;
 use App\Services\EstadoEfectivo;
 use App\Services\RelojDeBaseDeDatos;
 use App\Services\ResultadoDelEnvio;
+use App\Services\TextoLegalRellenado;
+use App\Services\TextosLegalesVigentes;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,7 +46,7 @@ class AsistenteController extends Controller
     /** @var list<string> */
     private const array PASOS = ['puesto', 'datos', 'declaraciones', 'expediente', 'revision', 'confirmacion'];
 
-    public function show(Request $request, Municipalidad $municipalidad, Convocatoria $convocatoria, RelojDeBaseDeDatos $reloj): Response
+    public function show(Request $request, Municipalidad $municipalidad, Convocatoria $convocatoria, RelojDeBaseDeDatos $reloj, TextosLegalesVigentes $textos): Response
     {
         $this->exigirPublicada($convocatoria);
 
@@ -68,12 +73,24 @@ class AsistenteController extends Controller
                     'discapacidad' => $convocatoria->bonificacion_discapacidad,
                     'ffaa' => $convocatoria->bonificacion_ffaa,
                 ],
+                'formatos' => $convocatoria->formatosVigentes()->get()
+                    ->map(fn (DocumentoConvocatoria $formato): array => ['id' => $formato->id, 'nombre' => $formato->nombre, 'sha256' => $formato->sha256])
+                    ->values()->all(),
             ],
             'disponibilidad' => ['puede_postular' => $motivo === null, 'motivo' => $motivo?->mensaje],
             'puestos' => $this->puestos($convocatoria),
             'postulacion' => $postulacion === null ? null : $this->postulacion($postulacion),
             'perfil' => $this->perfil($postulante),
             'sustentos' => $postulacion === null ? [] : $this->sustentos($postulacion),
+            'textos_legales' => array_map(fn (TextoLegalRellenado $texto): array => [
+                'id' => $texto->id,
+                'tipo' => DeclaracionRequerida::tipoDe($texto->clave)->value,
+                'clave' => $texto->clave->value,
+                'version' => $texto->version,
+                'titulo' => $texto->titulo,
+                'contenido' => $texto->contenido,
+                'sha256' => $texto->sha256,
+            ], $textos->vigentes($municipalidad)),
             'limites' => $this->limites($postulacion),
             'paso' => $this->paso($request->string('paso')->toString(), $postulacion),
             'aviso_cierre_minutos' => (int) config('municas.aviso_cierre_minutos'),
@@ -120,6 +137,21 @@ class AsistenteController extends Controller
         );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Guardamos tu respuesta.']);
+
+        return to_route('postulacion.show', [$municipalidad, $convocatoria, 'paso' => 'expediente']);
+    }
+
+    /**
+     * Declaraciones, formatos y consentimiento marcados (FR-019, FR-020, R-89): solo el borrador;
+     * la aceptación se registra al enviar.
+     */
+    public function declaraciones(MarcarDeclaracionesRequest $request, Municipalidad $municipalidad, Convocatoria $convocatoria, GuardarBorrador $guardar): RedirectResponse
+    {
+        $postulacion = $this->postulacionDe($request, $convocatoria);
+
+        $guardar->declaraciones($postulacion, $request->integer('revision'), $request->declaraciones());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Guardamos tus declaraciones.']);
 
         return to_route('postulacion.show', [$municipalidad, $convocatoria, 'paso' => 'expediente']);
     }
