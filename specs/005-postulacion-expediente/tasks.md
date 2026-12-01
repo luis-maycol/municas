@@ -322,8 +322,8 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     - `IniciarSubidaDeSustento` y `QuitarSustento` usan `enLecturaConfirmada()`; `IniciarSubidaDeSustento` empieza subiendo `revision` con la guarda de plazo, calcula los límites después, en la misma transacción, y devuelve la `revision` nueva (R-85).
     - `nombre` saneado con un máximo de 150 caracteres.
 - [x] T412 [US2] Crear `app/Jobs/VerificarSustento.php` (cola `verificacion`, 3 intentos, `backoff` `[10, 60]`) que copia el objeto a una clave nueva (`retain_visibility = false`), la inspecciona con `InspectorDePdf`, la compara con `sha256_declarado`, la guarda en `clave` y borra la original (R-87). Audita `sustento.verificado` o `sustento.rechazado` sin datos personales. Deja en verde T406.
-- [ ] T413 [P] [US2] Crear `resources/js/lib/huella-de-archivo.ts` (`crypto.subtle.digest('SHA-256')` → hex). Deja en verde T407.
-- [ ] T414 [US2] Crear el paso «Expediente» (FR-011, FR-012, FR-038, R-97):
+- [x] T413 [P] [US2] Crear `resources/js/lib/huella-de-archivo.ts` (`crypto.subtle.digest('SHA-256')` → hex). Deja en verde T407.
+- [x] T414 [US2] Crear el paso «Expediente» (FR-011, FR-012, FR-038, R-97):
     - **Componentes** en `resources/js/components/postulacion/`: `paso-expediente.tsx`, `ficha-de-requisito.tsx`, `selector-de-perfil.tsx` (permite agregar una formación o experiencia con las rutas existentes `postulante.formaciones.store` y `postulante.experiencias.store`) y `lista-de-sustentos.tsx`.
     - **Subida**: `resources/js/components/archivos/subida-con-progreso.tsx`, que usa `resources/js/lib/subida-directa.ts` de la 004 y calcula la huella antes de subir. Si el control de subida de `components/convocatorias/documentos-convocatoria.tsx` se puede extraer sin cambiar su comportamiento, la 004 pasa a usarlo.
     - **Pantalla**: límites y espacio restante visibles; progreso anunciado (`aria-valuenow` y anuncio al terminar); estados de cada sustento con su motivo.

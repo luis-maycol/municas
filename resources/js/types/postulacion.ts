@@ -1,4 +1,8 @@
-import type { DeclaracionMarcada, Paso } from '@/lib/pasos-del-asistente';
+import type {
+    DeclaracionMarcada,
+    EstadoDeSustento,
+    Paso,
+} from '@/lib/pasos-del-asistente';
 
 /** Props de `postulacion/asistente` (contracts/rutas-http.md de la 005). */
 
@@ -28,8 +32,14 @@ export type VersionVigente = {
     constancia_lista: boolean;
 };
 
+export type RespuestaDelBorrador = {
+    declaracion?: string;
+    formaciones?: number[];
+    experiencias?: number[];
+};
+
 export type BorradorDePostulacion = {
-    respuestas: Record<string, { declaracion?: string } | undefined>;
+    respuestas: Record<string, RespuestaDelBorrador | undefined>;
     bonificaciones: string[];
     declaraciones: DeclaracionMarcada[];
 };
@@ -55,10 +65,34 @@ export type ConvocatoriaDelAsistente = {
     bonificaciones: { discapacidad: boolean; ffaa: boolean };
 };
 
+export type EntradaDelPerfil = { id: number; descripcion: string };
+
 export type PerfilDelAsistente = {
     dni: string | null;
     nombres: string | null;
     fecha_nacimiento: string;
+    formaciones: EntradaDelPerfil[];
+    experiencias: EntradaDelPerfil[];
+};
+
+export type SustentoDelBorrador = {
+    id: number;
+    requisito_id: number | null;
+    bonificacion: string | null;
+    nombre: string;
+    tamano: number;
+    estado: EstadoDeSustento;
+    estado_etiqueta: string;
+    paginas: number | null;
+    motivo: string | null;
+};
+
+export type LimitesDelExpediente = {
+    archivo_bytes: number;
+    expediente_bytes: number;
+    archivos: number;
+    usado_bytes: number;
+    usados: number;
 };
 
 export type PropsDelAsistente = {
@@ -67,6 +101,8 @@ export type PropsDelAsistente = {
     puestos: PuestoDelAsistente[];
     postulacion: PostulacionDelAsistente | null;
     perfil: PerfilDelAsistente;
+    sustentos: SustentoDelBorrador[];
+    limites: LimitesDelExpediente;
     paso: Paso;
     aviso_cierre_minutos: number;
     hora_servidor: string;

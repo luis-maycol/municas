@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import IndicadorDePasos from '@/components/postulacion/indicador-de-pasos';
 import PasoConfirmacion from '@/components/postulacion/paso-confirmacion';
 import PasoDatos from '@/components/postulacion/paso-datos';
+import PasoExpediente from '@/components/postulacion/paso-expediente';
 import PasoPuesto from '@/components/postulacion/paso-puesto';
 import PasoRevision from '@/components/postulacion/paso-revision';
 import CuentaRegresiva from '@/components/portal/cuenta-regresiva';
@@ -92,6 +93,8 @@ export default function Asistente({
     puestos,
     postulacion,
     perfil,
+    sustentos,
+    limites,
     paso,
     aviso_cierre_minutos: minutosDeAviso,
     hora_servidor: horaServidor,
@@ -113,7 +116,9 @@ export default function Asistente({
             respuestas: {},
             declaraciones: [],
         },
-        sustentos: [],
+        sustentos: sustentos.filter(
+            (sustento) => sustento.requisito_id !== null,
+        ),
         declaracionesRequeridas: [],
     });
     const errores = CAMPOS_CON_RESUMEN.filter((campo) => errors[campo]).map(
@@ -254,17 +259,25 @@ export default function Asistente({
                         <PasoDatos ruta={ruta} perfil={perfil} />
                     )}
 
-                    {(paso === 'declaraciones' || paso === 'expediente') && (
+                    {paso === 'declaraciones' && (
                         <div className="grid gap-5">
                             <p className="text-cuerpo text-muted-foreground">
                                 Pronto podrás completar este paso aquí.
                             </p>
-                            {siguiente(
-                                paso === 'declaraciones'
-                                    ? 'expediente'
-                                    : 'revision',
-                            )}
+                            {siguiente('expediente')}
                         </div>
+                    )}
+
+                    {paso === 'expediente' && postulacion && puesto && (
+                        <PasoExpediente
+                            ruta={ruta}
+                            puesto={puesto}
+                            postulacion={postulacion}
+                            perfil={perfil}
+                            sustentos={sustentos}
+                            limites={limites}
+                            editable={enPostulacion}
+                        />
                     )}
 
                     {paso === 'revision' && postulacion && (

@@ -173,7 +173,9 @@ function archivosDeTratoNeutro(): array
         'pages/portal/', 'components/portal/',
         // Postulación de la 005: tutea con el postulante (tasks.md, convenciones).
         'pages/postulacion/', 'components/postulacion/', 'Controllers/Postulacion/', 'Requests/Postulacion/',
-        'CompletitudDelEnvio.php', 'ResultadoDelEnvio.php',
+        'CompletitudDelEnvio.php', 'ResultadoDelEnvio.php', 'Actions/Postulaciones/', 'Jobs/VerificarSustento.php',
+        // Subida con progreso: por ahora solo la usa el expediente del postulante (US2).
+        'components/archivos/',
     ];
 
     return collect([

@@ -5,16 +5,20 @@ namespace App\Http\Controllers\Postulacion;
 use App\Actions\Postulaciones\GuardarBorrador;
 use App\Actions\Postulaciones\IniciarPostulacion;
 use App\Enums\EstadoPostulacion;
+use App\Enums\EstadoSustento;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Postulacion\Concerns\ConPostulacionDelPostulante;
 use App\Http\Requests\Postulacion\GuardarRespuestaRequest;
 use App\Http\Requests\Postulacion\IniciarPostulacionRequest;
 use App\Models\Convocatoria;
+use App\Models\ExperienciaLaboral;
+use App\Models\FormacionAcademica;
 use App\Models\Municipalidad;
 use App\Models\Postulacion;
 use App\Models\Postulante;
 use App\Models\Puesto;
 use App\Models\Requisito;
+use App\Models\Sustento;
 use App\Services\EstadoEfectivo;
 use App\Services\RelojDeBaseDeDatos;
 use App\Services\ResultadoDelEnvio;
@@ -69,6 +73,8 @@ class AsistenteController extends Controller
             'puestos' => $this->puestos($convocatoria),
             'postulacion' => $postulacion === null ? null : $this->postulacion($postulacion),
             'perfil' => $this->perfil($postulante),
+            'sustentos' => $postulacion === null ? [] : $this->sustentos($postulacion),
+            'limites' => $this->limites($postulacion),
             'paso' => $this->paso($request->string('paso')->toString(), $postulacion),
             'aviso_cierre_minutos' => (int) config('municas.aviso_cierre_minutos'),
             'hora_servidor' => $ahora->utc()->format('Y-m-d\TH:i:s.v\Z'),
@@ -168,9 +174,10 @@ class AsistenteController extends Controller
     }
 
     /**
-     * Identidad de solo lectura (FR-036); se corrige desde el perfil.
+     * Identidad de solo lectura (FR-036), que se corrige desde el perfil, y las entradas del perfil
+     * que se pueden elegir para cada requisito (FR-011, FR-013).
      *
-     * @return array{dni: string|null, nombres: string|null, fecha_nacimiento: string}
+     * @return array<string, mixed>
      */
     private function perfil(Postulante $postulante): array
     {
@@ -178,6 +185,55 @@ class AsistenteController extends Controller
             'dni' => $postulante->dni,
             'nombres' => $postulante->nombres,
             'fecha_nacimiento' => $postulante->fecha_nacimiento->format('Y-m-d'),
+            'formaciones' => $postulante->formaciones()->orderByDesc('fecha_obtencion')->orderBy('id')->get()
+                ->map(fn (FormacionAcademica $formacion): array => [
+                    'id' => $formacion->id,
+                    'descripcion' => "{$formacion->nivel->etiqueta()} en {$formacion->carrera} · {$formacion->institucion}",
+                ])->values()->all(),
+            'experiencias' => $postulante->experiencias()->orderByDesc('fecha_inicio')->orderBy('id')->get()
+                ->map(fn (ExperienciaLaboral $experiencia): array => [
+                    'id' => $experiencia->id,
+                    'descripcion' => "{$experiencia->cargo} · {$experiencia->entidad}",
+                ])->values()->all(),
+        ];
+    }
+
+    /**
+     * Sustentos del borrador con su estado (FR-015).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function sustentos(Postulacion $postulacion): array
+    {
+        return array_values($postulacion->sustentosVinculados()->get()
+            ->map(fn (Sustento $sustento): array => [
+                'id' => $sustento->id,
+                'requisito_id' => $sustento->requisito_id,
+                'bonificacion' => $sustento->bonificacion?->value,
+                'nombre' => $sustento->nombre,
+                'tamano' => $sustento->tamano_bytes ?? $sustento->tamano_declarado_bytes,
+                'estado' => $sustento->estado->value,
+                'estado_etiqueta' => $sustento->estado->etiqueta(),
+                'paginas' => $sustento->paginas,
+                'motivo' => $sustento->motivo_rechazo,
+            ])->all());
+    }
+
+    /**
+     * Límites del expediente y lo usado, sin contar los rechazados (FR-016, R-87).
+     *
+     * @return array{archivo_bytes: int, expediente_bytes: int, archivos: int, usado_bytes: int, usados: int}
+     */
+    private function limites(?Postulacion $postulacion): array
+    {
+        $usados = $postulacion?->sustentosVinculados()->where('estado', '<>', EstadoSustento::Rechazado);
+
+        return [
+            'archivo_bytes' => (int) config('municas.sustento_max_bytes'),
+            'expediente_bytes' => (int) config('municas.expediente_max_bytes'),
+            'archivos' => (int) config('municas.expediente_max_archivos'),
+            'usado_bytes' => $usados === null ? 0 : (int) (clone $usados)->sum('tamano_declarado_bytes'),
+            'usados' => $usados === null ? 0 : (clone $usados)->count(),
         ];
     }
 
