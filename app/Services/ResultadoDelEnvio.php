@@ -78,7 +78,9 @@ final readonly class ResultadoDelEnvio
         $cierre = $convocatoria->postulacion_cierre_en;
 
         return match (true) {
-            ! $municipalidad->aceptaPostulaciones() => new self(self::MUNICIPALIDAD_INACTIVA, 'La municipalidad no recibe postulaciones por ahora.'),
+            $municipalidad->estaSuspendida() => new self(self::MUNICIPALIDAD_INACTIVA, 'La municipalidad está suspendida y no recibe postulaciones por ahora.'),
+            ! $municipalidad->aceptaPostulaciones() => new self(self::MUNICIPALIDAD_INACTIVA, 'La municipalidad fue dada de baja y ya no recibe postulaciones.'),
+            $convocatoria->estado === EstadoConvocatoria::Cancelada => new self(self::CONVOCATORIA_NO_DISPONIBLE, 'La convocatoria fue cancelada y ya no recibe postulaciones.'),
             $inicio === null || $cierre === null,
             ! in_array($convocatoria->estado, [EstadoConvocatoria::Publicada, EstadoConvocatoria::EnPostulacion, EstadoConvocatoria::Cerrada], true) => new self(self::CONVOCATORIA_NO_DISPONIBLE, 'La convocatoria ya no recibe postulaciones.'),
             $ahora->lessThan($inicio) => new self(self::CONVOCATORIA_NO_DISPONIBLE, 'La postulación abre el '.$inicio->setTimezone(self::ZONA)->format('d/m/Y \a \l\a\s H:i').'.'),

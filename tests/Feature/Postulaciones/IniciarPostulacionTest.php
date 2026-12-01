@@ -153,7 +153,7 @@ test('no se puede iniciar fuera de la postulación y se explica por qué', funct
 
             return $convocatoria;
         },
-        fn (): string => 'La municipalidad no recibe postulaciones por ahora.',
+        fn (): string => 'La municipalidad está suspendida y no recibe postulaciones por ahora.',
     ],
 ]);
 

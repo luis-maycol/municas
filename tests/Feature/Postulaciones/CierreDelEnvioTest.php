@@ -91,7 +91,7 @@ test('una prórroga aplicada entre la carga del asistente y el envío hace que e
     expect(versionesDe($postulacion))->toHaveCount(1);
 });
 
-test('una municipalidad suspendida o una convocatoria cancelada rechazan el envío', function (Closure $cambiar, string $mensaje) {
+test('una municipalidad suspendida o de baja y una convocatoria cancelada rechazan el envío con su propio mensaje', function (Closure $cambiar, string $mensaje) {
     [$municipalidad, $convocatoria, $postulante, $postulacion] = borradorConCierre(horaDeLaBd()->addDay());
 
     $cambiar($municipalidad, $convocatoria);
@@ -103,14 +103,18 @@ test('una municipalidad suspendida o una convocatoria cancelada rechazan el env�
 })->with([
     'municipalidad suspendida' => [
         fn (Municipalidad $municipalidad) => $municipalidad->forceFill(['estado' => EstadoMunicipalidad::Suspendida, 'suspendida_en' => horaDeLaBd()])->save(),
-        'La municipalidad no recibe postulaciones por ahora.',
+        'La municipalidad está suspendida y no recibe postulaciones por ahora.',
+    ],
+    'municipalidad de baja' => [
+        fn (Municipalidad $municipalidad) => $municipalidad->forceFill(['estado' => EstadoMunicipalidad::DeBaja, 'dada_de_baja_en' => horaDeLaBd()])->save(),
+        'La municipalidad fue dada de baja y ya no recibe postulaciones.',
     ],
     'convocatoria cancelada' => [
         fn (Municipalidad $municipalidad, Convocatoria $convocatoria) => enContextoGlobal(fn () => Convocatoria::query()->whereKey($convocatoria->id)->update([
             'estado' => EstadoConvocatoria::Cancelada,
             'cancelada_en' => horaDeLaBd(),
         ])),
-        'La convocatoria ya no recibe postulaciones.',
+        'La convocatoria fue cancelada y ya no recibe postulaciones.',
     ],
 ]);
 

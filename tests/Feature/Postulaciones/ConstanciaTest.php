@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Municipalidades\CorregirIdentificadorCorto;
 use App\Jobs\GenerarConstancia;
 use App\Models\Convocatoria;
 use App\Models\Municipalidad;
@@ -14,6 +15,7 @@ use Illuminate\Bus\UniqueLock;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 // Rojo esperado hasta T400: GeneradorDeConstancia (T399), GenerarConstancia y
 // ConstanciaController@show (T400). Cola `sync` y `Storage::fake('archivos')` (FR-024, FR-026,
@@ -235,4 +237,21 @@ test('al enviar la versión 2 la constancia de la versión 1 conserva su clave y
         ->and(Storage::disk('archivos')->exists($primera->constancia_clave))->toBeTrue()
         ->and($segunda->constancia_clave)->not->toBe($primera->constancia_clave)
         ->and(Storage::disk('archivos')->exists($segunda->constancia_clave))->toBeTrue();
+});
+
+test('el identificador corto no se puede corregir con constancias emitidas, así que el QR sigue llevando a la verificación', function () {
+    [$municipalidad, , , $postulacion] = postulacionEnviadaConConstancia();
+    $version = versionNumero($postulacion, 1);
+
+    expect(fn () => enContextoGlobal(fn () => app(CorregirIdentificadorCorto::class)->ejecutar($municipalidad, 'otro-identificador')))
+        ->toThrow(ValidationException::class);
+
+    $municipalidad->refresh();
+    app(MunicipalidadActual::class)->establecer($municipalidad);
+    $verificacion = route('portal.constancias.show', [$municipalidad->slug, $postulacion->codigo]);
+
+    expect(app(GeneradorDeConstancia::class)->html($version))->toContain($verificacion);
+
+    app(MunicipalidadActual::class)->limpiar();
+    $this->get($verificacion)->assertOk();
 });
