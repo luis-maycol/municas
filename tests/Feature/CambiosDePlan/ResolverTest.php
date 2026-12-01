@@ -54,8 +54,8 @@ test('cada pendiente trae los datos de la solicitud, el precio a aplicar, los lÃ
     $menor->forceFill(['precio_trimestral_centimos' => 80000])->save();
     [$municipalidad, $rrhh] = municipalidadEnPlan($estandar, PeriodoContratado::Anual, [
         'razon_social' => 'Municipalidad Distrital de Carmen Alto',
-        'almacenamiento_usado_bytes' => 2 * 1024 * 1024,
     ]);
+    ocuparAlmacenamiento($municipalidad, 2 * 1024 * 1024);
     crearUsuarioGlobal(User::factory()->evaluador($municipalidad));
     $pendiente = crearSolicitudCambioPlan($municipalidad, [
         'solicitada_por' => $rrhh->id,

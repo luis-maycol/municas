@@ -327,7 +327,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     - **Componentes** en `resources/js/components/postulacion/`: `paso-expediente.tsx`, `ficha-de-requisito.tsx`, `selector-de-perfil.tsx` (permite agregar una formación o experiencia con las rutas existentes `postulante.formaciones.store` y `postulante.experiencias.store`) y `lista-de-sustentos.tsx`.
     - **Subida**: `resources/js/components/archivos/subida-con-progreso.tsx`, que usa `resources/js/lib/subida-directa.ts` de la 004 y calcula la huella antes de subir. Si el control de subida de `components/convocatorias/documentos-convocatoria.tsx` se puede extraer sin cambiar su comportamiento, la 004 pasa a usarlo.
     - **Pantalla**: límites y espacio restante visibles; progreso anunciado (`aria-valuenow` y anuncio al terminar); estados de cada sustento con su motivo.
-- [ ] T415 [US2] Crear `app/Services/UsoDeAlmacenamiento.php` (constancias por `constancia_bytes`) y conectarlo (FR-017, FR-017a, R-92). Deja en verde T408:
+- [x] T415 [US2] Crear `app/Services/UsoDeAlmacenamiento.php` (constancias por `constancia_bytes`) y conectarlo (FR-017, FR-017a, R-92). Deja en verde T408:
     - `MetricasDeUso` y `Rrhh\MiPlanController` pasan a usarlo en lugar de `almacenamiento_usado_bytes`.
     - Aviso al 80 % y al 100 % en el panel de RRHH, como prop compartida en `HandleInertiaRequests` solo para RRHH y evaluada de forma perezosa, con un banner en el diseño del panel; `aviso()` guarda en caché los bytes por municipalidad (`aviso_almacenamiento_cache_segundos`) y los compara con el plan actual.
     - Texto en «Mi plan» que explica qué cuenta.

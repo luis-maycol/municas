@@ -456,6 +456,14 @@ export default function MiPlan({
                         Uso del plan
                     </h2>
                     <ConsumoDelPlan metricas={uso} />
+                    <p className="text-ayuda text-muted-foreground">
+                        El almacenamiento cuenta los PDF guardados: las bases y
+                        los formatos verificados, los sustentos verificados de
+                        las postulaciones (también los de borradores y de
+                        versiones reemplazadas hasta su limpieza diaria) y las
+                        constancias. Superar el límite no impide recibir
+                        postulaciones.
+                    </p>
                 </section>
 
                 {solicitud && (

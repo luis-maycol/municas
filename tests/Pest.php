@@ -738,7 +738,13 @@ function ocuparAlmacenamiento(Municipalidad $municipalidad, int $bytes): void
 {
     enContextoGlobal(function () use ($municipalidad, $bytes): void {
         $convocatoria = Convocatoria::factory()->create(['tenant_id' => $municipalidad->id]);
-        DocumentoConvocatoria::factory()->de($convocatoria)->verificado()->create(['tamano_bytes' => $bytes]);
+        // Sube el documento un RRHH que ya existe: uno nuevo cambiaría el conteo de usuarios.
+        $rrhh = User::query()->where('tenant_id', $municipalidad->id)->where('rol', Rol::Rrhh)->orderBy('id')->value('id');
+
+        DocumentoConvocatoria::factory()->de($convocatoria)->verificado()->create([
+            'tamano_bytes' => $bytes,
+            ...($rrhh === null ? [] : ['subido_por' => $rrhh]),
+        ]);
     });
 }
 

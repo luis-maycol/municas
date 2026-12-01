@@ -38,6 +38,33 @@ export function AvisoDeSuspension({ className }: { className?: string }) {
     );
 }
 
+/**
+ * Aviso del almacenamiento del plan para RRHH (FR-017a, R-92): al 80 % y al 100 %. Nunca bloquea
+ * a los postulantes: solo avisa para pedir más espacio a tiempo.
+ */
+export function AvisoDeAlmacenamiento({ className }: { className?: string }) {
+    const { avisoAlmacenamiento } = usePage().props;
+
+    if (avisoAlmacenamiento !== 80 && avisoAlmacenamiento !== 100) {
+        return null;
+    }
+
+    return (
+        <Alert variant="warning" role="status" className={className}>
+            <AlertTitle className="text-warning">
+                {avisoAlmacenamiento === 100
+                    ? 'Se alcanzó el almacenamiento del plan'
+                    : 'El almacenamiento del plan está al 80 %'}
+            </AlertTitle>
+            <AlertDescription className="text-warning">
+                Las postulaciones se siguen recibiendo con normalidad. El
+                detalle está en «Mi plan», donde también se puede solicitar un
+                plan con más espacio.
+            </AlertDescription>
+        </Alert>
+    );
+}
+
 export function AppShell({ children, variant = 'sidebar' }: Props) {
     const isOpen = usePage().props.sidebarOpen;
 

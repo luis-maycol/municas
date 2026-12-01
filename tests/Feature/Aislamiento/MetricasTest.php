@@ -21,9 +21,9 @@ function municipalidadConUso(): Municipalidad
 {
     $plan = Plan::factory()->create(['max_usuarios' => 10, 'max_convocatorias_activas' => 3, 'max_almacenamiento_mb' => 1024]);
     $municipalidad = Municipalidad::factory()->for($plan)->create();
-    $municipalidad->forceFill(['almacenamiento_usado_bytes' => 5_242_880])->save();
-
     crearUsuarioGlobal(User::factory()->rrhh($municipalidad));
+    // Feature 005 (R-92): el almacenamiento se suma de los archivos verificados.
+    ocuparAlmacenamiento($municipalidad, 5_242_880);
     crearUsuarioGlobal(User::factory()->evaluador($municipalidad));
     crearUsuarioGlobal(User::factory()->evaluador($municipalidad)->desactivado());
 
@@ -99,7 +99,7 @@ test('las métricas de una municipalidad no cuentan el personal de otra', functi
             ->where('metricas.usuarios', 1)
             ->where('metricas.almacenamiento_bytes', 0));
 
-    expect($municipalidad->fresh()->almacenamiento_usado_bytes)->toBe(5_242_880);
+    expect(consultarSinAislamiento(fn (): array => app(MetricasDeUso::class)->porMunicipalidad($municipalidad->fresh()))['almacenamiento_bytes'])->toBe(5_242_880);
 });
 
 test('el JSON de las páginas de métricas no contiene DNI, nombres ni correos de postulantes', function () {

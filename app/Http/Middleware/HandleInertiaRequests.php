@@ -2,6 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\Rol;
+use App\Services\MunicipalidadActual;
+use App\Services\UsoDeAlmacenamiento;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -46,6 +49,13 @@ class HandleInertiaRequests extends Middleware
             'municipalidadSlug' => $municipalidad?->slug,
             // Aviso de solo lectura en app-shell cuando la municipalidad está suspendida (FR-004).
             'municipalidadEstado' => $municipalidad?->estado->value,
+            // Aviso del 80 % y del 100 % del almacenamiento del plan, solo para RRHH y en las
+            // páginas de su municipalidad; se evalúa al responder, con los bytes en caché (R-92).
+            'avisoAlmacenamiento' => $municipalidad !== null && $request->user()->rol === Rol::Rrhh
+                ? fn (): ?int => app(MunicipalidadActual::class)->id() === $municipalidad->id
+                    ? app(UsoDeAlmacenamiento::class)->aviso($municipalidad)
+                    : null
+                : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }
