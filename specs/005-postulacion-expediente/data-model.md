@@ -138,21 +138,22 @@ Se carga con una migración de datos desde `database/data/textos-legales/{clave}
 
 ### `aceptaciones` — `App\Models\Aceptacion`
 
-| Columna                     | Tipo                   | Reglas                                                                                   |
-| --------------------------- | ---------------------- | ---------------------------------------------------------------------------------------- |
-| `id`                        | `BIGINT UNSIGNED`      | PK                                                                                       |
-| `tenant_id`                 | `BIGINT UNSIGNED`      | FK → `municipalidades`; `BelongsToTenant`                                                |
-| `version_postulacion_id`    | `BIGINT UNSIGNED`      | FK → `versiones_postulacion`                                                             |
-| `postulante_id`             | `BIGINT UNSIGNED`      | FK → `postulantes` (el «usuario» del registro)                                           |
-| `tipo`                      | `VARCHAR(25)`          | Enum `TipoAceptacion`: `declaracion_ley`, `formato_convocatoria`, `consentimiento_datos` |
-| `texto_legal_id`            | `BIGINT UNSIGNED` nulo | FK → `textos_legales`                                                                    |
-| `documento_convocatoria_id` | `BIGINT UNSIGNED` nulo | FK → `documentos_convocatoria` (formato verificado de la 004)                            |
-| `sha256_contenido`          | `CHAR(64)`             | Huella de lo aceptado (texto rellenado o PDF del formato)                                |
-| `aceptada_en`               | `DATETIME(6)`          | Igual a `enviada_en` de la versión (R-89)                                                |
-| `ip`                        | `VARCHAR(45)`          |                                                                                          |
+| Columna                     | Tipo                   | Reglas                                                                                         |
+| --------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------- |
+| `id`                        | `BIGINT UNSIGNED`      | PK                                                                                             |
+| `tenant_id`                 | `BIGINT UNSIGNED`      | FK → `municipalidades`; `BelongsToTenant`                                                      |
+| `version_postulacion_id`    | `BIGINT UNSIGNED`      | FK → `versiones_postulacion`                                                                   |
+| `postulante_id`             | `BIGINT UNSIGNED`      | FK → `postulantes` (el «usuario» del registro)                                                 |
+| `tipo`                      | `VARCHAR(25)`          | Enum `TipoAceptacion`: `declaracion_ley`, `formato_convocatoria`, `consentimiento_datos`       |
+| `texto_legal_id`            | `BIGINT UNSIGNED` nulo | FK → `textos_legales`                                                                          |
+| `documento_convocatoria_id` | `BIGINT UNSIGNED` nulo | FK → `documentos_convocatoria` (formato verificado de la 004)                                  |
+| `sha256_contenido`          | `CHAR(64)`             | Huella de lo aceptado (texto rellenado o PDF del formato)                                      |
+| `referencia_id`             | `BIGINT UNSIGNED`      | Columna generada y guardada, `COALESCE(texto_legal_id, documento_convocatoria_id)`, `NOT NULL` |
+| `aceptada_en`               | `DATETIME(6)`          | Igual a `enviada_en` de la versión (R-89)                                                      |
+| `ip`                        | `VARCHAR(45)`          |                                                                                                |
 
 - `CHECK (tipo = 'formato_convocatoria') = (documento_convocatoria_id IS NOT NULL)` y `CHECK (tipo = 'formato_convocatoria') = (texto_legal_id IS NULL)`.
-- **UNIQUE** (`version_postulacion_id`, `tipo`, `texto_legal_id`, `documento_convocatoria_id`).
+- **UNIQUE** (`version_postulacion_id`, `tipo`, `referencia_id`): sin columnas nulas, porque MySQL no considera duplicadas las filas con `NULL`.
 - Sin `created_at` ni `updated_at`; inmutable (el modelo lanza una excepción en `updating` y `deleting`).
 
 ## Enums nuevos
@@ -165,6 +166,7 @@ Se carga con una migración de datos desde `database/data/textos-legales/{clave}
 {
   "esquema": 1,
   "postulacion": { "codigo": "7K3PQ9XD2M" },
+  "municipalidad": { "razon_social": "…" },
   "convocatoria": { "id": 41, "codigo": "CAS N.° 004-2026-MDS/CS" },
   "puesto": { "id": 88, "cargo": "Asistente administrativo" },
   "identidad": { "dni": "45678912", "nombres": "…", "fecha_nacimiento": "1994-03-02" },

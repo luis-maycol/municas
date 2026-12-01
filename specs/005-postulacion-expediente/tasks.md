@@ -43,7 +43,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 - [ ] T372 [P] Ampliar `config/municas.php` con un bloque comentado «Postulaciones y expedientes» (FR-005, FR-016, FR-017a, R-87, R-92, R-94):
     - `sustento_max_bytes = 10485760`, `expediente_max_bytes = 52428800` y `expediente_max_archivos = 40`.
     - `sustentos_reemplazados_dias = 7` y `aviso_cierre_minutos = 15`.
-    - `aviso_almacenamiento = [80, 100]`.
+    - `aviso_almacenamiento = [80, 100]` y `aviso_almacenamiento_cache_segundos = 600`.
     - `cola_verificacion = 'verificacion'` y `cola_constancias = 'constancias'`.
 - [ ] T373 [P] Redactar los cinco textos legales en `database/data/textos-legales/`, como archivos `{clave}-2026-12.md` en texto plano con una cabecera `titulo:` (FR-019, FR-020, R-89):
     - `dj_impedimento`: no tener impedimento para contratar con el Estado.
@@ -128,8 +128,9 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     - **`aceptaciones`**:
         - `version_postulacion_id`, `postulante_id`, `tipo VARCHAR(25)`, `texto_legal_id` nulo y `documento_convocatoria_id` nulo.
         - `sha256_contenido CHAR(64)`, `aceptada_en DATETIME(6)` e `ip VARCHAR(45)`.
+        - `referencia_id BIGINT UNSIGNED NOT NULL`, generada y guardada (`storedAs`) con `COALESCE(texto_legal_id, documento_convocatoria_id)`.
         - `CHECK (tipo = 'formato_convocatoria') = (documento_convocatoria_id IS NOT NULL)` y `CHECK (tipo = 'formato_convocatoria') = (texto_legal_id IS NULL)`.
-        - UNIQUE (`version_postulacion_id`, `tipo`, `texto_legal_id`, `documento_convocatoria_id`).
+        - UNIQUE (`version_postulacion_id`, `tipo`, `referencia_id`).
     - **Migración aparte, al final**: la FK `postulaciones.version_vigente_id` → `versiones_postulacion`.
 - [ ] T382 Crear los modelos y sus factories, y sumar los modelos con tenant a `tests/Datasets/ModelosConTenant.php` (data-model.md, R-96):
     - **Modelos con tenant**: `app/Models/Postulacion.php`, `VersionPostulacion.php`, `Sustento.php` y `Aceptacion.php`, con `BelongsToTenant`.
@@ -144,6 +145,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     - Expone `inspeccionar(string $clave): ?InspeccionDePdf`, un objeto de valor con `tamano`, `sha256`, `cabecera_valida`, `fin_valido`, `cifrado` y `paginas`.
     - Lee por partes de 1 MB, busca `%%EOF` en el último bloque y `/Encrypt`, y cuenta `/Type\s*/Page\b` (sin `s`).
     - `VerificarDocumento` pasa a usarlo sin cambiar su comportamiento y a la cola `config('municas.cola_verificacion')`.
+    - En el mismo commit, `AppServiceProvider` registra `DevCommands::artisan('queue:listen --tries=1 --timeout=0 --queue=verificacion,constancias,default', 'queue')` para que `composer run dev` atienda las colas nuevas, con una prueba en `tests/Feature/Console/ColasDeDesarrolloTest.php` (R-94).
 
     Deja en verde T376 con las pruebas de la 004 en verde.
 
@@ -161,6 +163,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     Prueba en `tests/Feature/Postulaciones/TextosLegalesVigentesTest.php`.
 
 - [ ] T389 Registrar los grupos de rutas en `bootstrap/app.php`, antes del grupo del portal (R-82, R-90, R-93, `contracts/rutas-http.md`):
+    - **Middleware nuevo** `app/Http/Middleware/LeerDelPrimary.php` (alias `leer.primary`, con `DB::connection()->useWriteConnectionWhenReading()`), en los grupos `postulacion` y `seleccion`; T401 y T427 lo agregan a sus rutas (R-90, R-94).
     - **Middleware nuevo** `app/Http/Middleware/SinCache.php` (alias `sin.cache`), que fija `Cache-Control: no-store, private`.
     - **`routes/postulacion.php`**: prefijo `{municipalidad}/convocatorias/{convocatoria}/postulacion`, nombre `postulacion.`, middleware `web`, `auth`, `verified`, `municipalidad`, `rol:postulante` y `sin.cache`. Restricciones `{municipalidad}` `[a-z0-9-]{3,40}` y `{convocatoria}` `[0-9]+`.
     - **`routes/seleccion.php`**: prefijo `{municipalidad:slug}/seleccion`, nombre `seleccion.`, middleware `web`, `auth`, `municipalidad`, `rol:rrhh,evaluador` y `sin.cache`.
@@ -206,7 +209,8 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     - Después del envío, la versión tiene `constancia_clave` y el objeto empieza con `%PDF-`.
     - `GeneradorDeConstancia` produce exactamente 1 página, sin numeración de páginas.
     - El texto del PDF (o el HTML de la vista) contiene el código, `****5678`, la hora de Lima, la huella y el sello.
-    - Correr el job dos veces no cambia la clave.
+    - Correr el job dos veces no cambia la clave; si otro llena la clave mientras genera, borra su PDF y queda un solo objeto; un redespacho con uno en cola no agrega otro.
+    - Cambiar después la razón social o el cargo no altera lo que muestra la constancia (sale del `contenido`).
     - `postulacion.constancias.show` responde 302 a una URL temporal `inline` con `no-store`.
     - Sin PDF todavía, redirige a la confirmación con el aviso y vuelve a despachar el job.
     - Otro postulante recibe 404.
@@ -225,7 +229,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
 ### Implementation for User Story 1
 
-- [ ] T396 [US1] Crear `app/Http/Requests/Postulacion/IniciarPostulacionRequest.php` (`puesto_id` existe en los puestos de la convocatoria de la ruta). En `Postulacion`, agregar el scope `delPostulante(Postulante)` y la resolución «postulación del postulante en sesión para esta convocatoria», que el controlador usa en lugar del ID (R-82).
+- [ ] T396 [US1] Crear `app/Http/Requests/Postulacion/IniciarPostulacionRequest.php` (`puesto_id` existe en los puestos de la convocatoria de la ruta). En `Postulacion`, agregar el scope `delPostulante(Postulante)` y la resolución `delPostulanteEn(Postulante, Convocatoria)`, que el controlador usa en lugar del ID. Todo lo demás se obtiene de las relaciones de esa postulación, sin consultas sueltas ni enlace implícito de modelos (R-82).
 - [ ] T397 [US1] Crear `app/Actions/Postulaciones/IniciarPostulacion.php` (R-83):
     - Guarda con `Convocatoria::query()->whereKey()->whereIn('estado', ['publicada', 'en_postulacion'])->where('postulacion_inicio_en', '<=', expresionAhora())->where('postulacion_cierre_en', '>', expresionAhora())->whereHas('municipalidad', activa)->exists()`.
     - `createOrFirst` con el código nuevo (si el código choca, que es improbable, reintenta con otro).
@@ -236,9 +240,9 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
 - [ ] T398 [US1] Crear `app/Actions/Postulaciones/ConfirmarPostulacion.php` según R-84 y `contracts/servicios-y-trabajos.md`:
     - **Reintento**: antes de validar, si ya existe una versión de esa `revision`, devolver `repetido` con su constancia (diciendo si está retirada).
-    - **Antes de la transacción**: `SET TRANSACTION ISOLATION LEVEL READ COMMITTED` en la conexión de escritura, solo si `DB::transactionLevel() === 0`.
+    - **Transacción**: método público estático `enLecturaConfirmada(Closure)`, que ejecuta `SET TRANSACTION ISOLATION LEVEL READ COMMITTED` en la conexión de escritura solo si `DB::transactionLevel() === 0` y abre la transacción; lo usan también T409, T411, T421 y T422.
     - **Primera sentencia de la transacción**: `lockForUpdate()` sobre la fila de la postulación (nunca la convocatoria) y repetir la búsqueda de la versión de esa `revision` (R-84).
-    - **Completitud**: la valida un servicio `app/Services/CompletitudDelEnvio.php`; en esta tarea, puesto e identidad, y US2, US3 y US7 lo amplían.
+    - **Completitud**: la valida un servicio `app/Services/CompletitudDelEnvio.php`; en esta tarea, puesto e identidad (el contenido incluye la razón social de la municipalidad), y US2, US3 y US7 lo amplían.
     - **Contenido**: lo arma `HuellaDeExpediente::contenido()` (puesto e identidad), con huella calculada en PHP.
     - **Registro**: el `INSERT ... SELECT ... WHERE` de R-84 con `tenant_id` explícito.
     - **Duplicados**: captura `UniqueConstraintViolationException` y devuelve la versión de esa revisión o el mensaje de otra versión.
@@ -255,13 +259,13 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 - [ ] T399 [US1] Crear `app/Services/GeneradorDeConstancia.php` y `resources/views/pdf/constancia.blade.php` (carpeta aprobada el 2026-11-30) (FR-024, FR-026, R-88):
     - Una sola página A4, sin numeración de páginas.
     - DejaVu Sans y los colores de `docs/design.md` en un único bloque `<style>`.
-    - Muestra municipalidad, convocatoria, puesto, código visible, número de versión, nombres, DNI `****` con los últimos 4 dígitos, fecha y hora del envío en hora de Lima, huella y sello.
+    - Todo sale de la fila de la versión y de su `contenido` (R-88). Muestra municipalidad, convocatoria, puesto, código visible, número de versión, nombres, DNI `****` con los últimos 4 dígitos, fecha y hora del envío en hora de Lima, huella y sello.
     - El QR (SVG de `bacon/bacon-qr-code` con `SvgImageBackEnd`, incrustado como `data:` URI) apunta a la URL absoluta de `portal.constancias.show`.
     - Si el contenido no cabe en una página, se acorta el texto variable (nunca se agrega otra página).
-- [ ] T400 [US1] Completar `app/Jobs/GenerarConstancia.php`, que llena también `constancia_bytes` (cola `constancias`, 3 intentos, `backoff` `[30, 120]`, idempotente con `whereNull('constancia_clave')`), que guarda con `AlmacenDeDocumentos::guardar()` y una clave de `claveNueva()`. Crear `ConstanciaController@show` (ruta `GET /constancias/{numero}`): redirección `inline` con el nombre `constancia-<código>-v<n>.pdf` o, si aún no existe el PDF, aviso en la confirmación y nuevo despacho. Deja en verde T393.
+- [ ] T400 [US1] Completar `app/Jobs/GenerarConstancia.php`, que llena también `constancia_bytes` (cola `constancias`, 3 intentos, `backoff` `[30, 120]`, idempotente con `whereNull('constancia_clave')`, `ShouldBeUnique` con `uniqueId` de la versión y `uniqueFor` 600; si el `UPDATE` afecta 0 filas, borra su PDF), que guarda con `AlmacenDeDocumentos::guardar()` y una clave de `claveNueva()`. Crear `ConstanciaController@show` (ruta `GET /constancias/{numero}`): redirección `inline` con el nombre `constancia-<código>-v<n>.pdf` o, si aún no existe el PDF, aviso en la confirmación y nuevo despacho. Deja en verde T393.
 - [ ] T401 [US1] Crear la verificación pública: deja en verde T394 (FR-024, FR-026).
     - `app/Http/Controllers/ConstanciaPublicaController.php`, que recalcula la huella con `HuellaDeExpediente::canonica()` y el sello con `FirmadorDocumental::verificar()`.
-    - La ruta `GET {municipalidad}/constancias/{codigo}` en `routes/portal.php`, antes de `/{municipalidad}`, con el middleware `municipalidad` (R-88), `where('codigo', '[0-9A-HJKMNP-TV-Z]{10}')`, `throttle:30,1` y `sin.cache`.
+    - La ruta `GET {municipalidad}/constancias/{codigo}` en `routes/portal.php`, antes de `/{municipalidad}`, con los middleware `municipalidad` y `leer.primary` (R-88), `where('codigo', '[0-9A-HJKMNP-TV-Z]{10}')`, `throttle:30,1` y `sin.cache`.
     - La página `resources/js/pages/portal/constancia.tsx` con SSR y tuteo, que muestra el estado de cada versión.
 - [ ] T402 [US1] Completar `app/Http/Controllers/Postulacion/AsistenteController@show` (ruta `GET /`) con las props de `contracts/rutas-http.md` que necesita US1: `convocatoria`, `puestos` con requisitos, `postulacion`, `perfil` (identidad de solo lectura), `paso` y `hora_servidor`. El estado efectivo se usa solo para mostrar (R-64). Explica por qué no se puede postular (antes del inicio, cerrada, municipalidad suspendida o de baja) (FR-001, FR-004).
 - [ ] T403 [US1] Crear el asistente. Deja en verde T395 (FR-005, FR-038, R-97):
@@ -288,6 +292,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     - Las formaciones y experiencias deben ser del postulante (ajenas ⇒ 422).
     - Un requisito de otro puesto da 404, y el guardado sube `revision`.
     - Después del cierre responde 422 en `plazo`.
+    - En `tests/Migraciones/`: con otra conexión reteniendo un candado exclusivo sobre la convocatoria, guardar y retirar terminan sin esperarlo.
     - La completitud exige declaración en todos los requisitos y al menos un sustento no rechazado ni pendiente en formación, experiencia general, experiencia específica y cursos; en conocimientos, el sustento es opcional.
     - El `contenido` enviado copia las entradas del perfil, y editarlas o borrarlas después no cambia la versión.
 - [ ] T406 [P] [US2] Prueba `tests/Feature/Postulaciones/SustentosTest.php` (rojo hasta T412), con `Storage::fake('archivos')` (FR-014 a FR-016, R-87):
@@ -304,17 +309,17 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 - [ ] T408 [P] [US2] Prueba `tests/Feature/Postulaciones/AlmacenamientoTest.php` (rojo hasta T415) (FR-017, FR-017a, R-92):
     - `UsoDeAlmacenamiento` suma por municipalidad los sustentos verificados no borrados, los documentos verificados y las constancias.
     - Con un plan de 1 MB, la subida y el envío funcionan igual.
-    - `aviso()` devuelve 80 o 100.
+    - `aviso()` devuelve 80 o 100; dos llamadas seguidas suman una sola vez y un cambio de plan se refleja al instante.
     - `MetricasDeUso` y «Mi plan» muestran esa misma cifra.
 
 ### Implementation for User Story 2
 
-- [ ] T409 [US2] Crear `app/Actions/Postulaciones/GuardarBorrador.php` con el método `respuesta(...)`: `UPDATE` condicional con la `revision` esperada y `whereHas('convocatoria', …)` de plazo, que sube `revision` (R-84, R-85). Crear `GuardarRespuestaRequest` y la ruta `PATCH /requisitos/{requisito}`.
+- [ ] T409 [US2] Crear `app/Actions/Postulaciones/GuardarBorrador.php` con el método `respuesta(...)`: dentro de `ConfirmarPostulacion::enLecturaConfirmada()`, `UPDATE` condicional con la `revision` esperada y `whereHas('convocatoria', …)` de plazo, que sube `revision` (R-84, R-85). Crear `GuardarRespuestaRequest` y la ruta `PATCH /requisitos/{requisito}`.
 - [ ] T410 [US2] Ampliar `CompletitudDelEnvio` (requisitos y sustentos por grupo) y `HuellaDeExpediente::contenido()` con los requisitos: texto, grupo, declaración, copia de las entradas del perfil y sustentos ordenados por ID. Deja en verde T405 (FR-011 a FR-013, R-86).
 - [ ] T411 [US2] Crear las acciones `IniciarSubidaDeSustento`, `ConfirmarSubidaDeSustento` y `QuitarSustento` en `app/Actions/Postulaciones/`, con `SustentoController` (`store`, `confirmar`, `show` y `destroy`) y sus requests (R-87):
     - Límites desde `config('municas.*')`.
     - Destino: un requisito del puesto del borrador.
-    - `IniciarSubidaDeSustento` empieza subiendo `revision` con la guarda de plazo, calcula los límites después, en la misma transacción, y devuelve la `revision` nueva (R-85).
+    - `IniciarSubidaDeSustento` y `QuitarSustento` usan `enLecturaConfirmada()`; `IniciarSubidaDeSustento` empieza subiendo `revision` con la guarda de plazo, calcula los límites después, en la misma transacción, y devuelve la `revision` nueva (R-85).
     - `nombre` saneado con un máximo de 150 caracteres.
 - [ ] T412 [US2] Crear `app/Jobs/VerificarSustento.php` (cola `verificacion`, 3 intentos, `backoff` `[10, 60]`) que copia el objeto a una clave nueva (`retain_visibility = false`), la inspecciona con `InspectorDePdf`, la compara con `sha256_declarado`, la guarda en `clave` y borra la original (R-87). Audita `sustento.verificado` o `sustento.rechazado` sin datos personales. Deja en verde T406.
 - [ ] T413 [P] [US2] Crear `resources/js/lib/huella-de-archivo.ts` (`crypto.subtle.digest('SHA-256')` → hex). Deja en verde T407.
@@ -324,7 +329,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     - **Pantalla**: límites y espacio restante visibles; progreso anunciado (`aria-valuenow` y anuncio al terminar); estados de cada sustento con su motivo.
 - [ ] T415 [US2] Crear `app/Services/UsoDeAlmacenamiento.php` (constancias por `constancia_bytes`) y conectarlo (FR-017, FR-017a, R-92). Deja en verde T408:
     - `MetricasDeUso` y `Rrhh\MiPlanController` pasan a usarlo en lugar de `almacenamiento_usado_bytes`.
-    - Aviso al 80 % y al 100 % en el panel de RRHH, como prop compartida en `HandleInertiaRequests` solo para RRHH, con un banner en el diseño del panel.
+    - Aviso al 80 % y al 100 % en el panel de RRHH, como prop compartida en `HandleInertiaRequests` solo para RRHH y evaluada de forma perezosa, con un banner en el diseño del panel; `aviso()` guarda en caché los bytes por municipalidad (`aviso_almacenamiento_cache_segundos`) y los compara con el plan actual.
     - Texto en «Mi plan» que explica qué cuenta.
 
 **Checkpoint**: la ficha y los sustentos funcionan; el envío exige el expediente completo.
@@ -389,7 +394,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 ### Implementation for User Story 4
 
 - [ ] T421 [US4] Agregar el método `puesto(...)` a `GuardarBorrador` (cambio de puesto) con la ruta `PATCH /puesto` (FR-008a). Quita del `borrador` las respuestas del puesto anterior y marca `desvinculado_en` en sus sustentos de requisito, en la misma transacción.
-- [ ] T422 [US4] Crear `app/Actions/Postulaciones/RetirarPostulacion.php`, con `UPDATE` condicional por plazo, que sube `revision`, y sin exigir municipalidad activa, junto con su controlador y la ruta `POST /retiro`. En `ConfirmarPostulacion`, auditar `postulacion.corregida` (número anterior y nuevo; puesto anterior y nuevo si cambió) y `postulacion.reenviada` cuando venía de `retirada` (también con el puesto anterior y el nuevo si cambió, FR-008a). Deja en verde T420 (FR-010, FR-010a, FR-035).
+- [ ] T422 [US4] Crear `app/Actions/Postulaciones/RetirarPostulacion.php`, dentro de `enLecturaConfirmada()`, con `UPDATE` condicional por plazo, que sube `revision`, y sin exigir municipalidad activa, junto con su controlador y la ruta `POST /retiro`. En `ConfirmarPostulacion`, auditar `postulacion.corregida` (número anterior y nuevo; puesto anterior y nuevo si cambió) y `postulacion.reenviada` cuando venía de `retirada` (también con el puesto anterior y el nuevo si cambió, FR-008a). Deja en verde T420 (FR-010, FR-010a, FR-035).
 - [ ] T423 [US4] En la interfaz del asistente (FR-008, FR-010):
     - Banner «Tienes cambios sin enviar» con el botón «Enviar corrección».
     - Diálogo de confirmación del retiro, que explica que puede volver a enviar hasta el cierre.
@@ -422,8 +427,8 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
 ### Implementation for User Story 5
 
-- [ ] T426 [US5] Completar `app/Services/PostulacionesDelPostulante.php` (creado en T404, ADR-10). Es el único llamador nuevo de `sinAislamiento()`: siempre filtra por `postulante_id` y proyecta solo los campos de la lista. Implementa `PostulacionesAbiertasDelPostulante` y `PostulacionesDelPeriodo`, con la condición de hora en el `WHERE`. Enlazarlo en `AppServiceProvider` en lugar de `SinPostulaciones` y eliminar `app/Services/SinPostulaciones.php`. Deja en verde T425 (R-91).
-- [ ] T427 [US5] Crear `app/Http/Controllers/Postulante/PostulacionController@index`, la ruta `GET postulaciones` en `routes/postulante.php` con `sin.cache`, la página `resources/js/pages/postulante/postulaciones/index.tsx` y la entrada «Mis postulaciones» en el menú del postulante (`resources/js/lib/menu-lateral.ts`). Agregar la prop `expediente` a `AsistenteController@show` y su vista de solo lectura `resources/js/components/postulacion/expediente-enviado.tsx`, que reemplaza al asistente después del cierre. Deja en verde T424 (FR-027).
+- [ ] T426 [US5] Completar `app/Services/PostulacionesDelPostulante.php` (creado en T404, ADR-10). Es el único llamador nuevo de `sinAislamiento()`: `listar`, `estadoEn` y `existe` filtran por `postulante_id` y leen del Primary; `contar()` es el único agregado global (un `COUNT`, sin filas ni datos personales). Proyecta solo los campos de la lista. Implementa `PostulacionesAbiertasDelPostulante` y `PostulacionesDelPeriodo`, con la condición de hora en el `WHERE`. Enlazarlo en `AppServiceProvider` en lugar de `SinPostulaciones` y eliminar `app/Services/SinPostulaciones.php`. Deja en verde T425 (R-91).
+- [ ] T427 [US5] Crear `app/Http/Controllers/Postulante/PostulacionController@index`, la ruta `GET postulaciones` en `routes/postulante.php` con `sin.cache` y `leer.primary`, la página `resources/js/pages/postulante/postulaciones/index.tsx` y la entrada «Mis postulaciones» en el menú del postulante (`resources/js/lib/menu-lateral.ts`). Agregar la prop `expediente` a `AsistenteController@show` y su vista de solo lectura `resources/js/components/postulacion/expediente-enviado.tsx`, que reemplaza al asistente después del cierre. Deja en verde T424 (FR-027).
 
 **Checkpoint**: el ciudadano ve todas sus postulaciones; la corrección de identidad respeta las postulaciones abiertas.
 
@@ -450,7 +455,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 - [ ] T429 [P] [US6] Prueba `tests/Feature/Seleccion/ExportacionTest.php` (rojo hasta T432) (FR-032, FR-035, R-90):
     - El archivo empieza con el BOM UTF-8 y tiene la cabecera esperada.
     - Hay una fila por postulación enviada, con fechas en hora de Lima, y se puede filtrar por puesto.
-    - Una celda que empieza con `=`, `+`, `-` o `@` va precedida de `'`.
+    - Una celda que empieza con `=`, `+`, `-`, `@`, tabulador o retorno de carro va precedida de `'`.
     - Antes del cierre, 403.
     - Se audita `postulaciones.exportadas` sin datos personales.
 
@@ -461,7 +466,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     - Vuelve a comparar `tenant_id`.
     - «Ya cerró» se decide con `Convocatoria::whereKey()->where('postulacion_cierre_en', '<=', expresionAhora())->exists()` en el Primary.
     - Un evaluador entra solo si es `ComiteMiembro` vigente (`reemplazado_en IS NULL`) de esa convocatoria.
-- [ ] T431 [US6] Crear las rutas de `routes/seleccion.php` y los controladores `app/Http/Controllers/Seleccion/{ConvocatoriaController, PostulacionController, SustentoController}.php`, según `contracts/rutas-http.md`. Las rutas con `{postulacion}` y `{sustento}` usan `scopeBindings`. La lista lee de la réplica y pagina de 25 en 25; la auditoría registra las aperturas. Deja en verde T428 (FR-029 a FR-031).
+- [ ] T431 [US6] Crear las rutas de `routes/seleccion.php` y los controladores `app/Http/Controllers/Seleccion/{ConvocatoriaController, PostulacionController, SustentoController}.php`, según `contracts/rutas-http.md`. Las rutas con `{postulacion}` y `{sustento}` usan `scopeBindings`. Todo lee del Primary (`leer.primary`) y la lista pagina de 25 en 25; la auditoría registra las aperturas. Deja en verde T428 (FR-029 a FR-031).
 - [ ] T432 [US6] Crear `app/Services/ExportadorDePostulaciones.php` (`StreamedResponse`, `lazyById()`, BOM, coma como separador y celdas con fórmula neutralizadas) y `Seleccion\ExportacionController`. Deja en verde T429 (FR-032).
 - [ ] T433 [US6] Crear las pantallas de selección (FR-029 a FR-032, R-97):
     - `resources/js/pages/seleccion/index.tsx`.
@@ -510,7 +515,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 **Purpose**: limpieza de archivos, cabeceras, aislamiento, infraestructura, carga y verificación manual.
 
 - [ ] T437 [P] Crear `app/Console/Commands/LimpiarSustentos.php` (`municas:limpiar-sustentos`) con las cuatro reglas de R-87, la hora de la BD, `tenant_id` explícito por fila y comportamiento idempotente. Programarlo en `routes/console.php` a diario a las 03:45 de Lima con `withoutOverlapping`. Prueba en `tests/Feature/Console/LimpiarSustentosTest.php`: cada regla, que no borra sustentos de versiones vigentes y que una segunda corrida no cambia nada (FR-017).
-- [ ] T438 [P] Ampliar `tests/Feature/Postulaciones/SinCacheTest.php` para recorrer todas las rutas con nombre `postulacion.*`, `seleccion.*`, `postulante.postulaciones.*` y `portal.constancias.*` y exigir el middleware `sin.cache`. Agregar a `tests/Arch/AislamientoTest.php` una prueba de que ningún archivo de `app/Http/Controllers/{Postulacion,Seleccion}`, `ConstanciaPublicaController.php` ni `app/Services/PostulacionesDelPostulante.php` usa `Cache::` (R-93).
+- [ ] T438 [P] Ampliar `tests/Feature/Postulaciones/SinCacheTest.php` para recorrer todas las rutas con nombre `postulacion.*`, `seleccion.*`, `postulante.postulaciones.*` y `portal.constancias.*` y exigir los middleware `sin.cache` y `leer.primary`. Agregar a `tests/Arch/AislamientoTest.php` que `app/Http/Controllers/Postulacion`, `Postulante/PostulacionController.php` y `app/Http/Requests/Postulacion` no usan `query`, `find` ni `where` estáticos de `Postulacion`, `VersionPostulacion`, `Sustento` ni `Aceptacion` (R-82). Agregar a `tests/Arch/AislamientoTest.php` una prueba de que ningún archivo de `app/Http/Controllers/{Postulacion,Seleccion}`, `ConstanciaPublicaController.php` ni `app/Services/PostulacionesDelPostulante.php` usa `Cache::` (R-93).
 - [ ] T439 [P] Ampliar `tests/Feature/Aislamiento/AccesoCruzadoTest.php` y `ColasYConsolaTest.php` (FR-034, SC-005):
     - Cada ruta nueva responde 404 desde otra municipalidad y con la postulación de otro postulante.
     - `VerificarSustento` y `GenerarConstancia` fallan cerrados sin `tenantId`.
@@ -527,9 +532,9 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
     Se ejecuta en la sesión de carga con la 006.
 
-- [ ] T443 Crear `specs/005-postulacion-expediente/checklists/verificacion-manual.md` con los escenarios 1 a 18 y los pasos 1 a 5 de «Infraestructura manual» de `quickstart.md`, más la aprobación de T374, con columnas Resultado, Evidencia y Fecha.
+- [ ] T443 Crear `specs/005-postulacion-expediente/checklists/verificacion-manual.md` con los escenarios 1 a 19 y los pasos 1 a 5 de «Infraestructura manual» de `quickstart.md`, más la aprobación de T374, con columnas Resultado, Evidencia y Fecha.
 - [ ] T444 🧑 USUARIO Recorrer en local los escenarios 1 a 18 de `quickstart.md` con las cuentas de prueba (las pantallas con sesión las revisa el usuario, Regla 11), con teclado, NVDA o Narrador y Lighthouse a 390, 768 y 1024 px. Revisar la constancia impresa (una página, legible, QR que abre la verificación) y registrar todo en `checklists/verificacion-manual.md` (SC-001, SC-010).
-- [ ] T445 🧑 USUARIO **Servidor**, al desplegar la 005: instalar el `supervisor-municas.conf` nuevo, ejecutar `supervisorctl reread && supervisorctl update` y comprobar que las colas `verificacion` y `constancias` tienen procesos (paso 2 de «Infraestructura manual», R-94).
+- [ ] T445 🧑 USUARIO **Servidor**, antes de fusionar la 005 a `main`: instalar el `supervisor-municas.conf` nuevo, ejecutar `supervisorctl reread && supervisorctl update` y comprobar que las colas `verificacion` y `constancias` tienen procesos (paso 2 de «Infraestructura manual», R-94).
 - [ ] T446 🧑 USUARIO **Cloudflare y servidor**, respaldo de `municas-archivos` (paso 3 de «Infraestructura manual», R-95):
     - Dar lectura sobre `municas-archivos` al token de `rclone` del usuario `respaldos`.
     - Como `respaldos`, crear con `rclone config` el remoto `crypt` `archivos-cifrados` sobre `r2:municas-respaldos/archivos`, con contraseñas generadas y cifrado de nombres `standard`.
@@ -541,6 +546,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     - Con una postulación de prueba, comprobar `cf-cache-status: DYNAMIC` o `BYPASS` en el asistente, la lista y las redirecciones (pasos 4 y 5).
     - Comprobar que una subida real a R2 y la constancia funcionan.
     - Registrarlo en `checklists/verificacion-manual.md`.
+- [ ] T449 🧑 USUARIO Medir SC-009 (escenario 19 de `quickstart.md`), fuera de pico y con 2 procesos en la cola `verificacion`: subir al menos 20 sustentos válidos de hasta 10 MB y comprobar que el 95 % tiene `verificado_en - subido_en` menor de 2 minutos. Registrar la cifra en `checklists/verificacion-manual.md` (SC-009). Va antes de T448.
 - [ ] T448 Cerrar la feature (SC-001 a SC-011):
     - Revisar que `checklists/verificacion-manual.md` esté completa.
     - Correr `composer check` y `npm run check`, con la salida de la suite en un archivo.
@@ -561,7 +567,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 - **US5 (Phase 7)**: tras US1. Es independiente de US2 a US4.
 - **US6 (Phase 8)**: tras US1; el expediente se ve completo con US2, US3 y US7.
 - **US7 (Phase 9)**: tras US2 (sustentos).
-- **Polish (Phase 10)**: tras todas las historias. T447 va después de fusionar, con T374, T445 y T446 hechas.
+- **Polish (Phase 10)**: tras todas las historias. T449 va antes de T448. T447 va después de fusionar, con T374, T445 y T446 hechas.
 
 ### Within Each User Story
 

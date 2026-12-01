@@ -2,7 +2,7 @@
 
 Mismas reglas que la 001 a la 004 ([contrato de la 004](../../004-convocatorias-portal/contracts/rutas-http.md)): el frontend solo usa funciones de Wayfinder; un acceso desde otra municipalidad, a la postulación de otro postulante o a un recurso inexistente responde **404** idéntico; un rol insuficiente responde **403**; los mensajes van en español con `Inertia::flash('toast')`; los errores de validación responden 422 por campo. Las fechas viajan en UTC ISO 8601 con microsegundos y la interfaz las muestra en hora de Lima.
 
-**Todas las respuestas de este contrato llevan `Cache-Control: no-store, private`** (R-93), también las redirecciones a URL temporales y el CSV.
+**Todas las respuestas de este contrato llevan `Cache-Control: no-store, private`** (R-93), también las redirecciones a URL temporales y el CSV. Las rutas de postulación, selección, «Mis postulaciones» y verificación usan además `leer.primary`: el estado y los envíos se leen del Primary.
 
 ## Postulación — `routes/postulacion.php`
 

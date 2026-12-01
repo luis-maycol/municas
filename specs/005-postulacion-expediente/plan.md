@@ -16,7 +16,7 @@ Enfoque técnico:
 - **Archivos**: se reutiliza el flujo de la 004: URL prefirmada, `PUT` directo a R2 y verificación en cola con un `InspectorDePdf` extraído de `VerificarDocumento`. Las descargas son redirecciones a URL temporales `inline` (T370) (R-87).
 - **Constancia**: un job en cola genera una sola vez el PDF con dompdf y el QR con `bacon/bacon-qr-code`, detrás de `FirmadorDocumental` y `SelloIntegridadFirmador`. Hay una página pública de verificación sin datos personales (R-88).
 - **Lectura entre municipalidades**: «Mis postulaciones» se lee con un solo servicio nuevo, `PostulacionesDelPostulante` (ADR-10). Ese servicio también reemplaza el adaptador `SinPostulaciones` de los puertos de la 001 y la 002 (R-91).
-- **Sin caché de datos personales**: nada de esto pasa por Redis y todas las respuestas llevan `no-store` (R-93).
+- **Sin caché de datos personales**: ningún dato personal pasa por Redis (la única cifra nueva en caché es el total de bytes del aviso de almacenamiento, R-92) y todas las respuestas llevan `no-store` (R-93).
 - **Respaldo**: se cierra el pendiente de la 004 sobre el respaldo de `municas-archivos`, con `rclone copy` hacia un remoto `crypt` de rclone (R-95).
 
 Una dependencia nueva aprobada: `barryvdh/laravel-dompdf`. `bacon/bacon-qr-code`, que ya está instalado, se declara en `composer.json`.
@@ -27,7 +27,7 @@ Una dependencia nueva aprobada: `barryvdh/laravel-dompdf`. `bacon/bacon-qr-code`
 
 **Primary Dependencies**: las de la 001 a la 004 (Laravel 13, Fortify, Inertia v3 + React 19 con SSR, Wayfinder, Tailwind v4 + shadcn/ui, Pest v4, Larastan nivel 7, Pint, Vite+, `league/flysystem-aws-s3-v3`). **Nueva**: `barryvdh/laravel-dompdf` ^3 (admite `illuminate/support ^13`), aprobada por el usuario el 2026-11-30. **Declarada sin instalar nada**: `bacon/bacon-qr-code` ^3 (hoy transitiva de Fortify). En el frontend, nada nuevo: la huella usa Web Crypto.
 
-**Storage**: MySQL 8 (Primary-Replica; pruebas en `municas_test`), con 6 tablas nuevas y 1 pivote. Bucket privado `municas-archivos` de R2 para sustentos y constancias (local en desarrollo, `Storage::fake` en pruebas). Redis solo para colas y sesiones; ninguna caché nueva (R-93).
+**Storage**: MySQL 8 (Primary-Replica; pruebas en `municas_test`), con 6 tablas nuevas y 1 pivote. Bucket privado `municas-archivos` de R2 para sustentos y constancias (local en desarrollo, `Storage::fake` en pruebas). Redis para colas y sesiones; la única caché nueva es el total de bytes por municipalidad del aviso de almacenamiento (R-92, R-93).
 
 **Testing**: Pest v4 sobre MySQL con la matriz de [quickstart.md](./quickstart.md). Las pruebas de plazo fijan las fechas respecto de `SELECT CURRENT_TIMESTAMP(6)` y comprueban que `travelTo()` no altera el resultado. Vitest para la huella en el navegador. Pruebas de arquitectura ampliadas (R-96). k6 (`tests/carga/postulacion.js`) para SC-003, que se ejecuta en la sesión de carga con la 006. Accesibilidad y aspecto de la constancia por revisión manual.
 

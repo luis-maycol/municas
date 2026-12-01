@@ -16,9 +16,8 @@ QUEUE_CONNECTION=database   # VerificarSustento y GenerarConstancia corren en la
 
 ```bash
 php artisan migrate        # tablas nuevas y carga de textos legales desde database/data/textos-legales
-php artisan queue:work --queue=verificacion,constancias,default
 php artisan schedule:list  # municas:limpiar-sustentos a las 03:45 de Lima
-composer run dev
+composer run dev           # incluye la cola con verificacion, constancias y default
 ```
 
 Para probar el cierre, se fija el cierre de la convocatoria respecto de la hora de la BD (`SELECT CURRENT_TIMESTAMP(6)`), nunca con el reloj del equipo. Las pantallas que requieren sesión las revisa el usuario con sus cuentas de prueba (Regla 11).
@@ -45,6 +44,7 @@ Para probar el cierre, se fija el cierre de la convocatoria respecto de la hora 
 | 16  | Con el plan en 1 MB de almacenamiento, subir un sustento de 2 MB                                                                                                                           | La subida y el envío funcionan; RRHH ve el aviso del 100 % y «Mi plan» muestra el exceso                                                                       | FR-017a, R-92            |
 | 17  | En las herramientas del navegador, revisar las respuestas del asistente, de la lista y del CSV                                                                                             | `Cache-Control: no-store, private`; nada en `localStorage`                                                                                                     | R-93                     |
 | 18  | Recorrer todo el asistente solo con teclado y con lector de pantalla a 390, 768 y 1024 px                                                                                                  | Foco visible, errores anunciados, progreso de subida anunciado, sin desplazamiento horizontal                                                                  | FR-038, SC-010           |
+| 19  | Fuera de pico, con 2 procesos en la cola `verificacion`, subir al menos 20 sustentos válidos de hasta 10 MB y consultar `verificado_en - subido_en`                                        | El 95 % en menos de 2 minutos                                                                                                                                  | SC-009                   |
 
 ## Matriz de pruebas automáticas
 
@@ -73,7 +73,7 @@ Para probar el cierre, se fija el cierre de la convocatoria respecto de la hora 
 ## Infraestructura manual (producción)
 
 1. **CORS del bucket `municas-archivos`**: ya permite `PUT` con `content-type` desde el dominio (004); comprobar que también cubre las rutas del asistente (mismo origen).
-2. **Supervisor**: agregar los procesos de las colas `verificacion` y `constancias` en `deploy/servidor/supervisor-municas.conf` y recargar.
+2. **Supervisor**: agregar los procesos de las colas `verificacion` y `constancias` en `deploy/servidor/supervisor-municas.conf` y recargar, antes de desplegar la 005.
 3. **Respaldo del bucket (R-95)**: dar al token de `rclone` del usuario `respaldos` lectura sobre `municas-archivos`; crear como `respaldos` el remoto `crypt` `archivos-cifrados` sobre `r2:municas-respaldos/archivos` (`rclone config`, contraseñas generadas) y guardar una copia de esas contraseñas fuera del servidor junto a la llave privada de `age`; desplegar el `respaldar.sh` nuevo y comprobar al día siguiente que `rclone ls archivos-cifrados:` lista los objetos y que en `r2:municas-respaldos/archivos/` los nombres aparecen cifrados. El prefijo `archivos/` queda fuera de las reglas de ciclo de vida.
 4. **Cloudflare**: con una postulación de prueba, comprobar `cf-cache-status: DYNAMIC` o `BYPASS` en el asistente, la lista y las redirecciones (R-93).
 5. **MySQL**: comprobar `SELECT @@binlog_format` = `ROW` (requisito de `READ COMMITTED` con binlog, R-84).
