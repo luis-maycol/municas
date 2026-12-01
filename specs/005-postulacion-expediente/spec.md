@@ -15,6 +15,7 @@
 - Q: ¿Una postulación retirada puede volver a enviarse antes del cierre? → A: Sí; hasta el cierre puede reenviarse con el mismo código como una versión nueva (al mismo u otro puesto). El retiro y el reenvío se auditan; sigue habiendo una sola postulación por convocatoria (FR-010, FR-010a).
 - Q: ¿Cambiar de puesto antes del cierre es una corrección o exige retirarse? → A: Es una corrección: misma postulación y código, versión nueva con la ficha rehecha según los requisitos del nuevo puesto; la auditoría guarda el puesto anterior y el nuevo (FR-008a).
 - Q: ¿Qué pasa si la municipalidad llega al límite de almacenamiento de su plan durante la postulación? → A: Nunca se bloquea al postulante: las subidas se aceptan, RRHH recibe aviso al 80 % y al 100 %, y el exceso se ve en «Mi plan» y en las métricas del Súper Admin; se resuelve con un cambio de plan de la 002 (FR-017a).
+- Revisión del plan (2026-11-30): la constancia es de una página, sin numeración; es la foto inmutable de su versión y no se regenera; el estado vigente lo muestran el QR y «Mis postulaciones» (FR-026).
 - Supuestos confirmados por el usuario: 10 MB por archivo, 50 MB y 40 archivos por expediente; exportación CSV; borrado diferido de sustentos reemplazados conservando su huella; sustento rechazado tras el cierre visible como «rechazado» al comité.
 - Dependencias: el QR de la constancia reutiliza `bacon/bacon-qr-code`, ya instalado por Fortify (no se agrega otra librería de QR); se aprueba agregar `barryvdh/laravel-dompdf` para el PDF, con su justificación en `plan.md`.
 
@@ -169,7 +170,7 @@ Si la convocatoria tiene activas las bonificaciones por discapacidad (Ley 29973)
 - Un miembro del comité es reemplazado (FR-014 de la 004): pierde el acceso a los expedientes desde ese momento; el nuevo miembro lo obtiene.
 - La municipalidad alcanza el límite de almacenamiento de su plan durante la postulación: nunca se bloquea al postulante; las subidas se aceptan, RRHH recibe aviso al 80 % y al 100 %, y el exceso se ve en «Mi plan» y en las métricas del Súper Admin (FR-017a).
 - El enlace temporal de un sustento se comparte fuera del sistema: deja de funcionar al vencer su vigencia corta.
-- El postulante abre la constancia de una versión anterior: el sistema indica que fue reemplazada y cuál es la vigente.
+- El postulante abre la constancia de una versión anterior: el PDF es el mismo que se emitió; la verificación por QR y «Mis postulaciones» indican que fue reemplazada y cuál es la vigente.
 
 ## Requirements _(mandatory)_
 
@@ -220,7 +221,7 @@ Si la convocatoria tiene activas las bonificaciones por discapacidad (Ley 29973)
 
 - **FR-024**: Cada envío aceptado MUST emitir una constancia con: código único de la postulación (el mismo en todas sus versiones, legible y fácil de dictar), número de versión, municipalidad, convocatoria, puesto, nombres y DNI parcialmente oculto, fecha y hora del envío según la base de datos (mostrada en hora de Lima), huella del expediente de esa versión y un medio para verificar su integridad, emitida a través del sello de integridad documental del sistema.
 - **FR-025**: La huella del expediente MUST calcularse de forma reproducible sobre el contenido de la versión enviada (puesto, declaraciones por requisito, entradas de perfil copiadas, bonificaciones, huellas de los sustentos y aceptaciones), de modo que cualquier cambio posterior la haga no coincidir.
-- **FR-026**: La constancia MUST poder descargarse en PDF desde la confirmación y desde «Mis postulaciones» las veces que se quiera, y MUST indicar si la versión fue reemplazada por otra o si la postulación fue retirada.
+- **FR-026**: La constancia MUST poder descargarse en PDF desde la confirmación y desde «Mis postulaciones» las veces que se quiera. Es la foto inmutable de su versión: MUST NOT regenerarse ni cambiar cuando la versión se reemplaza o la postulación se retira. El estado vigente (versión actual, reemplazada o retirada) MUST mostrarse en la verificación a la que lleva su QR y en «Mis postulaciones». La constancia ocupa una sola página, sin numeración de páginas.
 
 **Mis postulaciones**
 
