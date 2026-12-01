@@ -39,13 +39,13 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
 **Purpose**: dependencia aprobada, configuración y textos legales.
 
-- [ ] T371 Instalar `barryvdh/laravel-dompdf` con `composer require barryvdh/laravel-dompdf:^3`. Es la dependencia aprobada por el usuario el 2026-11-30 y justificada en el Complexity Tracking de `plan.md`. Declarar `bacon/bacon-qr-code` con `composer require bacon/bacon-qr-code:^3.1`, que ya está instalada por Fortify y no debe instalar nada nuevo; comprobarlo con `composer show bacon/bacon-qr-code` antes y después (R-88).
-- [ ] T372 [P] Ampliar `config/municas.php` con un bloque comentado «Postulaciones y expedientes» (FR-005, FR-016, FR-017a, R-87, R-92, R-94):
+- [X] T371 Instalar `barryvdh/laravel-dompdf` con `composer require barryvdh/laravel-dompdf:^3`. Es la dependencia aprobada por el usuario el 2026-11-30 y justificada en el Complexity Tracking de `plan.md`. Declarar `bacon/bacon-qr-code` con `composer require bacon/bacon-qr-code:^3.1`, que ya está instalada por Fortify y no debe instalar nada nuevo; comprobarlo con `composer show bacon/bacon-qr-code` antes y después (R-88).
+- [X] T372 [P] Ampliar `config/municas.php` con un bloque comentado «Postulaciones y expedientes» (FR-005, FR-016, FR-017a, R-87, R-92, R-94):
     - `sustento_max_bytes = 10485760`, `expediente_max_bytes = 52428800` y `expediente_max_archivos = 40`.
     - `sustentos_reemplazados_dias = 7` y `aviso_cierre_minutos = 15`.
     - `aviso_almacenamiento = [80, 100]` y `aviso_almacenamiento_cache_segundos = 600`.
     - `cola_verificacion = 'verificacion'` y `cola_constancias = 'constancias'`.
-- [ ] T373 [P] Redactar los cinco textos legales en `database/data/textos-legales/`, como archivos `{clave}-2026-12.md` en texto plano con una cabecera `titulo:` (FR-019, FR-020, R-89):
+- [X] T373 [P] Redactar los cinco textos legales en `database/data/textos-legales/`, como archivos `{clave}-2026-12.md` en texto plano con una cabecera `titulo:` (FR-019, FR-020, R-89):
     - `dj_impedimento`: no tener impedimento para contratar con el Estado.
     - `dj_antecedentes`: no tener antecedentes penales ni judiciales que impidan la contratación.
     - `dj_veracidad`: veracidad de la información y de los documentos presentados.

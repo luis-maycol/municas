@@ -133,6 +133,40 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Postulaciones y expedientes (feature 005)
+    |--------------------------------------------------------------------------
+    |
+    | Límites de los sustentos: por archivo, por expediente y cantidad de
+    | archivos (FR-016, R-87). Días tras el cierre en que se borran los
+    | sustentos que solo pertenecen a versiones reemplazadas (R-87). Minutos
+    | antes del cierre en que el asistente avisa que queda poco (FR-005).
+    | Porcentajes del límite del plan que muestran un aviso en el panel de RRHH
+    | y segundos que se guarda en caché el total de bytes de ese aviso (FR-017a,
+    | R-92). Colas propias de la verificación de archivos y de las constancias
+    | (R-94).
+    |
+    */
+
+    'sustento_max_bytes' => 10485760,
+
+    'expediente_max_bytes' => 52428800,
+
+    'expediente_max_archivos' => 40,
+
+    'sustentos_reemplazados_dias' => 7,
+
+    'aviso_cierre_minutos' => 15,
+
+    'aviso_almacenamiento' => [80, 100],
+
+    'aviso_almacenamiento_cache_segundos' => 600,
+
+    'cola_verificacion' => 'verificacion',
+
+    'cola_constancias' => 'constancias',
+
+    /*
+    |--------------------------------------------------------------------------
     | Rangos de IP de Cloudflare
     |--------------------------------------------------------------------------
     |
