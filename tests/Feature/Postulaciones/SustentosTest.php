@@ -225,7 +225,7 @@ test('un rechazo posterior al envío se ve en la versión sin anularla', functio
     $enLaVersion = consultarSinAislamiento(fn () => $version->sustentos()->pluck('sustentos.estado', 'sustentos.id')->all());
 
     expect(postulacionDe($postulante, $convocatoria)->version_vigente_id)->toBe($version->id)
-        ->and($enLaVersion[$subido->id])->toBe('rechazado');
+        ->and($enLaVersion[$subido->id])->toBe(EstadoSustento::Rechazado);
 });
 
 test('ver un sustento redirige en línea solo si es del postulante', function () {

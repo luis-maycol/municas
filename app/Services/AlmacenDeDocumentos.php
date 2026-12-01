@@ -8,6 +8,8 @@ use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Support\Stringable;
+use League\Flysystem\Config;
+use League\Flysystem\UnableToCopyFile;
 use League\Flysystem\UnableToReadFile;
 use RuntimeException;
 
@@ -134,6 +136,21 @@ class AlmacenDeDocumentos
         }
 
         return is_resource($flujo) ? $flujo : null;
+    }
+
+    /**
+     * Copia un objeto dentro del propio almacenamiento, sin pasar los bytes por PHP y sin conservar
+     * su ACL (`retain_visibility = false`, R-87). Falso si el origen no existe o no se pudo copiar.
+     */
+    public function copiar(string $origen, string $destino): bool
+    {
+        try {
+            $this->disco()->getDriver()->copy($origen, $destino, [Config::OPTION_RETAIN_VISIBILITY => false]);
+        } catch (UnableToCopyFile) {
+            return false;
+        }
+
+        return true;
     }
 
     /**

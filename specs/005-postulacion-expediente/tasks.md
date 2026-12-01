@@ -316,12 +316,12 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
 - [x] T409 [US2] Crear `app/Actions/Postulaciones/GuardarBorrador.php` con el método `respuesta(...)`: dentro de `ConfirmarPostulacion::enLecturaConfirmada()`, `UPDATE` condicional con la `revision` esperada y `whereHas('convocatoria', …)` de plazo, que sube `revision` (R-84, R-85). Crear `GuardarRespuestaRequest` y la ruta `PATCH /requisitos/{requisito}`.
 - [x] T410 [US2] Ampliar `CompletitudDelEnvio` (requisitos y sustentos por grupo) y `HuellaDeExpediente::contenido()` con los requisitos: texto, grupo, declaración, copia de las entradas del perfil y sustentos ordenados por ID. Deja en verde T405 (FR-011 a FR-013, R-86).
-- [ ] T411 [US2] Crear las acciones `IniciarSubidaDeSustento`, `ConfirmarSubidaDeSustento` y `QuitarSustento` en `app/Actions/Postulaciones/`, con `SustentoController` (`store`, `confirmar`, `show` y `destroy`) y sus requests (R-87):
+- [x] T411 [US2] Crear las acciones `IniciarSubidaDeSustento`, `ConfirmarSubidaDeSustento` y `QuitarSustento` en `app/Actions/Postulaciones/`, con `SustentoController` (`store`, `confirmar`, `show` y `destroy`) y sus requests (R-87):
     - Límites desde `config('municas.*')`.
     - Destino: un requisito del puesto del borrador.
     - `IniciarSubidaDeSustento` y `QuitarSustento` usan `enLecturaConfirmada()`; `IniciarSubidaDeSustento` empieza subiendo `revision` con la guarda de plazo, calcula los límites después, en la misma transacción, y devuelve la `revision` nueva (R-85).
     - `nombre` saneado con un máximo de 150 caracteres.
-- [ ] T412 [US2] Crear `app/Jobs/VerificarSustento.php` (cola `verificacion`, 3 intentos, `backoff` `[10, 60]`) que copia el objeto a una clave nueva (`retain_visibility = false`), la inspecciona con `InspectorDePdf`, la compara con `sha256_declarado`, la guarda en `clave` y borra la original (R-87). Audita `sustento.verificado` o `sustento.rechazado` sin datos personales. Deja en verde T406.
+- [x] T412 [US2] Crear `app/Jobs/VerificarSustento.php` (cola `verificacion`, 3 intentos, `backoff` `[10, 60]`) que copia el objeto a una clave nueva (`retain_visibility = false`), la inspecciona con `InspectorDePdf`, la compara con `sha256_declarado`, la guarda en `clave` y borra la original (R-87). Audita `sustento.verificado` o `sustento.rechazado` sin datos personales. Deja en verde T406.
 - [ ] T413 [P] [US2] Crear `resources/js/lib/huella-de-archivo.ts` (`crypto.subtle.digest('SHA-256')` → hex). Deja en verde T407.
 - [ ] T414 [US2] Crear el paso «Expediente» (FR-011, FR-012, FR-038, R-97):
     - **Componentes** en `resources/js/components/postulacion/`: `paso-expediente.tsx`, `ficha-de-requisito.tsx`, `selector-de-perfil.tsx` (permite agregar una formación o experiencia con las rutas existentes `postulante.formaciones.store` y `postulante.experiencias.store`) y `lista-de-sustentos.tsx`.
