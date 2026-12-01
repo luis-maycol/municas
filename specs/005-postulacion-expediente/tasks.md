@@ -66,13 +66,13 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
 ### Tests (Foundational) ⚠️
 
-- [ ] T375 [P] Prueba `tests/Unit/HuellaDeExpedienteTest.php` (rojo hasta T384), según R-86:
+- [X] T375 [P] Prueba `tests/Unit/HuellaDeExpedienteTest.php` (rojo hasta T384), según R-86:
     - El mismo contenido con las claves en otro orden da la misma huella.
     - Cambiar una declaración, un SHA-256 de sustento, la identidad o una aceptación cambia la huella.
     - La canónica no escapa Unicode ni barras.
     - Un decimal en el contenido lanza una excepción.
     - Hay un vector conocido: contenido fijo y huella esperada escrita en la prueba.
-- [ ] T376 [P] Prueba `tests/Unit/InspectorDePdfTest.php` (rojo hasta T385), con `Storage::fake('archivos')` y PDF mínimos armados en la prueba (R-87):
+- [X] T376 [P] Prueba `tests/Unit/InspectorDePdfTest.php` (rojo hasta T385), con `Storage::fake('archivos')` y PDF mínimos armados en la prueba (R-87):
     - Un PDF válido tiene cabecera y fin válidos, el SHA-256 correcto y las páginas contadas con `/Type /Page`.
     - Sin `%%EOF`, `fin_valido` es falso.
     - Con `/Encrypt`, `cifrado` es verdadero.
@@ -82,12 +82,12 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
     Las pruebas existentes de `VerificarDocumento` siguen en verde.
 
-- [ ] T377 [P] Prueba `tests/Unit/SelloIntegridadFirmadorTest.php` (rojo hasta T387): el sello es `hash('sha256', "{codigo}|{numero}|{enviada_en Y-m-d\TH:i:s.u\Z}|{huella}")` y `verificar()` devuelve verdadero o falso según coincida (R-86, R-88).
-- [ ] T378 [P] Ampliar las listas cerradas de `tests/Arch/AislamientoTest.php` (R-96); debe seguir en verde:
+- [X] T377 [P] Prueba `tests/Unit/SelloIntegridadFirmadorTest.php` (rojo hasta T387): el sello es `hash('sha256', "{codigo}|{numero}|{enviada_en Y-m-d\TH:i:s.u\Z}|{huella}")` y `verificar()` devuelve verdadero o falso según coincida (R-86, R-88).
+- [X] T378 [P] Ampliar las listas cerradas de `tests/Arch/AislamientoTest.php` (R-96); debe seguir en verde:
     - SQL crudo y `CURRENT_TIMESTAMP`: suma `app/Actions/Postulaciones/ConfirmarPostulacion.php`.
     - `sinAislamiento()`: suma `app/Services/PostulacionesDelPostulante.php` (ADR-10).
     - Modelos sin tenant: suma `App\Models\TextoLegal`.
-- [ ] T379 [P] Prueba `tests/Migraciones/TextosLegalesTest.php` (rojo hasta T383): hay una fila por cada clave de `ClaveTextoLegal` en la versión `2026-12`, cada `sha256` coincide con su `contenido`, y correr de nuevo la migración de datos no duplica filas (R-89).
+- [X] T379 [P] Prueba `tests/Migraciones/TextosLegalesTest.php` (rojo hasta T383): hay una fila por cada clave de `ClaveTextoLegal` en la versión `2026-12`, cada `sha256` coincide con su `contenido`, y correr de nuevo la migración de datos no duplica filas (R-89).
 
 ### Implementation (Foundational)
 

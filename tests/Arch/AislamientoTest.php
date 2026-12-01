@@ -89,6 +89,8 @@ test('sinAislamiento() solo se usa en la lista cerrada de llamadores', function 
         'app/Services/MunicipalidadActual.php',
         // ADR-09: lectura pública de convocatorias.
         'app/Services/CatalogoDeConvocatorias.php',
+        // ADR-10: «Mis postulaciones» y los puertos de la 001 y la 002, filtrados por postulante.
+        'app/Services/PostulacionesDelPostulante.php',
     ]))->toBe([]);
 });
 
@@ -98,10 +100,12 @@ test('withoutGlobalScope(s) solo se usa en BelongsToTenant', function () {
     ]))->toBe([]);
 });
 
-test('el SQL crudo y CURRENT_TIMESTAMP solo aparecen en RelojDeBaseDeDatos y AceptarInvitacion', function () {
+test('el SQL crudo y CURRENT_TIMESTAMP solo aparecen en RelojDeBaseDeDatos, AceptarInvitacion y ConfirmarPostulacion', function () {
     expect(infractores(['DB::table(', 'DB::select', 'DB::statement(', 'DB::raw(', 'whereRaw(', 'CURRENT_TIMESTAMP'], [
         'app/Services/RelojDeBaseDeDatos.php',
         'app/Actions/Invitaciones/AceptarInvitacion.php',
+        // R-84: el INSERT ... SELECT del envío con la hora de la BD y tenant_id explícito.
+        'app/Actions/Postulaciones/ConfirmarPostulacion.php',
     ]))->toBe([]);
 });
 
@@ -188,7 +192,8 @@ describe('modelos con tenant', function () {
     });
 
     test('todo modelo de app/Models usa BelongsToTenant salvo la lista cerrada de modelos de plataforma', function () {
-        // R-79: los modelos globales de la 001 a la 003, más el catálogo del INEI de la 004.
+        // R-79: los modelos globales de la 001 a la 003, más el catálogo del INEI de la 004
+        // y los textos legales de la 005 (R-96).
         $plataforma = [
             'App\Models\CambioCorreo',
             'App\Models\Departamento',
@@ -202,6 +207,8 @@ describe('modelos con tenant', function () {
             'App\Models\SolicitudCorreccionIdentidad',
             'App\Models\SolicitudDemo',
             'App\Models\SolicitudEliminacionCuenta',
+            // R-89: textos legales versionados de la plataforma (feature 005).
+            'App\Models\TextoLegal',
         ];
 
         $infractores = collect(clasesDe('Models'))
