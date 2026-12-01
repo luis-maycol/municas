@@ -9,6 +9,7 @@ use App\Models\DocumentoConvocatoria;
 use App\Services\AlmacenDeDocumentos;
 use App\Services\Auditor;
 use App\Services\CatalogoDeConvocatorias;
+use App\Services\InspectorDePdf;
 use App\Services\RelojDeBaseDeDatos;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
@@ -19,7 +20,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Verifica un documento subido directo al almacenamiento (FR-015, R-67, Regla 4): tamaño real
- * de hasta `documento_max_bytes`, primeros bytes `%PDF-` y SHA-256 leyendo el objeto por partes.
+ * de hasta `documento_max_bytes`, primeros bytes `%PDF-` y SHA-256 con `InspectorDePdf`, que lee
+ * el objeto por partes (R-87). Corre en la cola `cola_verificacion` (R-94).
  * Lo marca `verificado` o `rechazado` con su motivo (y borra el objeto rechazado). Si reemplaza a
  * otro documento, o son bases nuevas, marca el anterior `reemplazado_en` en la misma
  * transacción; el anterior se conserva (R-67). Un documento que ya no está `pendiente` (job
@@ -32,12 +34,10 @@ class VerificarDocumento implements ShouldDispatchAfterCommit, ShouldQueue
 
     public int $tries = 3;
 
-    /** Bytes que se leen por vez al calcular la huella. */
-    private const int BLOQUE = 1048576;
-
     public function __construct(int $tenantId, public readonly int $documentoId, public readonly ?int $reemplazaId = null)
     {
         $this->tenantId = $tenantId;
+        $this->onQueue((string) config('municas.cola_verificacion'));
     }
 
     /**
@@ -50,7 +50,7 @@ class VerificarDocumento implements ShouldDispatchAfterCommit, ShouldQueue
         return [10, 60];
     }
 
-    public function handle(AlmacenDeDocumentos $almacen, RelojDeBaseDeDatos $reloj, Auditor $auditor, CatalogoDeConvocatorias $catalogo): void
+    public function handle(AlmacenDeDocumentos $almacen, InspectorDePdf $inspector, RelojDeBaseDeDatos $reloj, Auditor $auditor, CatalogoDeConvocatorias $catalogo): void
     {
         $documento = DocumentoConvocatoria::query()->useWritePdo()->find($this->documentoId);
 
@@ -74,15 +74,15 @@ class VerificarDocumento implements ShouldDispatchAfterCommit, ShouldQueue
             return;
         }
 
-        $huella = $this->huella($almacen, $documento->clave);
+        $inspeccion = $inspector->inspeccionar($documento->clave);
 
-        if ($huella === null || ! str_starts_with($huella['cabecera'], '%PDF-')) {
+        if ($inspeccion === null || ! $inspeccion->cabecera_valida) {
             $this->rechazar($documento, 'El archivo no es un PDF.', $almacen, $auditor);
 
             return;
         }
 
-        DB::transaction(function () use ($documento, $tamano, $huella, $reloj, $auditor, $catalogo): void {
+        DB::transaction(function () use ($documento, $tamano, $inspeccion, $reloj, $auditor, $catalogo): void {
             $this->marcarReemplazados($documento, $reloj);
 
             $verificado = DocumentoConvocatoria::query()
@@ -91,7 +91,7 @@ class VerificarDocumento implements ShouldDispatchAfterCommit, ShouldQueue
                 ->update([
                     'estado' => EstadoDocumento::Verificado,
                     'tamano_bytes' => $tamano,
-                    'sha256' => $huella['sha256'],
+                    'sha256' => $inspeccion->sha256,
                     'verificado_en' => $reloj->expresionAhora(),
                 ]);
 
@@ -151,42 +151,5 @@ class VerificarDocumento implements ShouldDispatchAfterCommit, ShouldQueue
             'tipo' => $documento->tipo->value,
             'motivo' => $motivo,
         ], $this->tenantId, sinActor: true);
-    }
-
-    /**
-     * Primeros bytes y SHA-256 del objeto, leyéndolo por partes sin cargarlo en memoria.
-     *
-     * @return array{cabecera: string, sha256: string}|null
-     */
-    private function huella(AlmacenDeDocumentos $almacen, string $clave): ?array
-    {
-        $flujo = $almacen->abrir($clave);
-
-        if ($flujo === null) {
-            return null;
-        }
-
-        try {
-            $contexto = hash_init('sha256');
-            $cabecera = '';
-
-            while (! feof($flujo)) {
-                $bloque = fread($flujo, self::BLOQUE);
-
-                if ($bloque === false) {
-                    return null;
-                }
-
-                if (strlen($cabecera) < 5) {
-                    $cabecera .= substr($bloque, 0, 5 - strlen($cabecera));
-                }
-
-                hash_update($contexto, $bloque);
-            }
-
-            return ['cabecera' => $cabecera, 'sha256' => hash_final($contexto)];
-        } finally {
-            fclose($flujo);
-        }
     }
 }

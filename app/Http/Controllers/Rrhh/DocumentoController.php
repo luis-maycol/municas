@@ -75,6 +75,6 @@ class DocumentoController extends Controller
     {
         Gate::authorize('view', $convocatoria);
 
-        return redirect()->away($almacen->urlDeDescarga($documento))->header('Cache-Control', 'no-store');
+        return redirect()->away($almacen->urlDeDescarga($documento->clave, $documento->nombre))->header('Cache-Control', 'no-store');
     }
 }

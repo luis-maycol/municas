@@ -3,12 +3,13 @@
 namespace App\Services;
 
 use App\Models\Convocatoria;
-use App\Models\DocumentoConvocatoria;
 use Carbon\CarbonImmutable;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Support\Stringable;
+use League\Flysystem\UnableToReadFile;
+use RuntimeException;
 
 /**
  * Puerto del almacenamiento de documentos (Principio V, R-67, R-68, contracts/servicios-y-
@@ -62,20 +63,31 @@ class AlmacenDeDocumentos
     }
 
     /**
-     * URL temporal de descarga que el navegador recibe en una redirección (R-68). R2 responde con
-     * el tipo y la disposición firmados en la URL: `inline` para que el PDF se abra en el
-     * navegador en vez de descargarse.
+     * URL temporal de descarga que el navegador recibe en una redirección (R-68, R-88). R2
+     * responde con el tipo y la disposición firmados en la URL: `inline` para que el PDF se abra
+     * en el navegador en vez de descargarse, con `$nombre` (sin extensión) como nombre visible.
      */
-    public function urlDeDescarga(DocumentoConvocatoria $documento): string
+    public function urlDeDescarga(string $clave, string $nombre): string
     {
         return $this->disco()->temporaryUrl(
-            $documento->clave,
+            $clave,
             $this->horaDeLaPeticion()->addMinutes((int) config('municas.descarga_minutos')),
             [
-                'ResponseContentDisposition' => $this->disposicionEnLinea($documento->nombre),
+                'ResponseContentDisposition' => $this->disposicionEnLinea($nombre),
                 'ResponseContentType' => 'application/pdf',
             ],
         );
+    }
+
+    /**
+     * Escribe un PDF que genera el propio sistema. Solo lo usa la constancia (R-88, Complexity
+     * Tracking de plan.md): los PDF de los usuarios nunca pasan por PHP (Regla 4).
+     */
+    public function guardar(string $clave, string $contenido): void
+    {
+        if (! $this->disco()->put($clave, $contenido, ['ContentType' => 'application/pdf'])) {
+            throw new RuntimeException("No se pudo guardar el archivo {$clave}.");
+        }
     }
 
     /**
@@ -115,7 +127,11 @@ class AlmacenDeDocumentos
      */
     public function abrir(string $clave)
     {
-        $flujo = $this->disco()->readStream($clave);
+        try {
+            $flujo = $this->disco()->readStream($clave);
+        } catch (UnableToReadFile) {
+            return null;
+        }
 
         return is_resource($flujo) ? $flujo : null;
     }

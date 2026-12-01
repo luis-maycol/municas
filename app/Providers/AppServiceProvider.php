@@ -4,17 +4,20 @@ namespace App\Providers;
 
 use App\Auth\ProveedorDeUsuarios;
 use App\Contracts\ConvocatoriasPublicadasDeLaMunicipalidad;
+use App\Contracts\FirmadorDocumental;
 use App\Contracts\PostulacionesAbiertasDelPostulante;
 use App\Contracts\PostulacionesDelPeriodo;
 use App\Models\Passkey;
 use App\Policies\PostulantePolicy;
 use App\Services\ConvocatoriasPublicadasEnLaBd;
 use App\Services\MunicipalidadActual;
+use App\Services\SelloIntegridadFirmador;
 use App\Services\SinPostulaciones;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\DevCommands;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
@@ -40,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(ConvocatoriasPublicadasDeLaMunicipalidad::class, ConvocatoriasPublicadasEnLaBd::class);
         $this->app->bind(PostulacionesAbiertasDelPostulante::class, SinPostulaciones::class);
         $this->app->bind(PostulacionesDelPeriodo::class, SinPostulaciones::class);
+        $this->app->bind(FirmadorDocumental::class, SelloIntegridadFirmador::class);
     }
 
     /**
@@ -52,6 +56,18 @@ class AppServiceProvider extends ServiceProvider
         $this->configureGates();
         $this->configureRateLimiting();
         $this->configureTrustedProxies();
+        $this->configureDevCommands();
+    }
+
+    /**
+     * `composer run dev` escucha también las colas de verificación y de constancias (R-94); sin
+     * esto, sus trabajos se quedarían en espera en desarrollo.
+     */
+    protected function configureDevCommands(): void
+    {
+        $colas = implode(',', [(string) config('municas.cola_verificacion'), (string) config('municas.cola_constancias'), 'default']);
+
+        DevCommands::artisan("queue:listen --tries=1 --timeout=0 --queue={$colas}", 'queue');
     }
 
     /**

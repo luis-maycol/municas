@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\DocumentoConvocatoria;
 use App\Services\AlmacenDeDocumentos;
 use Illuminate\Support\Facades\Storage;
 
@@ -23,18 +22,15 @@ beforeEach(function () {
 });
 
 /**
- * Parámetros de la URL temporal de descarga de un documento con ese nombre visible.
+ * Parámetros de la URL temporal de descarga de un objeto con ese nombre visible.
  *
  * @return array<string, string>
  */
 function parametrosDeDescarga(string $nombre): array
 {
-    $documento = (new DocumentoConvocatoria)->forceFill([
-        'nombre' => $nombre,
-        'clave' => 'tenants/1/convocatorias/2/0b6f7c3e-1f7a-4c3b-9a55-4a1f2b3c4d5e.pdf',
-    ]);
+    $url = app(AlmacenDeDocumentos::class)->urlDeDescarga('tenants/1/convocatorias/2/0b6f7c3e-1f7a-4c3b-9a55-4a1f2b3c4d5e.pdf', $nombre);
 
-    parse_str((string) parse_url(app(AlmacenDeDocumentos::class)->urlDeDescarga($documento), PHP_URL_QUERY), $parametros);
+    parse_str((string) parse_url($url, PHP_URL_QUERY), $parametros);
 
     return $parametros;
 }
@@ -54,4 +50,19 @@ test('un nombre con tildes, comillas o barras se sanea y se codifica según RFC 
     expect($parametros['response-content-disposition'])->toBe(
         'inline; filename="Fe de erratas N. 1 Ano 2026-27.pdf"; filename*=UTF-8\'\'Fe%20de%20erratas%20N.%C2%B0%201%20A%C3%B1o%202026-27.pdf',
     );
+});
+
+test('la URL firmada apunta a la clave recibida', function () {
+    $url = app(AlmacenDeDocumentos::class)->urlDeDescarga('tenants/1/convocatorias/2/constancia.pdf', 'constancia-7K3PQ9XD2M-v1');
+
+    expect(parse_url($url, PHP_URL_PATH))->toBe('/municas-archivos/tenants/1/convocatorias/2/constancia.pdf')
+        ->and(parametrosDeDescarga('constancia-7K3PQ9XD2M-v1')['response-content-disposition'])->toBe('inline; filename="constancia-7K3PQ9XD2M-v1.pdf"');
+});
+
+test('guardar() escribe en el disco archivos el PDF que genera el sistema', function () {
+    Storage::fake('archivos');
+
+    app(AlmacenDeDocumentos::class)->guardar('tenants/1/convocatorias/2/constancia.pdf', contenidoDePdf('Constancia'));
+
+    expect(Storage::disk('archivos')->get('tenants/1/convocatorias/2/constancia.pdf'))->toBe(contenidoDePdf('Constancia'));
 });

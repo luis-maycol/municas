@@ -39,13 +39,13 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
 **Purpose**: dependencia aprobada, configuración y textos legales.
 
-- [X] T371 Instalar `barryvdh/laravel-dompdf` con `composer require barryvdh/laravel-dompdf:^3`. Es la dependencia aprobada por el usuario el 2026-11-30 y justificada en el Complexity Tracking de `plan.md`. Declarar `bacon/bacon-qr-code` con `composer require bacon/bacon-qr-code:^3.1`, que ya está instalada por Fortify y no debe instalar nada nuevo; comprobarlo con `composer show bacon/bacon-qr-code` antes y después (R-88).
-- [X] T372 [P] Ampliar `config/municas.php` con un bloque comentado «Postulaciones y expedientes» (FR-005, FR-016, FR-017a, R-87, R-92, R-94):
+- [x] T371 Instalar `barryvdh/laravel-dompdf` con `composer require barryvdh/laravel-dompdf:^3`. Es la dependencia aprobada por el usuario el 2026-11-30 y justificada en el Complexity Tracking de `plan.md`. Declarar `bacon/bacon-qr-code` con `composer require bacon/bacon-qr-code:^3.1`, que ya está instalada por Fortify y no debe instalar nada nuevo; comprobarlo con `composer show bacon/bacon-qr-code` antes y después (R-88).
+- [x] T372 [P] Ampliar `config/municas.php` con un bloque comentado «Postulaciones y expedientes» (FR-005, FR-016, FR-017a, R-87, R-92, R-94):
     - `sustento_max_bytes = 10485760`, `expediente_max_bytes = 52428800` y `expediente_max_archivos = 40`.
     - `sustentos_reemplazados_dias = 7` y `aviso_cierre_minutos = 15`.
     - `aviso_almacenamiento = [80, 100]` y `aviso_almacenamiento_cache_segundos = 600`.
     - `cola_verificacion = 'verificacion'` y `cola_constancias = 'constancias'`.
-- [X] T373 [P] Redactar los cinco textos legales en `database/data/textos-legales/`, como archivos `{clave}-2026-12.md` en texto plano con una cabecera `titulo:` (FR-019, FR-020, R-89):
+- [x] T373 [P] Redactar los cinco textos legales en `database/data/textos-legales/`, como archivos `{clave}-2026-12.md` en texto plano con una cabecera `titulo:` (FR-019, FR-020, R-89):
     - `dj_impedimento`: no tener impedimento para contratar con el Estado.
     - `dj_antecedentes`: no tener antecedentes penales ni judiciales que impidan la contratación.
     - `dj_veracidad`: veracidad de la información y de los documentos presentados.
@@ -66,13 +66,13 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
 ### Tests (Foundational) ⚠️
 
-- [X] T375 [P] Prueba `tests/Unit/HuellaDeExpedienteTest.php` (rojo hasta T384), según R-86:
+- [x] T375 [P] Prueba `tests/Unit/HuellaDeExpedienteTest.php` (rojo hasta T384), según R-86:
     - El mismo contenido con las claves en otro orden da la misma huella.
     - Cambiar una declaración, un SHA-256 de sustento, la identidad o una aceptación cambia la huella.
     - La canónica no escapa Unicode ni barras.
     - Un decimal en el contenido lanza una excepción.
     - Hay un vector conocido: contenido fijo y huella esperada escrita en la prueba.
-- [X] T376 [P] Prueba `tests/Unit/InspectorDePdfTest.php` (rojo hasta T385), con `Storage::fake('archivos')` y PDF mínimos armados en la prueba (R-87):
+- [x] T376 [P] Prueba `tests/Unit/InspectorDePdfTest.php` (rojo hasta T385), con `Storage::fake('archivos')` y PDF mínimos armados en la prueba (R-87):
     - Un PDF válido tiene cabecera y fin válidos, el SHA-256 correcto y las páginas contadas con `/Type /Page`.
     - Sin `%%EOF`, `fin_valido` es falso.
     - Con `/Encrypt`, `cifrado` es verdadero.
@@ -82,12 +82,12 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
     Las pruebas existentes de `VerificarDocumento` siguen en verde.
 
-- [X] T377 [P] Prueba `tests/Unit/SelloIntegridadFirmadorTest.php` (rojo hasta T387): el sello es `hash('sha256', "{codigo}|{numero}|{enviada_en Y-m-d\TH:i:s.u\Z}|{huella}")` y `verificar()` devuelve verdadero o falso según coincida (R-86, R-88).
-- [X] T378 [P] Ampliar las listas cerradas de `tests/Arch/AislamientoTest.php` (R-96); debe seguir en verde:
+- [x] T377 [P] Prueba `tests/Unit/SelloIntegridadFirmadorTest.php` (rojo hasta T387): el sello es `hash('sha256', "{codigo}|{numero}|{enviada_en Y-m-d\TH:i:s.u\Z}|{huella}")` y `verificar()` devuelve verdadero o falso según coincida (R-86, R-88).
+- [x] T378 [P] Ampliar las listas cerradas de `tests/Arch/AislamientoTest.php` (R-96); debe seguir en verde:
     - SQL crudo y `CURRENT_TIMESTAMP`: suma `app/Actions/Postulaciones/ConfirmarPostulacion.php`.
     - `sinAislamiento()`: suma `app/Services/PostulacionesDelPostulante.php` (ADR-10).
     - Modelos sin tenant: suma `App\Models\TextoLegal`.
-- [X] T379 [P] Prueba `tests/Migraciones/TextosLegalesTest.php` (rojo hasta T383): hay una fila por cada clave de `ClaveTextoLegal` en la versión `2026-12`, cada `sha256` coincide con su `contenido`, y correr de nuevo la migración de datos no duplica filas (R-89).
+- [x] T379 [P] Prueba `tests/Migraciones/TextosLegalesTest.php` (rojo hasta T383): hay una fila por cada clave de `ClaveTextoLegal` en la versión `2026-12`, cada `sha256` coincide con su `contenido`, y correr de nuevo la migración de datos no duplica filas (R-89).
 
 ### Implementation (Foundational)
 
@@ -140,8 +140,8 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     - **Relaciones**: las de data-model.md, incluida la `belongsToMany` por `version_sustento`; además `Convocatoria::postulaciones()`.
     - **Factories con estados**: `Postulacion` (`borrador`, `enviada`, `retirada` y un borrador completo para un puesto); `VersionPostulacion`; `Sustento` (`pendiente`, `subido`, `verificado` y `rechazado`); `Aceptacion`.
 - [ ] T383 Crear la migración de datos `database/migrations/…_cargar_textos_legales.php`, posterior a T381. Lee `database/data/textos-legales/*.md`, separa la cabecera `titulo:`, calcula `sha256` del contenido y hace `upsert` por (`clave`, `version`) con `vigente_desde` igual a la hora de la migración. `down()` queda vacío. Deja en verde T379 (R-89).
-- [ ] T384 [P] Crear `app/Services/HuellaDeExpediente.php` con `canonica(array): string` (claves ordenadas de forma recursiva, `JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES`, excepción ante decimales) y `calcular(array): string` (SHA-256 hex). `contenido(...)` se completa en US1 a US3. Deja en verde T375 (R-86).
-- [ ] T385 [P] Extraer `app/Services/InspectorDePdf.php` de `app/Jobs/VerificarDocumento.php` (R-87):
+- [x] T384 [P] Crear `app/Services/HuellaDeExpediente.php` con `canonica(array): string` (claves ordenadas de forma recursiva, `JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES`, excepción ante decimales) y `calcular(array): string` (SHA-256 hex). `contenido(...)` se completa en US1 a US3. Deja en verde T375 (R-86).
+- [x] T385 [P] Extraer `app/Services/InspectorDePdf.php` de `app/Jobs/VerificarDocumento.php` (R-87):
     - Expone `inspeccionar(string $clave): ?InspeccionDePdf`, un objeto de valor con `tamano`, `sha256`, `cabecera_valida`, `fin_valido`, `cifrado` y `paginas`.
     - Lee por partes de 1 MB, busca `%%EOF` en el último bloque y `/Encrypt`, y cuenta `/Type\s*/Page\b` (sin `s`).
     - `VerificarDocumento` pasa a usarlo sin cambiar su comportamiento y a la cola `config('municas.cola_verificacion')`.
@@ -149,10 +149,10 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
     Deja en verde T376 con las pruebas de la 004 en verde.
 
-- [ ] T386 [P] Generalizar `app/Services/AlmacenDeDocumentos.php` (R-88, `contracts/servicios-y-trabajos.md`):
+- [x] T386 [P] Generalizar `app/Services/AlmacenDeDocumentos.php` (R-88, `contracts/servicios-y-trabajos.md`):
     - `urlDeDescarga(string $clave, string $nombre)` con la misma disposición `inline` de T370. Se adaptan `Rrhh\DocumentoController`, `DocumentoPublicoController` y `tests/Unit/AlmacenDeDocumentosTest.php`.
     - Método nuevo `guardar(string $clave, string $contenido)`, que escribe con `ContentType: application/pdf` y solo lo usa la constancia.
-- [ ] T387 [P] Crear la firma documental (Regla 9, R-88). Deja en verde T377:
+- [x] T387 [P] Crear la firma documental (Regla 9, R-88). Deja en verde T377:
     - La interfaz `app/Contracts/FirmadorDocumental.php` con `sellar(DatosDeConstancia): SelloDocumental` y `verificar(DatosDeConstancia, string): bool`.
     - Los objetos de valor `app/Support/DatosDeConstancia.php` y `SelloDocumental.php`, junto a los existentes, o en `app/Services` si `app/Support` no existe.
     - El adaptador `app/Services/SelloIntegridadFirmador.php`, enlazado en `AppServiceProvider`.
