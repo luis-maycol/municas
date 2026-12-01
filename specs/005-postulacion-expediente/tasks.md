@@ -229,8 +229,8 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
 ### Implementation for User Story 1
 
-- [ ] T396 [US1] Crear `app/Http/Requests/Postulacion/IniciarPostulacionRequest.php` (`puesto_id` existe en los puestos de la convocatoria de la ruta). En `Postulacion`, agregar el scope `delPostulante(Postulante)` y la resolución `delPostulanteEn(Postulante, Convocatoria)`, que el controlador usa en lugar del ID. Todo lo demás se obtiene de las relaciones de esa postulación, sin consultas sueltas ni enlace implícito de modelos (R-82).
-- [ ] T397 [US1] Crear `app/Actions/Postulaciones/IniciarPostulacion.php` (R-83):
+- [x] T396 [US1] Crear `app/Http/Requests/Postulacion/IniciarPostulacionRequest.php` (`puesto_id` existe en los puestos de la convocatoria de la ruta). En `Postulacion`, agregar el scope `delPostulante(Postulante)` y la resolución `delPostulanteEn(Postulante, Convocatoria)`, que el controlador usa en lugar del ID. Todo lo demás se obtiene de las relaciones de esa postulación, sin consultas sueltas ni enlace implícito de modelos (R-82).
+- [x] T397 [US1] Crear `app/Actions/Postulaciones/IniciarPostulacion.php` (R-83):
     - Guarda con `Convocatoria::query()->whereKey()->whereIn('estado', ['publicada', 'en_postulacion'])->where('postulacion_inicio_en', '<=', expresionAhora())->where('postulacion_cierre_en', '>', expresionAhora())->whereHas('municipalidad', activa)->exists()`.
     - `createOrFirst` con el código nuevo (si el código choca, que es improbable, reintenta con otro).
     - `AsistenteController@store` con la ruta `POST /` (`postulacion.store`).
@@ -238,7 +238,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
     Deja en verde T390.
 
-- [ ] T398 [US1] Crear `app/Actions/Postulaciones/ConfirmarPostulacion.php` según R-84 y `contracts/servicios-y-trabajos.md`:
+- [x] T398 [US1] Crear `app/Actions/Postulaciones/ConfirmarPostulacion.php` según R-84 y `contracts/servicios-y-trabajos.md`:
     - **Reintento**: antes de validar, si ya existe una versión de esa `revision`, devolver `repetido` con su constancia (diciendo si está retirada).
     - **Transacción**: método público estático `enLecturaConfirmada(Closure)`, que ejecuta `SET TRANSACTION ISOLATION LEVEL READ COMMITTED` en la conexión de escritura solo si `DB::transactionLevel() === 0` y abre la transacción; lo usan también T409, T411, T421 y T422.
     - **Primera sentencia de la transacción**: `lockForUpdate()` sobre la fila de la postulación (nunca la convocatoria) y repetir la búsqueda de la versión de esa `revision` (R-84).

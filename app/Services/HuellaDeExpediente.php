@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\Postulacion;
+use App\Models\Postulante;
 use InvalidArgumentException;
 
 /**
@@ -12,10 +14,41 @@ use InvalidArgumentException;
  * claves de una columna JSON, así que la verificación siempre vuelve a canonizar con este
  * servicio en lugar de comparar los bytes guardados.
  *
- * `contenido(...)`, que arma ese documento desde la postulación, se completa en US1 a US3.
+ * `contenido(...)` arma ese documento desde la postulación: en US1, el puesto y la identidad;
+ * US2, US3 y US7 agregan los requisitos, las aceptaciones y las bonificaciones.
  */
 class HuellaDeExpediente
 {
+    public const int ESQUEMA = 1;
+
+    /**
+     * Foto del expediente del esquema 1 (data-model.md) a partir del borrador: código, razón
+     * social, convocatoria, puesto y la copia de la identidad del postulante tal como está al
+     * enviar (FR-036). Nada depende de la hora del envío (R-86).
+     *
+     * @return array<string, mixed>
+     */
+    public function contenido(Postulacion $postulacion, Postulante $postulante): array
+    {
+        $postulacion->loadMissing(['municipalidad', 'convocatoria', 'puesto']);
+
+        return [
+            'esquema' => self::ESQUEMA,
+            'postulacion' => ['codigo' => $postulacion->codigo],
+            'municipalidad' => ['razon_social' => $postulacion->municipalidad->razon_social],
+            'convocatoria' => ['id' => $postulacion->convocatoria->id, 'codigo' => $postulacion->convocatoria->codigo],
+            'puesto' => ['id' => $postulacion->puesto->id, 'cargo' => $postulacion->puesto->cargo],
+            'identidad' => [
+                'dni' => (string) $postulante->dni,
+                'nombres' => (string) $postulante->nombres,
+                'fecha_nacimiento' => $postulante->fecha_nacimiento->format('Y-m-d'),
+            ],
+            'requisitos' => [],
+            'bonificaciones' => [],
+            'aceptaciones' => [],
+        ];
+    }
+
     /**
      * @param  array<mixed>  $contenido
      */

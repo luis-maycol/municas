@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\Postulacion\AsistenteController;
+use App\Http\Controllers\Postulacion\EnvioController;
+use Illuminate\Support\Facades\Route;
+
 /*
 |--------------------------------------------------------------------------
 | Rutas de la postulación (feature 005, R-82)
@@ -14,3 +18,7 @@
 | (`Postulacion::delPostulanteEn()`), y todo lo demás sale de sus relaciones.
 |
 */
+
+Route::get('/', [AsistenteController::class, 'show'])->name('show');
+Route::post('/', [AsistenteController::class, 'store'])->name('store');
+Route::post('envios', [EnvioController::class, 'store'])->name('envios.store');

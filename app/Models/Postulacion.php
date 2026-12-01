@@ -8,7 +8,9 @@ use App\Enums\EstadoPostulacion;
 use Carbon\CarbonImmutable;
 use Database\Factories\PostulacionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -84,6 +86,35 @@ class Postulacion extends Model
         }
 
         return $codigo;
+    }
+
+    /**
+     * La postulación del postulante en esa convocatoria, leída del Primary (R-82): la ruta nunca
+     * lleva su ID, así que un postulante no puede nombrar la de otro. Lo demás sale de sus
+     * relaciones.
+     */
+    public static function delPostulanteEn(Postulante $postulante, Convocatoria $convocatoria): ?self
+    {
+        return $convocatoria->postulaciones()->delPostulante($postulante)->useWritePdo()->first();
+    }
+
+    /**
+     * Solo las postulaciones de ese postulante.
+     *
+     * @param  Builder<self>  $consulta
+     */
+    #[Scope]
+    protected function delPostulante(Builder $consulta, Postulante $postulante): void
+    {
+        $consulta->where($this->qualifyColumn('postulante_id'), $postulante->id);
+    }
+
+    /**
+     * Hay cambios guardados que todavía no se enviaron (R-85).
+     */
+    public function tieneCambiosSinEnviar(): bool
+    {
+        return $this->estado === EstadoPostulacion::Enviada && $this->revision > (int) $this->revision_enviada;
     }
 
     /**
