@@ -156,13 +156,13 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     - La interfaz `app/Contracts/FirmadorDocumental.php` con `sellar(DatosDeConstancia): SelloDocumental` y `verificar(DatosDeConstancia, string): bool`.
     - Los objetos de valor `app/Support/DatosDeConstancia.php` y `SelloDocumental.php`, junto a los existentes, o en `app/Services` si `app/Support` no existe.
     - El adaptador `app/Services/SelloIntegridadFirmador.php`, enlazado en `AppServiceProvider`.
-- [ ] T388 Crear `app/Services/TextosLegalesVigentes.php` con `vigentes(Municipalidad): list<TextoLegalRellenado>` (R-89):
+- [x] T388 Crear `app/Services/TextosLegalesVigentes.php` con `vigentes(Municipalidad): list<TextoLegalRellenado>` (R-89):
     - Por cada clave toma la versión de mayor `vigente_desde` con `vigente_desde <= expresionAhora()`.
     - Reemplaza `{municipalidad}` con la razón social y calcula el SHA-256 del texto rellenado.
 
     Prueba en `tests/Feature/Postulaciones/TextosLegalesVigentesTest.php`.
 
-- [ ] T389 Registrar los grupos de rutas en `bootstrap/app.php`, antes del grupo del portal (R-82, R-90, R-93, `contracts/rutas-http.md`):
+- [x] T389 Registrar los grupos de rutas en `bootstrap/app.php`, antes del grupo del portal (R-82, R-90, R-93, `contracts/rutas-http.md`):
     - **Middleware nuevo** `app/Http/Middleware/LeerDelPrimary.php` (alias `leer.primary`, con `DB::connection()->useWriteConnectionWhenReading()`), en los grupos `postulacion` y `seleccion`; T401 y T427 lo agregan a sus rutas (R-90, R-94).
     - **Middleware nuevo** `app/Http/Middleware/SinCache.php` (alias `sin.cache`), que fija `Cache-Control: no-store, private`.
     - **`routes/postulacion.php`**: prefijo `{municipalidad}/convocatorias/{convocatoria}/postulacion`, nombre `postulacion.`, middleware `web`, `auth`, `verified`, `municipalidad`, `rol:postulante` y `sin.cache`. Restricciones `{municipalidad}` `[a-z0-9-]{3,40}` y `{convocatoria}` `[0-9]+`.
