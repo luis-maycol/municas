@@ -1,8 +1,10 @@
 <?php
 
 use App\Enums\CargoComite;
+use App\Enums\ClaveTextoLegal;
 use App\Enums\Rol;
 use App\Enums\TipoEtapaEvaluacion;
+use App\Models\Aceptacion;
 use App\Models\Auditoria;
 use App\Models\ComiteMiembro;
 use App\Models\Comunicado;
@@ -11,11 +13,15 @@ use App\Models\DocumentoConvocatoria;
 use App\Models\EtapaEvaluacion;
 use App\Models\Invitacion;
 use App\Models\Municipalidad;
+use App\Models\Postulacion;
+use App\Models\Postulante;
 use App\Models\Prorroga;
 use App\Models\Puesto;
 use App\Models\Requisito;
 use App\Models\SolicitudCambioPlan;
+use App\Models\Sustento;
 use App\Models\User;
+use App\Models\VersionPostulacion;
 use App\Services\MunicipalidadActual;
 use Illuminate\Support\Str;
 
@@ -145,6 +151,68 @@ dataset('modelos_con_tenant', [
                 'registrada_por' => $anterior->registrada_por,
             ]);
         },
+    ],
+    // Feature 005 (R-96). La nueva reutiliza la convocatoria y el puesto de la primera, con el
+    // postulante de la segunda (cuenta global; UNIQUE por convocatoria y postulante): crear una
+    // cuenta aquí, con una municipalidad fijada, la dejaría en esa municipalidad.
+    'Postulacion' => [
+        Postulacion::class,
+        fn (Municipalidad $municipalidad): Postulacion => Postulacion::factory()->create(['tenant_id' => $municipalidad->id]),
+        fn (): Postulacion => app(MunicipalidadActual::class)->sinAislamiento(function (): Postulacion {
+            $anterior = Postulacion::query()->orderBy('id')->firstOrFail();
+
+            return Postulacion::factory()->make([
+                'tenant_id' => null,
+                'convocatoria_id' => $anterior->convocatoria_id,
+                'puesto_id' => $anterior->puesto_id,
+                'postulante_id' => Postulante::query()->whereKeyNot($anterior->postulante_id)->orderByDesc('id')->value('id'),
+            ]);
+        }),
+    ],
+    // La nueva es la versión 2 de la postulación de la primera.
+    'VersionPostulacion' => [
+        VersionPostulacion::class,
+        fn (Municipalidad $municipalidad): VersionPostulacion => VersionPostulacion::factory()->create(['tenant_id' => $municipalidad->id]),
+        fn (): VersionPostulacion => app(MunicipalidadActual::class)->sinAislamiento(function (): VersionPostulacion {
+            $anterior = VersionPostulacion::query()->orderBy('id')->firstOrFail();
+
+            return VersionPostulacion::factory()->make([
+                'tenant_id' => null,
+                'postulacion_id' => $anterior->postulacion_id,
+                'numero' => 2,
+                'revision' => 2,
+            ]);
+        }),
+    ],
+    'Sustento' => [
+        Sustento::class,
+        fn (Municipalidad $municipalidad): Sustento => Sustento::factory()->create(['tenant_id' => $municipalidad->id]),
+        fn (): Sustento => app(MunicipalidadActual::class)->sinAislamiento(function (): Sustento {
+            $anterior = Sustento::query()->with('postulacion')->orderBy('id')->firstOrFail();
+
+            return Sustento::factory()->make([
+                'tenant_id' => null,
+                'postulacion_id' => $anterior->postulacion_id,
+                'requisito_id' => $anterior->requisito_id,
+                'clave' => "tenants/{$anterior->tenant_id}/convocatorias/{$anterior->postulacion->convocatoria_id}/".Str::uuid().'.pdf',
+            ]);
+        }),
+    ],
+    // La nueva acepta otra declaración en la misma versión (UNIQUE por versión, tipo y texto).
+    'Aceptacion' => [
+        Aceptacion::class,
+        fn (Municipalidad $municipalidad): Aceptacion => Aceptacion::factory()->create(['tenant_id' => $municipalidad->id]),
+        fn (): Aceptacion => app(MunicipalidadActual::class)->sinAislamiento(function (): Aceptacion {
+            $anterior = Aceptacion::query()->orderBy('id')->firstOrFail();
+
+            return Aceptacion::factory()->texto(ClaveTextoLegal::DjNepotismo)->make([
+                'tenant_id' => null,
+                'version_postulacion_id' => $anterior->version_postulacion_id,
+                'postulante_id' => $anterior->postulante_id,
+                'sha256_contenido' => str_repeat('a', 64),
+                'aceptada_en' => $anterior->aceptada_en,
+            ]);
+        }),
     ],
 ]);
 

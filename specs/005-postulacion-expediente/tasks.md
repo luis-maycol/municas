@@ -91,13 +91,13 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
 ### Implementation (Foundational)
 
-- [ ] T380 [P] Crear en `app/Enums` los enums nuevos con `label()` en español, como los de la 004 (data-model.md):
+- [x] T380 [P] Crear en `app/Enums` los enums nuevos con `label()` en español, como los de la 004 (data-model.md):
     - `EstadoPostulacion`: `borrador`, `enviada` y `retirada`.
     - `EstadoSustento`: `pendiente` («Subiendo»), `subido`, `verificado` y `rechazado`.
     - `TipoBonificacion`: `discapacidad` y `ffaa`.
     - `TipoAceptacion`: `declaracion_ley`, `formato_convocatoria` y `consentimiento_datos`.
     - `ClaveTextoLegal`: `dj_impedimento`, `dj_antecedentes`, `dj_veracidad`, `dj_nepotismo` y `consentimiento_datos`.
-- [ ] T381 Crear las migraciones según `data-model.md` (R-78 de la 004: solo tablas nuevas, índices y FK), en este orden:
+- [x] T381 Crear las migraciones según `data-model.md` (R-78 de la 004: solo tablas nuevas, índices y FK), en este orden:
     - **`textos_legales`**: `clave VARCHAR(30)`, `version VARCHAR(20)` con UNIQUE (`clave`, `version`), `titulo VARCHAR(150)`, `contenido TEXT`, `sha256 CHAR(64)` y `vigente_desde DATETIME(6)`.
     - **`postulaciones`**:
         - `tenant_id`, `convocatoria_id`, `postulante_id` y `puesto_id` (FK `restrictOnDelete`).
@@ -132,14 +132,14 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
         - `CHECK (tipo = 'formato_convocatoria') = (documento_convocatoria_id IS NOT NULL)` y `CHECK (tipo = 'formato_convocatoria') = (texto_legal_id IS NULL)`.
         - UNIQUE (`version_postulacion_id`, `tipo`, `referencia_id`).
     - **Migración aparte, al final**: la FK `postulaciones.version_vigente_id` → `versiones_postulacion`.
-- [ ] T382 Crear los modelos y sus factories, y sumar los modelos con tenant a `tests/Datasets/ModelosConTenant.php` (data-model.md, R-96):
+- [x] T382 Crear los modelos y sus factories, y sumar los modelos con tenant a `tests/Datasets/ModelosConTenant.php` (data-model.md, R-96):
     - **Modelos con tenant**: `app/Models/Postulacion.php`, `VersionPostulacion.php`, `Sustento.php` y `Aceptacion.php`, con `BelongsToTenant`.
     - **Modelo de plataforma**: `TextoLegal.php`, sin tenant.
     - **`Postulacion::codigoNuevo()`**: 10 caracteres del alfabeto Crockford base32 (`0123456789ABCDEFGHJKMNPQRSTVWXYZ`) con `random_int`, y `codigoVisible()` como `XXXXX-XXXXX`.
     - **Inmutables**: `VersionPostulacion` solo admite pasar de nulo a valor en `sello`, `constancia_clave`, `constancia_generada_en` y `constancia_bytes`; `Aceptacion` lanza una excepción en `updating` y `deleting`.
     - **Relaciones**: las de data-model.md, incluida la `belongsToMany` por `version_sustento`; además `Convocatoria::postulaciones()`.
     - **Factories con estados**: `Postulacion` (`borrador`, `enviada`, `retirada` y un borrador completo para un puesto); `VersionPostulacion`; `Sustento` (`pendiente`, `subido`, `verificado` y `rechazado`); `Aceptacion`.
-- [ ] T383 Crear la migración de datos `database/migrations/…_cargar_textos_legales.php`, posterior a T381. Lee `database/data/textos-legales/*.md`, separa la cabecera `titulo:`, calcula `sha256` del contenido y hace `upsert` por (`clave`, `version`) con `vigente_desde` igual a la hora de la migración. `down()` queda vacío. Deja en verde T379 (R-89).
+- [x] T383 Crear la migración de datos `database/migrations/…_cargar_textos_legales.php`, posterior a T381. Lee `database/data/textos-legales/*.md`, separa la cabecera `titulo:`, calcula `sha256` del contenido y hace `upsert` por (`clave`, `version`) con `vigente_desde` igual a la hora de la migración. `down()` queda vacío. Deja en verde T379 (R-89).
 - [x] T384 [P] Crear `app/Services/HuellaDeExpediente.php` con `canonica(array): string` (claves ordenadas de forma recursiva, `JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES`, excepción ante decimales) y `calcular(array): string` (SHA-256 hex). `contenido(...)` se completa en US1 a US3. Deja en verde T375 (R-86).
 - [x] T385 [P] Extraer `app/Services/InspectorDePdf.php` de `app/Jobs/VerificarDocumento.php` (R-87):
     - Expone `inspeccionar(string $clave): ?InspeccionDePdf`, un objeto de valor con `tamano`, `sha256`, `cabecera_valida`, `fin_valido`, `cifrado` y `paginas`.
