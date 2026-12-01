@@ -344,7 +344,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T416 [P] [US3] Prueba `tests/Feature/Postulaciones/DeclaracionesTest.php` (rojo hasta T418) (FR-019 a FR-022, SC-007, R-89):
+- [x] T416 [P] [US3] Prueba `tests/Feature/Postulaciones/DeclaracionesTest.php` (rojo hasta T418) (FR-019 a FR-022, SC-007, R-89):
     - Los textos vigentes salen rellenados con la municipalidad.
     - Marcar declaraciones guarda el borrador.
     - Enviar sin una declaración da 422 en `aceptaciones` con la lista de lo que falta, y lo mismo sin el consentimiento.

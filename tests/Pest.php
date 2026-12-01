@@ -679,15 +679,23 @@ function versionesDe(Postulacion $postulacion): array
 }
 
 /**
- * Envía la postulación del postulante con esa revisión (R-84).
+ * Envía la postulación del postulante con esa revisión (R-84). Como el asistente, manda por
+ * omisión lo que el borrador tiene marcado como aceptado y el consentimiento (R-89).
  *
  * @param  array<string, mixed>  $datos
  */
 function enviarPostulacion(Postulante $postulante, Convocatoria $convocatoria, int $revision, array $datos = []): TestResponse
 {
+    $marcadas = postulacionDe($postulante, $convocatoria)?->borrador['declaraciones'] ?? [];
+
     app(MunicipalidadActual::class)->limpiar();
 
-    return test()->actingAs($postulante->user)->post(rutaDePostulacion('envios.store', $convocatoria), ['revision' => $revision, ...$datos]);
+    return test()->actingAs($postulante->user)->post(rutaDePostulacion('envios.store', $convocatoria), [
+        'revision' => $revision,
+        'aceptaciones' => $marcadas,
+        'consentimiento' => true,
+        ...$datos,
+    ]);
 }
 
 /**
