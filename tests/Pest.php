@@ -751,7 +751,7 @@ function ocuparAlmacenamiento(Municipalidad $municipalidad, int $bytes): void
 /**
  * PDF mínimo con `$paginas` objetos `/Type /Page` (sin object streams), para el inspector.
  */
-function pdfConPaginas(int $paginas = 2): string
+function pdfDeSustento(int $paginas = 2): string
 {
     $objetos = '';
 

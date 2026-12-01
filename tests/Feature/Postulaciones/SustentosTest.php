@@ -92,7 +92,7 @@ test('tras un envío, añadir solo un archivo y reenviar crea una versión nueva
     [, $convocatoria, $postulante, $postulacion, $requisito] = borradorParaSustentos();
 
     enviarPostulacion($postulante, $convocatoria, $postulacion->revision)->assertSessionHasNoErrors();
-    subirSustento($postulante, $convocatoria, $requisito, pdfConPaginas());
+    subirSustento($postulante, $convocatoria, $requisito, pdfDeSustento());
     enviarPostulacion($postulante, $convocatoria, postulacionDe($postulante, $convocatoria)->revision)->assertSessionHasNoErrors();
 
     expect(array_map(fn ($version) => $version->numero, versionesDe($postulacion)))->toBe([1, 2]);
@@ -100,9 +100,9 @@ test('tras un envío, añadir solo un archivo y reenviar crea una versión nueva
 
 test('el trabajo deja el sustento en una clave nueva y borra la original: escribir después en la original no cambia el expediente', function () {
     [, $convocatoria, $postulante, , $requisito] = borradorParaSustentos();
-    $inicio = iniciarSubidaDeSustento($postulante, $convocatoria, ['requisito_id' => $requisito->id, 'tamano_bytes' => strlen(pdfConPaginas()), 'sha256' => hash('sha256', pdfConPaginas())]);
+    $inicio = iniciarSubidaDeSustento($postulante, $convocatoria, ['requisito_id' => $requisito->id, 'tamano_bytes' => strlen(pdfDeSustento()), 'sha256' => hash('sha256', pdfDeSustento())]);
     $original = sustentoFresco($inicio->json('sustento.id'))->clave;
-    Storage::disk('archivos')->put($original, pdfConPaginas());
+    Storage::disk('archivos')->put($original, pdfDeSustento());
 
     confirmarSustento($postulante, $convocatoria, sustentoFresco($inicio->json('sustento.id')))->assertOk();
     $verificado = sustentoFresco($inicio->json('sustento.id'));
@@ -111,7 +111,7 @@ test('el trabajo deja el sustento en una clave nueva y borra la original: escrib
     expect($verificado->estado)->toBe(EstadoSustento::Verificado)
         ->and($verificado->clave)->not->toBe($original)
         ->and($verificado->clave)->toStartWith(dirname($original).'/')
-        ->and(Storage::disk('archivos')->get($verificado->clave))->toBe(pdfConPaginas());
+        ->and(Storage::disk('archivos')->get($verificado->clave))->toBe(pdfDeSustento());
 });
 
 test('los límites del archivo y del expediente responden 422 con el espacio restante', function (Closure $preparar, array $datos, string $campo, string $mensaje) {
@@ -175,8 +175,8 @@ test('el trabajo verifica el PDF con sus páginas, o lo rechaza con el motivo y 
         ->and(auditoriasDe('sustento.rechazado'))->toHaveCount(1)
         ->and(json_encode(auditoriasDe('sustento.rechazado')[0]->detalle))->not->toContain((string) $postulante->dni);
 })->with([
-    'PDF válido' => [fn () => [pdfConPaginas(3), null], null],
-    'SHA-256 distinto del declarado' => [fn () => [pdfConPaginas(), str_repeat('b', 64)], 'El archivo cambió durante la subida. Súbelo otra vez.'],
+    'PDF válido' => [fn () => [pdfDeSustento(3), null], null],
+    'SHA-256 distinto del declarado' => [fn () => [pdfDeSustento(), str_repeat('b', 64)], 'El archivo cambió durante la subida. Súbelo otra vez.'],
     'JPEG con extensión .pdf' => [fn () => ["\xFF\xD8\xFF\xE0JFIF falso", null], 'El archivo no es un PDF.'],
     'PDF con contraseña' => [fn () => ["%PDF-1.7\n1 0 obj\n<< /Encrypt 2 0 R >>\nendobj\n%%EOF\n", null], 'El PDF tiene contraseña. Súbelo sin contraseña.'],
 ]);
