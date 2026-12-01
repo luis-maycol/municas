@@ -14,11 +14,13 @@ use App\Models\DocumentoConvocatoria;
 use App\Models\EtapaEvaluacion;
 use App\Models\Municipalidad;
 use App\Models\Plan;
+use App\Models\Postulacion;
 use App\Models\Postulante;
 use App\Models\Puesto;
 use App\Models\Requisito;
 use App\Models\SolicitudCambioPlan;
 use App\Models\User;
+use App\Models\VersionPostulacion;
 use App\Services\MunicipalidadActual;
 use App\Services\RelojDeBaseDeDatos;
 use Carbon\CarbonImmutable;
@@ -599,4 +601,102 @@ function propsDelPortal(string $url): array
     app(MunicipalidadActual::class)->limpiar();
 
     return propsDeInertia(test()->get($url));
+}
+
+/*
+|--------------------------------------------------------------------------
+| Postulación (feature 005)
+|--------------------------------------------------------------------------
+*/
+
+/**
+ * Convocatoria «En postulación» según la hora de la BD: el inicio fue hace un día y el cierre es
+ * `$cierre` (por omisión, dentro de un día). Las pruebas de plazo fijan el cierre respecto de la
+ * hora de la BD, nunca con travelTo() (Principio II).
+ *
+ * @param  array<string, mixed>  $atributos
+ * @param  list<string>  $cargos
+ */
+function convocatoriaAbierta(Municipalidad $municipalidad, ?CarbonImmutable $cierre = null, array $atributos = [], array $cargos = ['Asistente administrativo']): Convocatoria
+{
+    $ahora = horaDeLaBd();
+
+    return convocatoriaDelPortal(
+        $municipalidad,
+        EstadoConvocatoria::EnPostulacion,
+        [...plazosDePostulacion($ahora->subDay(), $cierre ?? $ahora->addDay()), ...$atributos],
+        $cargos,
+    );
+}
+
+/**
+ * Primer puesto de la convocatoria (o el de ese orden).
+ */
+function puestoDe(Convocatoria $convocatoria, int $orden = 0): Puesto
+{
+    return enContextoGlobal(fn (): Puesto => $convocatoria->puestos()->orderBy('orden')->orderBy('id')->skip($orden)->firstOrFail());
+}
+
+/**
+ * URL de una ruta del grupo `postulacion.` de la convocatoria (R-82).
+ *
+ * @param  array<string, mixed>  $parametros
+ */
+function rutaDePostulacion(string $nombre, Convocatoria $convocatoria, array $parametros = []): string
+{
+    $slug = (string) convocatoriaFresca($convocatoria)?->municipalidad->slug;
+
+    return route("postulacion.{$nombre}", [$slug, $convocatoria->id, ...$parametros]);
+}
+
+/**
+ * Borrador completo del postulante para ese puesto (`completoPara`): listo para enviar.
+ */
+function borradorCompletoDe(Postulante $postulante, Puesto $puesto): Postulacion
+{
+    return enContextoGlobal(fn (): Postulacion => Postulacion::factory()->completoPara($puesto)->create(['postulante_id' => $postulante->id])->refresh());
+}
+
+/**
+ * Postulación del postulante en la convocatoria, leída sin aislamiento como al terminar la petición.
+ */
+function postulacionDe(Postulante $postulante, Convocatoria $convocatoria): ?Postulacion
+{
+    return consultarSinAislamiento(fn (): ?Postulacion => Postulacion::query()
+        ->where('convocatoria_id', $convocatoria->id)
+        ->where('postulante_id', $postulante->id)
+        ->first());
+}
+
+/**
+ * Versiones enviadas de la postulación, en orden de número.
+ *
+ * @return list<VersionPostulacion>
+ */
+function versionesDe(Postulacion $postulacion): array
+{
+    return consultarSinAislamiento(fn (): array => VersionPostulacion::query()->where('postulacion_id', $postulacion->id)->orderBy('numero')->get()->all());
+}
+
+/**
+ * Envía la postulación del postulante con esa revisión (R-84).
+ *
+ * @param  array<string, mixed>  $datos
+ */
+function enviarPostulacion(Postulante $postulante, Convocatoria $convocatoria, int $revision, array $datos = []): TestResponse
+{
+    app(MunicipalidadActual::class)->limpiar();
+
+    return test()->actingAs($postulante->user)->post(rutaDePostulacion('envios.store', $convocatoria), ['revision' => $revision, ...$datos]);
+}
+
+/**
+ * Mensaje del rechazo por plazo: el último minuto admitido en hora de Lima, el anterior al fin
+ * guardado (FR-003).
+ */
+function mensajeDeCierre(CarbonImmutable $cierre): string
+{
+    $ultimoMinuto = $cierre->setTimezone('America/Lima')->subMinute();
+
+    return 'La postulación cerró a las '.$ultimoMinuto->format('H:i').':59 del '.$ultimoMinuto->format('d/m/Y').'.';
 }

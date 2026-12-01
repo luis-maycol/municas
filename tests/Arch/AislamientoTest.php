@@ -254,16 +254,25 @@ describe('ContextoGlobal', function () {
             ->and($inexistentes)->toBe([]);
     });
 
-    test('solo el grupo /postulante declara rol:postulante, seguido de contexto.acotado', function () {
+    // R-82 (ajuste aprobado el 2026-11-30): también la postulación con municipalidad en la ruta,
+    // siempre que `municipalidad` fije el tenant antes de `rol:postulante`.
+    test('rol:postulante solo aparece en /postulante (seguido de contexto.acotado) y en la postulación con municipalidad', function () {
         $infractores = collect(Route::getRoutes()->getRoutes())
             ->filter(fn (LaravelRoute $ruta): bool => in_array('rol:postulante', $ruta->gatherMiddleware(), true))
             ->map(function (LaravelRoute $ruta): ?string {
                 $middleware = $ruta->gatherMiddleware();
                 $posicionDelRol = array_search('rol:postulante', $middleware, true);
                 $posicionDelContexto = array_search('contexto.acotado', $middleware, true);
+                $posicionDeLaMunicipalidad = array_search('municipalidad', $middleware, true);
+
+                if (Str::is('{municipalidad}/convocatorias/{convocatoria}/postulacion*', $ruta->uri())) {
+                    return $posicionDeLaMunicipalidad === false || $posicionDeLaMunicipalidad > $posicionDelRol
+                        ? "{$ruta->uri()}: no declara municipalidad antes de rol:postulante"
+                        : null;
+                }
 
                 return match (true) {
-                    ! Str::startsWith($ruta->uri(), 'postulante') => "{$ruta->uri()}: declara rol:postulante fuera de /postulante",
+                    ! Str::startsWith($ruta->uri(), 'postulante') => "{$ruta->uri()}: declara rol:postulante fuera de /postulante y de la postulación",
                     $posicionDelContexto === false || $posicionDelContexto < $posicionDelRol => "{$ruta->uri()}: no declara contexto.acotado tras rol:postulante",
                     default => null,
                 };

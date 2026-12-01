@@ -182,7 +182,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
 ### Tests for User Story 1 ⚠️
 
-- [ ] T390 [P] [US1] Prueba `tests/Feature/Postulaciones/IniciarPostulacionTest.php` (rojo hasta T397) (FR-001, FR-004, FR-006, R-83):
+- [x] T390 [P] [US1] Prueba `tests/Feature/Postulaciones/IniciarPostulacionTest.php` (rojo hasta T397) (FR-001, FR-004, FR-006, R-83):
     - Un postulante verificado elige un puesto de la convocatoria y queda un borrador con código.
     - Una segunda llamada, con otro puesto, devuelve la misma postulación. Si está enviada, redirige a la confirmación.
     - Un `INSERT` directo duplicado lanza `UniqueConstraintViolationException`.
@@ -191,7 +191,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     - Un slug de otra municipalidad para la convocatoria da 404.
     - Una convocatoria publicada antes del inicio, una cerrada o una de municipalidad suspendida no permite iniciar y responde con el mensaje.
     - Un puesto de otra convocatoria da 422.
-- [ ] T391 [P] [US1] Prueba `tests/Feature/Postulaciones/CierreDelEnvioTest.php` (rojo hasta T398), con la hora relativa a `SELECT CURRENT_TIMESTAMP(6)` (FR-002 a FR-004, SC-002, R-84):
+- [x] T391 [P] [US1] Prueba `tests/Feature/Postulaciones/CierreDelEnvioTest.php` (rojo hasta T398), con la hora relativa a `SELECT CURRENT_TIMESTAMP(6)` (FR-002 a FR-004, SC-002, R-84):
     - Con el cierre en la hora de la BD + 2 s, el envío se acepta y `enviada_en < postulacion_cierre_en`.
     - Con el cierre en la hora de la BD − 1 µs, se rechaza con «La postulación cerró a las HH:MM:59 del DD/MM/AAAA» (hora de Lima del minuto anterior al fin guardado), no se crea ninguna versión y se audita `postulacion.rechazada_por_plazo`.
     - `travelTo()` un día antes o después no cambia ninguno de los dos resultados.
@@ -199,13 +199,13 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     - Una municipalidad suspendida o una convocatoria cancelada rechazan el envío.
     - Una `revision` distinta de la guardada da 422 en `revision`.
     - Reintentar, ya pasado el cierre, la revisión de un envío aceptado devuelve su constancia, sin rechazo ni auditoría de rechazo.
-- [ ] T392 [P] [US1] Prueba `tests/Feature/Postulaciones/EnvioIdempotenteTest.php` (rojo hasta T398) (FR-007, SC-004, R-83):
+- [x] T392 [P] [US1] Prueba `tests/Feature/Postulaciones/EnvioIdempotenteTest.php` (rojo hasta T398) (FR-007, SC-004, R-83):
     - Dos envíos de la misma revisión dejan una sola versión, con el mismo código y el mismo número.
     - Con la versión de esa revisión ya insertada antes de llamar a la acción (simula la carrera), la acción captura el `UNIQUE` y devuelve la existente.
     - Una revisión distinta con el mismo número responde «Se envió otra versión desde otra ventana; revisa tu postulación».
     - El reintento devuelve la existente aunque después haya cambiado un texto legal o se haya rechazado un sustento.
     - En `tests/Migraciones/` (sin la transacción de `RefreshDatabase`): el envío corre en `READ COMMITTED` y su primera sentencia bloquea la fila de la postulación, no la de la convocatoria.
-- [ ] T393 [P] [US1] Prueba `tests/Feature/Postulaciones/ConstanciaTest.php` (rojo hasta T400), con la cola `sync` y `Storage::fake('archivos')` (FR-024, FR-026, R-88):
+- [x] T393 [P] [US1] Prueba `tests/Feature/Postulaciones/ConstanciaTest.php` (rojo hasta T400), con la cola `sync` y `Storage::fake('archivos')` (FR-024, FR-026, R-88):
     - Después del envío, la versión tiene `constancia_clave` y el objeto empieza con `%PDF-`.
     - `GeneradorDeConstancia` produce exactamente 1 página, sin numeración de páginas.
     - El texto del PDF (o el HTML de la vista) contiene el código, `****5678`, la hora de Lima, la huella y el sello.
@@ -215,14 +215,14 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     - Sin PDF todavía, redirige a la confirmación con el aviso y vuelve a despachar el job.
     - Otro postulante recibe 404.
     - Al enviar la versión 2, la constancia de la versión 1 conserva su clave y su objeto.
-- [ ] T394 [P] [US1] Prueba `tests/Feature/Postulaciones/VerificacionPublicaTest.php` (rojo hasta T401) (FR-024, FR-026, SC-008):
+- [x] T394 [P] [US1] Prueba `tests/Feature/Postulaciones/VerificacionPublicaTest.php` (rojo hasta T401) (FR-024, FR-026, SC-008):
     - `/{slug}/constancias/{codigo}` sin sesión lista las versiones con su estado (vigente, reemplazada o retirada) e `integridad` verdadera.
     - Con `contenido` alterado en la BD, `integridad` es falsa.
     - Con el slug de otra municipalidad o un código inexistente, 404.
     - Las props no tienen DNI ni nombres.
     - La ruta tiene el límite `throttle:30,1` y la cabecera `no-store`.
     - Responde 200 sin sesión y con un postulante en sesión (el middleware `municipalidad` fija el tenant); el personal de otra municipalidad recibe 404.
-- [ ] T395 [P] [US1] Prueba Vitest `resources/js/lib/pasos-del-asistente.test.ts` (rojo hasta T403) (FR-038, R-97):
+- [x] T395 [P] [US1] Prueba Vitest `resources/js/lib/pasos-del-asistente.test.ts` (rojo hasta T403) (FR-038, R-97):
     - El orden es Puesto → Datos → Declaraciones → Expediente → Revisión → Confirmación.
     - Un paso no se habilita sin el puesto elegido.
     - «Revisión» lista lo incompleto a partir del borrador y los sustentos.
