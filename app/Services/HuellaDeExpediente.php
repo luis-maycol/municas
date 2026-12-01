@@ -2,8 +2,13 @@
 
 namespace App\Services;
 
+use App\Models\ExperienciaLaboral;
+use App\Models\FormacionAcademica;
 use App\Models\Postulacion;
 use App\Models\Postulante;
+use App\Models\Requisito;
+use App\Models\Sustento;
+use Illuminate\Support\Collection;
 use InvalidArgumentException;
 
 /**
@@ -14,8 +19,8 @@ use InvalidArgumentException;
  * claves de una columna JSON, así que la verificación siempre vuelve a canonizar con este
  * servicio en lugar de comparar los bytes guardados.
  *
- * `contenido(...)` arma ese documento desde la postulación: en US1, el puesto y la identidad;
- * US2, US3 y US7 agregan los requisitos, las aceptaciones y las bonificaciones.
+ * `contenido(...)` arma ese documento desde la postulación: el puesto, la identidad y la ficha
+ * por requisito (US2); US3 y US7 agregan las aceptaciones y las bonificaciones.
  */
 class HuellaDeExpediente
 {
@@ -23,14 +28,17 @@ class HuellaDeExpediente
 
     /**
      * Foto del expediente del esquema 1 (data-model.md) a partir del borrador: código, razón
-     * social, convocatoria, puesto y la copia de la identidad del postulante tal como está al
-     * enviar (FR-036). Nada depende de la hora del envío (R-86).
+     * social, convocatoria, puesto, la copia de la identidad del postulante tal como está al
+     * enviar (FR-036) y, por requisito en el orden del puesto, su texto, la declaración, la copia
+     * de las entradas del perfil elegidas (FR-013) y sus sustentos por ID con el tamaño y el
+     * SHA-256 declarados (R-86). Nada depende de la hora del envío.
      *
      * @return array<string, mixed>
      */
     public function contenido(Postulacion $postulacion, Postulante $postulante): array
     {
         $postulacion->loadMissing(['municipalidad', 'convocatoria', 'puesto']);
+        $sustentos = $postulacion->sustentosVinculados()->get();
 
         return [
             'esquema' => self::ESQUEMA,
@@ -43,9 +51,55 @@ class HuellaDeExpediente
                 'nombres' => (string) $postulante->nombres,
                 'fecha_nacimiento' => $postulante->fecha_nacimiento->format('Y-m-d'),
             ],
-            'requisitos' => [],
+            'requisitos' => $postulacion->puesto->requisitos()->orderBy('orden')->orderBy('id')->get()
+                ->map(fn (Requisito $requisito): array => $this->ficha($postulacion, $postulante, $requisito, $sustentos))
+                ->values()
+                ->all(),
             'bonificaciones' => [],
             'aceptaciones' => [],
+        ];
+    }
+
+    /**
+     * Ficha de un requisito: solo enteros y cadenas.
+     *
+     * @param  Collection<int, Sustento>  $sustentos
+     * @return array<string, mixed>
+     */
+    private function ficha(Postulacion $postulacion, Postulante $postulante, Requisito $requisito, Collection $sustentos): array
+    {
+        $respuesta = (array) data_get($postulacion->borrador, "respuestas.{$requisito->id}", []);
+        $ids = fn (string $campo): array => array_map('intval', (array) ($respuesta[$campo] ?? []));
+
+        return [
+            'id' => $requisito->id,
+            'grupo' => $requisito->grupo->value,
+            'texto' => $requisito->descripcion,
+            'declaracion' => (string) ($respuesta['declaracion'] ?? ''),
+            'formaciones' => $postulante->formaciones()->whereKey($ids('formaciones'))->orderBy('id')->get()
+                ->map(fn (FormacionAcademica $formacion): array => [
+                    'nivel' => $formacion->nivel->value,
+                    'institucion' => $formacion->institucion,
+                    'carrera' => $formacion->carrera,
+                    'obtenida_en' => $formacion->fecha_obtencion->format('Y-m-d'),
+                ])->values()->all(),
+            'experiencias' => $postulante->experiencias()->whereKey($ids('experiencias'))->orderBy('id')->get()
+                ->map(fn (ExperienciaLaboral $experiencia): array => [
+                    'entidad' => $experiencia->entidad,
+                    'cargo' => $experiencia->cargo,
+                    'funciones' => (string) $experiencia->funciones,
+                    'desde' => $experiencia->fecha_inicio->format('Y-m-d'),
+                    'hasta' => $experiencia->fecha_fin?->format('Y-m-d') ?? '',
+                    'actual' => $experiencia->actual ? 1 : 0,
+                    'sector_publico' => $experiencia->es_sector_publico ? 1 : 0,
+                ])->values()->all(),
+            'sustentos' => $sustentos->where('requisito_id', $requisito->id)->sortBy('id')
+                ->map(fn (Sustento $sustento): array => [
+                    'id' => $sustento->id,
+                    'nombre' => $sustento->nombre,
+                    'tamano' => $sustento->tamano_declarado_bytes,
+                    'sha256' => $sustento->sha256_declarado,
+                ])->values()->all(),
         ];
     }
 

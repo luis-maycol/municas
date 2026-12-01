@@ -201,4 +201,14 @@ class Postulacion extends Model
     {
         return $this->hasMany(Sustento::class);
     }
+
+    /**
+     * Sustentos del borrador: ni desvinculados (quitados o de otro puesto) ni borrados (R-87).
+     *
+     * @return HasMany<Sustento, $this>
+     */
+    public function sustentosVinculados(): HasMany
+    {
+        return $this->sustentos()->whereNull('desvinculado_en')->whereNull('borrado_en')->orderBy('id');
+    }
 }

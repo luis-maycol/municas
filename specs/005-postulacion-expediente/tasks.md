@@ -314,8 +314,8 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
 ### Implementation for User Story 2
 
-- [ ] T409 [US2] Crear `app/Actions/Postulaciones/GuardarBorrador.php` con el método `respuesta(...)`: dentro de `ConfirmarPostulacion::enLecturaConfirmada()`, `UPDATE` condicional con la `revision` esperada y `whereHas('convocatoria', …)` de plazo, que sube `revision` (R-84, R-85). Crear `GuardarRespuestaRequest` y la ruta `PATCH /requisitos/{requisito}`.
-- [ ] T410 [US2] Ampliar `CompletitudDelEnvio` (requisitos y sustentos por grupo) y `HuellaDeExpediente::contenido()` con los requisitos: texto, grupo, declaración, copia de las entradas del perfil y sustentos ordenados por ID. Deja en verde T405 (FR-011 a FR-013, R-86).
+- [x] T409 [US2] Crear `app/Actions/Postulaciones/GuardarBorrador.php` con el método `respuesta(...)`: dentro de `ConfirmarPostulacion::enLecturaConfirmada()`, `UPDATE` condicional con la `revision` esperada y `whereHas('convocatoria', …)` de plazo, que sube `revision` (R-84, R-85). Crear `GuardarRespuestaRequest` y la ruta `PATCH /requisitos/{requisito}`.
+- [x] T410 [US2] Ampliar `CompletitudDelEnvio` (requisitos y sustentos por grupo) y `HuellaDeExpediente::contenido()` con los requisitos: texto, grupo, declaración, copia de las entradas del perfil y sustentos ordenados por ID. Deja en verde T405 (FR-011 a FR-013, R-86).
 - [ ] T411 [US2] Crear las acciones `IniciarSubidaDeSustento`, `ConfirmarSubidaDeSustento` y `QuitarSustento` en `app/Actions/Postulaciones/`, con `SustentoController` (`store`, `confirmar`, `show` y `destroy`) y sus requests (R-87):
     - Límites desde `config('municas.*')`.
     - Destino: un requisito del puesto del borrador.

@@ -1,0 +1,112 @@
+<?php
+
+namespace App\Actions\Postulaciones;
+
+use App\Enums\EstadoConvocatoria;
+use App\Models\Convocatoria;
+use App\Models\Postulacion;
+use App\Models\Requisito;
+use App\Services\RelojDeBaseDeDatos;
+use App\Services\ResultadoDelEnvio;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Cambios del borrador de la postulación (FR-008, FR-009, FR-011, R-84, R-85). Cada guardado es
+ * un `UPDATE` condicional que sube `revision` solo si la convocatoria sigue en plazo según la hora
+ * de la BD (en la misma sentencia) y, si se indica, si el borrador sigue en la revisión que vio
+ * el postulante. Corre en una transacción `READ COMMITTED` (`enLecturaConfirmada`): no deja
+ * candados sobre la convocatoria. US3, US4 y US7 agregan las declaraciones, el puesto y las
+ * bonificaciones.
+ */
+class GuardarBorrador
+{
+    public function __construct(private readonly RelojDeBaseDeDatos $reloj) {}
+
+    /**
+     * Respuesta a un requisito del puesto: la declaración y las entradas del perfil elegidas
+     * (FR-011 a FR-013). Las entradas ya se validaron como del postulante.
+     *
+     * @param  list<int>  $formaciones
+     * @param  list<int>  $experiencias
+     *
+     * @throws ValidationException en `revision` o en `plazo`
+     */
+    public function respuesta(Postulacion $postulacion, Requisito $requisito, int $revision, string $declaracion, array $formaciones, array $experiencias): Postulacion
+    {
+        return ConfirmarPostulacion::enLecturaConfirmada(function () use ($postulacion, $requisito, $revision, $declaracion, $formaciones, $experiencias): Postulacion {
+            $borrador = $this->releer($postulacion)->borrador;
+            $borrador['respuestas'][(string) $requisito->id] = [
+                'declaracion' => $declaracion,
+                'formaciones' => array_values(array_unique($formaciones)),
+                'experiencias' => array_values(array_unique($experiencias)),
+            ];
+
+            $this->subirRevision($postulacion, $revision, ['borrador' => $borrador]);
+
+            return $this->releer($postulacion);
+        });
+    }
+
+    /**
+     * Sube `revision` (y guarda `$cambios`) con la guarda de plazo de R-84 en la propia sentencia:
+     * cierre posterior a la hora de la BD y convocatoria no final. Con `$esperada`, solo si el
+     * borrador sigue en esa revisión. Devuelve la revisión nueva. Lo usan también la subida y el
+     * retiro de sustentos, que bloquean así la fila de la postulación (R-85, R-87).
+     *
+     * @param  array<string, mixed>  $cambios
+     *
+     * @throws ValidationException en `revision` o en `plazo`
+     */
+    public function subirRevision(Postulacion $postulacion, ?int $esperada, array $cambios = []): int
+    {
+        $consulta = Postulacion::query()
+            ->whereKey($postulacion->id)
+            ->whereHas('convocatoria', fn (Builder $convocatoria): Builder => $convocatoria
+                ->where('postulacion_cierre_en', '>', $this->reloj->expresionAhora())
+                ->whereNotIn('estado', array_filter(EstadoConvocatoria::cases(), fn (EstadoConvocatoria $estado): bool => $estado->esFinal())));
+
+        if ($esperada !== null) {
+            $consulta->where('revision', $esperada);
+        }
+
+        $valores = array_map(
+            fn (mixed $valor): mixed => is_array($valor) ? json_encode($valor, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) : $valor,
+            $cambios,
+        );
+
+        if ($consulta->increment('revision', 1, $valores) === 0) {
+            throw ValidationException::withMessages($this->motivo($postulacion, $esperada));
+        }
+
+        return $this->releer($postulacion)->revision;
+    }
+
+    private function releer(Postulacion $postulacion): Postulacion
+    {
+        return Postulacion::query()->useWritePdo()->findOrFail($postulacion->id);
+    }
+
+    /**
+     * Por qué no se guardó: el borrador cambió en otra ventana, o la convocatoria ya no recibe
+     * cambios (cerrada, cancelada o finalizada).
+     *
+     * @return array<string, string>
+     */
+    private function motivo(Postulacion $postulacion, ?int $esperada): array
+    {
+        $actual = $this->releer($postulacion);
+
+        if ($esperada !== null && $actual->revision !== $esperada) {
+            return ['revision' => 'Tu postulación cambió en otra ventana. Recarga la página para ver lo último.'];
+        }
+
+        $convocatoria = Convocatoria::query()->useWritePdo()->findOrFail($actual->convocatoria_id);
+
+        return ['plazo' => match (true) {
+            $convocatoria->estado === EstadoConvocatoria::Cancelada => 'La convocatoria fue cancelada y ya no recibe postulaciones.',
+            $convocatoria->estado->esFinal() || $convocatoria->postulacion_cierre_en === null => 'La convocatoria ya no recibe postulaciones.',
+            default => ResultadoDelEnvio::fueraDePlazo($convocatoria->postulacion_cierre_en)->mensaje,
+        }];
+    }
+}

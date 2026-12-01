@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Postulacion;
 
+use App\Actions\Postulaciones\GuardarBorrador;
 use App\Actions\Postulaciones\IniciarPostulacion;
 use App\Enums\EstadoPostulacion;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Postulacion\Concerns\ConPostulacionDelPostulante;
+use App\Http\Requests\Postulacion\GuardarRespuestaRequest;
 use App\Http\Requests\Postulacion\IniciarPostulacionRequest;
 use App\Models\Convocatoria;
 use App\Models\Municipalidad;
@@ -89,6 +91,31 @@ class AsistenteController extends Controller
         };
 
         return to_route('postulacion.show', [$municipalidad, $convocatoria, 'paso' => $paso]);
+    }
+
+    /**
+     * Respuesta a un requisito del puesto del borrador (FR-011, FR-012). `{requisito}` llega como
+     * texto y se busca entre los requisitos de ese puesto: uno de otro puesto responde 404.
+     */
+    public function respuesta(GuardarRespuestaRequest $request, Municipalidad $municipalidad, Convocatoria $convocatoria, string $requisito, GuardarBorrador $guardar): RedirectResponse
+    {
+        $postulacion = $this->postulacionDe($request, $convocatoria);
+        $delPuesto = $postulacion->puesto->requisitos()->whereKey((int) $requisito)->first();
+
+        abort_if($delPuesto === null, 404);
+
+        $guardar->respuesta(
+            $postulacion,
+            $delPuesto,
+            $request->integer('revision'),
+            trim($request->string('declaracion')->toString()),
+            $request->entradas('formaciones'),
+            $request->entradas('experiencias'),
+        );
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Guardamos tu respuesta.']);
+
+        return to_route('postulacion.show', [$municipalidad, $convocatoria, 'paso' => 'expediente']);
     }
 
     /**

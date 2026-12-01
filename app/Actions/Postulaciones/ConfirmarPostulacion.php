@@ -193,7 +193,7 @@ class ConfirmarPostulacion
      */
     private function registrarVersion(Postulacion $postulacion, VersionPostulacion $version): void
     {
-        $sustentos = $postulacion->sustentos()->whereNull('desvinculado_en')->whereNull('borrado_en')->pluck('id')->all();
+        $sustentos = $postulacion->sustentosVinculados()->pluck('id')->all();
 
         if ($sustentos !== []) {
             $version->sustentos()->attach($sustentos);
