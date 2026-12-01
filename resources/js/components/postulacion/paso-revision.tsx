@@ -17,9 +17,10 @@ const ETIQUETAS = Object.fromEntries(
 );
 
 /**
- * Paso «Revisión» (FR-012, FR-038): resumen de lo que se enviará y lista de lo que falta, cada
- * cosa con un enlace al paso donde se corrige. El envío manda solo la revisión revisada: la hora
- * la pone la base de datos (R-84).
+ * Paso «Revisión» (FR-012, FR-019, FR-038): resumen de lo que se enviará y lista de lo que falta,
+ * cada cosa con un enlace al paso donde se corrige. El envío manda la revisión revisada y lo que
+ * el postulante marcó en «Declaraciones», con la huella que se le mostró; el servidor la compara
+ * con la vigente (R-89). La hora la pone la base de datos (R-84).
  */
 export default function PasoRevision({
     ruta,
@@ -37,6 +38,10 @@ export default function PasoRevision({
     puedePostular: boolean;
 }) {
     const completa = faltantes.length === 0;
+    const declaraciones = postulacion.borrador.declaraciones;
+    const consentimiento = declaraciones.some(
+        ({ tipo }) => tipo === 'consentimiento_datos',
+    );
 
     return (
         <div className="grid gap-5">
@@ -96,6 +101,33 @@ export default function PasoRevision({
                             type="hidden"
                             name="revision"
                             value={postulacion.revision}
+                        />
+                        {declaraciones.map((declaracion, indice) => (
+                            <div
+                                key={`${declaracion.tipo}:${declaracion.referencia}`}
+                                hidden
+                            >
+                                <input
+                                    type="hidden"
+                                    name={`aceptaciones[${indice}][tipo]`}
+                                    value={declaracion.tipo}
+                                />
+                                <input
+                                    type="hidden"
+                                    name={`aceptaciones[${indice}][referencia]`}
+                                    value={declaracion.referencia}
+                                />
+                                <input
+                                    type="hidden"
+                                    name={`aceptaciones[${indice}][sha256]`}
+                                    value={declaracion.sha256}
+                                />
+                            </div>
+                        ))}
+                        <input
+                            type="hidden"
+                            name="consentimiento"
+                            value={consentimiento ? '1' : '0'}
                         />
                         <p className="text-ayuda text-muted-foreground">
                             Al enviar, la hora del envío la registra el

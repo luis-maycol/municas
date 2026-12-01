@@ -364,7 +364,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
     Deja en verde T416.
 
-- [ ] T419 [US3] Crear `resources/js/components/postulacion/paso-declaraciones.tsx` (FR-019, FR-020, FR-023):
+- [x] T419 [US3] Crear `resources/js/components/postulacion/paso-declaraciones.tsx` (FR-019, FR-020, FR-023):
     - Cada declaración muestra su texto completo y una casilla sin marcar.
     - Los formatos tienen enlace «Ver» (`portal.documentos.show`) y su casilla.
     - El consentimiento va al final.

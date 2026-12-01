@@ -63,6 +63,25 @@ export type ConvocatoriaDelAsistente = {
     postulacion_inicio_en: string | null;
     postulacion_cierre_en: string | null;
     bonificaciones: { discapacidad: boolean; ffaa: boolean };
+    formatos: FormatoDeLaConvocatoria[];
+};
+
+/** Formato de declaración jurada verificado de la convocatoria (FR-019). */
+export type FormatoDeLaConvocatoria = {
+    id: number;
+    nombre: string;
+    sha256: string;
+};
+
+/** Texto legal vigente, ya rellenado con la municipalidad (R-89). */
+export type TextoLegalDelAsistente = {
+    id: number;
+    tipo: 'declaracion_ley' | 'consentimiento_datos';
+    clave: string;
+    version: string;
+    titulo: string;
+    contenido: string;
+    sha256: string;
 };
 
 export type EntradaDelPerfil = { id: number; descripcion: string };
@@ -102,6 +121,7 @@ export type PropsDelAsistente = {
     postulacion: PostulacionDelAsistente | null;
     perfil: PerfilDelAsistente;
     sustentos: SustentoDelBorrador[];
+    textos_legales: TextoLegalDelAsistente[];
     limites: LimitesDelExpediente;
     paso: Paso;
     aviso_cierre_minutos: number;

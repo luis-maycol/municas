@@ -4,12 +4,12 @@ import { useEffect, useRef, useState } from 'react';
 import IndicadorDePasos from '@/components/postulacion/indicador-de-pasos';
 import PasoConfirmacion from '@/components/postulacion/paso-confirmacion';
 import PasoDatos from '@/components/postulacion/paso-datos';
+import PasoDeclaraciones from '@/components/postulacion/paso-declaraciones';
 import PasoExpediente from '@/components/postulacion/paso-expediente';
 import PasoPuesto from '@/components/postulacion/paso-puesto';
 import PasoRevision from '@/components/postulacion/paso-revision';
 import CuentaRegresiva from '@/components/portal/cuenta-regresiva';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
 import { iniciarCuentaRegresiva } from '@/lib/cuenta-regresiva';
 import { finDePlazo } from '@/lib/fecha';
 import {
@@ -28,7 +28,13 @@ import type {
 const MINUTO_MS = 60_000;
 
 /** Errores del envío y del inicio que se resumen arriba del paso (FR-038). */
-const CAMPOS_CON_RESUMEN = ['plazo', 'revision', 'completitud', 'puesto_id'];
+const CAMPOS_CON_RESUMEN = [
+    'plazo',
+    'revision',
+    'completitud',
+    'aceptaciones',
+    'puesto_id',
+];
 
 const TITULOS: Record<Paso, string> = {
     puesto: 'Elige el puesto',
@@ -94,6 +100,7 @@ export default function Asistente({
     postulacion,
     perfil,
     sustentos,
+    textos_legales: textosLegales,
     limites,
     paso,
     aviso_cierre_minutos: minutosDeAviso,
@@ -119,7 +126,30 @@ export default function Asistente({
         sustentos: sustentos.filter(
             (sustento) => sustento.requisito_id !== null,
         ),
-        declaracionesRequeridas: [],
+        declaracionesRequeridas: [
+            ...textosLegales
+                .filter(({ tipo }) => tipo === 'declaracion_ley')
+                .map(({ tipo, id, sha256, titulo }) => ({
+                    tipo,
+                    referencia: id,
+                    sha256,
+                    titulo,
+                })),
+            ...convocatoria.formatos.map(({ id, sha256, nombre }) => ({
+                tipo: 'formato_convocatoria',
+                referencia: id,
+                sha256,
+                titulo: nombre,
+            })),
+            ...textosLegales
+                .filter(({ tipo }) => tipo === 'consentimiento_datos')
+                .map(({ tipo, id, sha256, titulo }) => ({
+                    tipo,
+                    referencia: id,
+                    sha256,
+                    titulo,
+                })),
+        ],
     });
     const errores = CAMPOS_CON_RESUMEN.filter((campo) => errors[campo]).map(
         (campo) => errors[campo],
@@ -136,16 +166,6 @@ export default function Asistente({
             encabezado.current?.focus();
         }
     }, [paso]);
-
-    const siguiente = (destino: Paso) => (
-        <div>
-            <Button asChild>
-                <Link href={show(ruta, { query: { paso: destino } })}>
-                    Continuar
-                </Link>
-            </Button>
-        </div>
-    );
 
     return (
         <>
@@ -259,13 +279,15 @@ export default function Asistente({
                         <PasoDatos ruta={ruta} perfil={perfil} />
                     )}
 
-                    {paso === 'declaraciones' && (
-                        <div className="grid gap-5">
-                            <p className="text-cuerpo text-muted-foreground">
-                                Pronto podrás completar este paso aquí.
-                            </p>
-                            {siguiente('expediente')}
-                        </div>
+                    {paso === 'declaraciones' && postulacion && (
+                        <PasoDeclaraciones
+                            key={postulacion.revision}
+                            ruta={ruta}
+                            postulacion={postulacion}
+                            textos={textosLegales}
+                            formatos={convocatoria.formatos}
+                            editable={enPostulacion}
+                        />
                     )}
 
                     {paso === 'expediente' && postulacion && puesto && (
