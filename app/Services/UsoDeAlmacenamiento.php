@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\EstadoDocumento;
 use App\Enums\EstadoSustento;
 use App\Models\Municipalidad;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Cache;
@@ -40,10 +41,10 @@ class UsoDeAlmacenamiento
             return [];
         }
 
-        $municipalidades->loadSum(['sustentos as bytes_de_sustentos' => function (Relation $sustentos): void {
+        $municipalidades->loadSum(['sustentos as bytes_de_sustentos' => function (Builder|Relation $sustentos): void {
             $sustentos->where('estado', EstadoSustento::Verificado)->whereNull('borrado_en');
         }], 'tamano_bytes');
-        $municipalidades->loadSum(['documentosDeConvocatoria as bytes_de_documentos' => function (Relation $documentos): void {
+        $municipalidades->loadSum(['documentosDeConvocatoria as bytes_de_documentos' => function (Builder|Relation $documentos): void {
             $documentos->where('estado', EstadoDocumento::Verificado);
         }], 'tamano_bytes');
         $municipalidades->loadSum('versionesDePostulacion as bytes_de_constancias', 'constancia_bytes');
