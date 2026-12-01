@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Postulacion\AsistenteController;
+use App\Http\Controllers\Postulacion\ConstanciaController;
 use App\Http\Controllers\Postulacion\EnvioController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,3 +23,4 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [AsistenteController::class, 'show'])->name('show');
 Route::post('/', [AsistenteController::class, 'store'])->name('store');
 Route::post('envios', [EnvioController::class, 'store'])->name('envios.store');
+Route::get('constancias/{numero}', [ConstanciaController::class, 'show'])->whereNumber('numero')->name('constancias.show');

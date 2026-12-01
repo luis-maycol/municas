@@ -121,10 +121,13 @@ test('si otro proceso llena la clave mientras genera, borra su PDF y queda un so
     $postulante = crearPostulante();
     $postulacion = borradorCompletoDe($postulante, puestoDe($convocatoria));
 
-    Queue::fake();
     enviarPostulacion($postulante, $convocatoria, $postulacion->revision)->assertSessionHasNoErrors();
     $version = versionNumero($postulacion, 1);
     $ajena = "tenants/{$municipalidad->id}/convocatorias/{$convocatoria->id}/ganadora.pdf";
+
+    // La versión aún sin PDF (con Queue::fake, dispatchSync no ejecutaría el trabajo).
+    Storage::disk('archivos')->delete((string) $version->constancia_clave);
+    enContextoGlobal(fn () => VersionPostulacion::query()->whereKey($version->id)->update(['constancia_clave' => null, 'constancia_generada_en' => null, 'constancia_bytes' => null]));
 
     $this->partialMock(GeneradorDeConstancia::class, function ($generador) use ($version, $ajena): void {
         $generador->shouldReceive('pdf')->once()->andReturnUsing(function () use ($version, $ajena): string {

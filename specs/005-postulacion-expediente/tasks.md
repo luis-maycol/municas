@@ -256,14 +256,14 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
     Además, `EnvioController@store`, `EnviarPostulacionRequest` y la ruta `POST /envios`. Deja en verde T391 y T392.
 
-- [ ] T399 [US1] Crear `app/Services/GeneradorDeConstancia.php` y `resources/views/pdf/constancia.blade.php` (carpeta aprobada el 2026-11-30) (FR-024, FR-026, R-88):
+- [x] T399 [US1] Crear `app/Services/GeneradorDeConstancia.php` y `resources/views/pdf/constancia.blade.php` (carpeta aprobada el 2026-11-30) (FR-024, FR-026, R-88):
     - Una sola página A4, sin numeración de páginas.
     - DejaVu Sans y los colores de `docs/design.md` en un único bloque `<style>`.
     - Todo sale de la fila de la versión y de su `contenido` (R-88). Muestra municipalidad, convocatoria, puesto, código visible, número de versión, nombres, DNI `****` con los últimos 4 dígitos, fecha y hora del envío en hora de Lima, huella y sello.
     - El QR (SVG de `bacon/bacon-qr-code` con `SvgImageBackEnd`, incrustado como `data:` URI) apunta a la URL absoluta de `portal.constancias.show`.
     - Si el contenido no cabe en una página, se acorta el texto variable (nunca se agrega otra página).
-- [ ] T400 [US1] Completar `app/Jobs/GenerarConstancia.php`, que llena también `constancia_bytes` (cola `constancias`, 3 intentos, `backoff` `[30, 120]`, idempotente con `whereNull('constancia_clave')`, `ShouldBeUnique` con `uniqueId` de la versión y `uniqueFor` 600; si el `UPDATE` afecta 0 filas, borra su PDF), que guarda con `AlmacenDeDocumentos::guardar()` y una clave de `claveNueva()`. Crear `ConstanciaController@show` (ruta `GET /constancias/{numero}`): redirección `inline` con el nombre `constancia-<código>-v<n>.pdf` o, si aún no existe el PDF, aviso en la confirmación y nuevo despacho. Deja en verde T393.
-- [ ] T401 [US1] Crear la verificación pública: deja en verde T394 (FR-024, FR-026).
+- [x] T400 [US1] Completar `app/Jobs/GenerarConstancia.php`, que llena también `constancia_bytes` (cola `constancias`, 3 intentos, `backoff` `[30, 120]`, idempotente con `whereNull('constancia_clave')`, `ShouldBeUnique` con `uniqueId` de la versión y `uniqueFor` 600; si el `UPDATE` afecta 0 filas, borra su PDF), que guarda con `AlmacenDeDocumentos::guardar()` y una clave de `claveNueva()`. Crear `ConstanciaController@show` (ruta `GET /constancias/{numero}`): redirección `inline` con el nombre `constancia-<código>-v<n>.pdf` o, si aún no existe el PDF, aviso en la confirmación y nuevo despacho. Deja en verde T393.
+- [x] T401 [US1] Crear la verificación pública: deja en verde T394 (FR-024, FR-026).
     - `app/Http/Controllers/ConstanciaPublicaController.php`, que recalcula la huella con `HuellaDeExpediente::canonica()` y el sello con `FirmadorDocumental::verificar()`.
     - La ruta `GET {municipalidad}/constancias/{codigo}` en `routes/portal.php`, antes de `/{municipalidad}`, con los middleware `municipalidad` y `leer.primary` (R-88), `where('codigo', '[0-9A-HJKMNP-TV-Z]{10}')`, `throttle:30,1` y `sin.cache`.
     - La página `resources/js/pages/portal/constancia.tsx` con SSR y tuteo, que muestra el estado de cada versión.
