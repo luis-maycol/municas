@@ -191,7 +191,7 @@ Si la convocatoria tiene activas las bonificaciones por discapacidad (Ley 29973)
 - **FR-008**: Hasta el cierre, el postulante MUST poder editar su expediente y reenviarlo; cada reenvío aceptado crea una nueva versión enviada y la última es la única válida. Los cambios guardados y no enviados MUST NOT tener efecto y se descartan al cierre. Al cierre, la versión vigente MUST quedar fija.
 - **FR-008a**: Hasta el cierre, el postulante MUST poder cambiar de puesto dentro de la misma convocatoria como una corrección: misma postulación y código, ficha rehecha según los requisitos del nuevo puesto (se conserva lo que aplique, como las entradas de perfil) y versión nueva al reenviar. La auditoría MUST registrar el puesto anterior y el nuevo.
 - **FR-009**: El postulante MUST poder guardar su avance como borrador y retomarlo desde cualquier dispositivo; un borrador MUST NOT contar como postulación para RRHH.
-- **FR-010**: Hasta el cierre, el postulante MUST poder retirar su postulación enviada con confirmación; la postulación queda «Retirada», sin efecto para la evaluación, y su constancia indica que fue retirada.
+- **FR-010**: Hasta el cierre, el postulante MUST poder retirar su postulación enviada con confirmación; la postulación queda «Retirada» y sin efecto para la evaluación; la verificación a la que lleva el QR de sus constancias y «Mis postulaciones» lo indican, y los PDF ya emitidos no cambian (FR-026).
 - **FR-010a**: Hasta el cierre, una postulación retirada MUST poder volver a enviarse (al mismo u otro puesto) como una versión nueva con el mismo código, volviendo a «Enviada»; aplica FR-002 y la auditoría MUST registrar el reenvío. Después del cierre, el retiro es definitivo.
 
 **Ficha de hoja de vida y sustentos**

@@ -16,7 +16,7 @@ Tablas nuevas de la feature 005. Todas las fechas son `DATETIME(6)` en UTC (se m
 | `puesto_id`                | `BIGINT UNSIGNED`      | FK → `puestos`; puesto del borrador (debe ser de la misma convocatoria: validación y FK compuesta no disponible, se comprueba en la acción) |
 | `estado`                   | `VARCHAR(12)`          | Enum `EstadoPostulacion`: `borrador`, `enviada`, `retirada` (R-85)                                                                          |
 | `borrador`                 | `JSON`                 | Respuestas por requisito, bonificaciones y declaraciones marcadas (forma abajo)                                                             |
-| `revision`                 | `INT UNSIGNED`         | Por defecto 0; sube en cada guardado del borrador (R-85)                                                                                    |
+| `revision`                 | `INT UNSIGNED`         | Por defecto 0; sube con cada cambio del borrador o de sus sustentos y al retirar (R-85)                                                     |
 | `revision_enviada`         | `INT UNSIGNED` nulo    | Revisión de la versión vigente; `revision > revision_enviada` ⇒ cambios sin enviar                                                          |
 | `ultima_version`           | `SMALLINT UNSIGNED`    | Por defecto 0; número de la última versión aceptada                                                                                         |
 | `version_vigente_id`       | `BIGINT UNSIGNED` nulo | FK → `versiones_postulacion` (se agrega en una migración posterior a esa tabla)                                                             |
@@ -51,12 +51,12 @@ Tablas nuevas de la feature 005. Todas las fechas son `DATETIME(6)` en UTC (se m
 
 **Transiciones** (todas con la guarda de hora de R-84):
 
-| Desde                           | Hacia                   | Acción                                           | Condición en la BD                                                        |
-| ------------------------------- | ----------------------- | ------------------------------------------------ | ------------------------------------------------------------------------- |
-| —                               | `borrador`              | `IniciarPostulacion`                             | Convocatoria en plazo y municipalidad activa; `createOrFirst` (R-83)      |
-| `borrador`/`enviada`/`retirada` | (misma, `revision + 1`) | Guardar paso, cambiar de puesto, quitar sustento | `postulacion_cierre_en > ahora` y convocatoria no final                   |
-| `borrador`/`enviada`/`retirada` | `enviada`               | `ConfirmarPostulacion` (versión `n + 1`)         | `INSERT ... SELECT` de R-84 (plazo, municipalidad activa, revisión igual) |
-| `enviada`                       | `retirada`              | `RetirarPostulacion`                             | `postulacion_cierre_en > ahora`                                           |
+| Desde                           | Hacia                       | Acción                                                      | Condición en la BD                                                        |
+| ------------------------------- | --------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------- |
+| —                               | `borrador`                  | `IniciarPostulacion`                                        | Convocatoria en plazo y municipalidad activa; `createOrFirst` (R-83)      |
+| `borrador`/`enviada`/`retirada` | (misma, `revision + 1`)     | Guardar paso, cambiar de puesto, vincular o quitar sustento | `postulacion_cierre_en > ahora` y convocatoria no final                   |
+| `borrador`/`enviada`/`retirada` | `enviada`                   | `ConfirmarPostulacion` (versión `n + 1`)                    | `INSERT ... SELECT` de R-84 (plazo, municipalidad activa, revisión igual) |
+| `enviada`                       | `retirada` (`revision + 1`) | `RetirarPostulacion`                                        | `postulacion_cierre_en > ahora`                                           |
 
 Después del cierre no hay transiciones: la versión vigente queda fija (FR-008).
 
@@ -79,31 +79,32 @@ Después del cierre no hay transiciones: la versión vigente queda fija (FR-008)
 | `bonificacion_ffaa`         | `BOOLEAN`           | Ídem                                                                                            |
 | `constancia_clave`          | `VARCHAR(255)` nulo | Clave del PDF en `archivos` (R-88)                                                              |
 | `constancia_generada_en`    | `DATETIME(6)` nulo  | Hora de la BD en que `GenerarConstancia` guardó el PDF                                          |
+| `constancia_bytes`          | `INT UNSIGNED` nulo | Tamaño del PDF, para el uso de almacenamiento (R-92)                                            |
 | `created_at`                | `DATETIME(6)`       | Sin `updated_at`                                                                                |
 
-- Inmutable salvo `sello`, `constancia_clave` y `constancia_generada_en`, que pasan de nulo a valor una sola vez (el modelo lo exige en `updating`; los `UPDATE` llevan `whereNull`).
+- Inmutable salvo `sello`, `constancia_clave`, `constancia_generada_en` y `constancia_bytes`, que pasan de nulo a valor una sola vez (el modelo lo exige en `updating`; los `UPDATE` llevan `whereNull`).
 - `CHECK numero >= 1`.
 
 ### `sustentos` — `App\Models\Sustento`
 
-| Columna                                                       | Tipo                     | Reglas                                                                                     |
-| ------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------ |
-| `id`                                                          | `BIGINT UNSIGNED`        | PK                                                                                         |
-| `tenant_id`                                                   | `BIGINT UNSIGNED`        | FK → `municipalidades`; `BelongsToTenant`                                                  |
-| `postulacion_id`                                              | `BIGINT UNSIGNED`        | FK → `postulaciones`                                                                       |
-| `requisito_id`                                                | `BIGINT UNSIGNED` nulo   | FK → `requisitos`; destino cuando sustenta un requisito                                    |
-| `bonificacion`                                                | `VARCHAR(20)` nulo       | Enum `TipoBonificacion` (`discapacidad`, `ffaa`); destino cuando sustenta una bonificación |
-| `nombre`                                                      | `VARCHAR(150)`           | Nombre visible (el del archivo, saneado)                                                   |
-| `clave`                                                       | `VARCHAR(255)`           | **UNIQUE**; `tenants/{tenant_id}/convocatorias/{convocatoria_id}/{uuid}.pdf` (Regla 4)     |
-| `tamano_declarado_bytes`                                      | `INT UNSIGNED`           | Firmado en la URL de subida                                                                |
-| `sha256_declarado`                                            | `CHAR(64)`               | Calculado por el navegador (R-86)                                                          |
-| `estado`                                                      | `VARCHAR(12)`            | Enum `EstadoSustento`: `pendiente`, `subido`, `verificado`, `rechazado`                    |
-| `tamano_bytes`                                                | `INT UNSIGNED` nulo      | Real, del job                                                                              |
-| `sha256`                                                      | `CHAR(64)` nulo          | Real, del job; igual al declarado si `verificado`                                          |
-| `paginas`                                                     | `SMALLINT UNSIGNED` nulo | Mejor esfuerzo (R-87)                                                                      |
-| `motivo_rechazo`                                              | `VARCHAR(255)` nulo      | En español claro                                                                           |
-| `subido_en`, `verificado_en`, `desvinculado_en`, `borrado_en` | `DATETIME(6)` nulo       | Hora de la BD de cada paso (R-87)                                                          |
-| `created_at`, `updated_at`                                    | `TIMESTAMP` nulo         |                                                                                            |
+| Columna                                                       | Tipo                     | Reglas                                                                                                                                          |
+| ------------------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                                                          | `BIGINT UNSIGNED`        | PK                                                                                                                                              |
+| `tenant_id`                                                   | `BIGINT UNSIGNED`        | FK → `municipalidades`; `BelongsToTenant`                                                                                                       |
+| `postulacion_id`                                              | `BIGINT UNSIGNED`        | FK → `postulaciones`                                                                                                                            |
+| `requisito_id`                                                | `BIGINT UNSIGNED` nulo   | FK → `requisitos`; destino cuando sustenta un requisito                                                                                         |
+| `bonificacion`                                                | `VARCHAR(20)` nulo       | Enum `TipoBonificacion` (`discapacidad`, `ffaa`); destino cuando sustenta una bonificación                                                      |
+| `nombre`                                                      | `VARCHAR(150)`           | Nombre visible (el del archivo, saneado)                                                                                                        |
+| `clave`                                                       | `VARCHAR(255)`           | **UNIQUE**; `tenants/{tenant_id}/convocatorias/{convocatoria_id}/{uuid}.pdf` (Regla 4); `VerificarSustento` la cambia por la de la copia (R-87) |
+| `tamano_declarado_bytes`                                      | `INT UNSIGNED`           | Firmado en la URL de subida                                                                                                                     |
+| `sha256_declarado`                                            | `CHAR(64)`               | Calculado por el navegador (R-86)                                                                                                               |
+| `estado`                                                      | `VARCHAR(12)`            | Enum `EstadoSustento`: `pendiente`, `subido`, `verificado`, `rechazado`                                                                         |
+| `tamano_bytes`                                                | `INT UNSIGNED` nulo      | Real, del job                                                                                                                                   |
+| `sha256`                                                      | `CHAR(64)` nulo          | Real, del job; igual al declarado si `verificado`                                                                                               |
+| `paginas`                                                     | `SMALLINT UNSIGNED` nulo | Mejor esfuerzo (R-87)                                                                                                                           |
+| `motivo_rechazo`                                              | `VARCHAR(255)` nulo      | En español claro                                                                                                                                |
+| `subido_en`, `verificado_en`, `desvinculado_en`, `borrado_en` | `DATETIME(6)` nulo       | Hora de la BD de cada paso (R-87)                                                                                                               |
+| `created_at`, `updated_at`                                    | `TIMESTAMP` nulo         |                                                                                                                                                 |
 
 - `CHECK (requisito_id IS NULL) <> (bonificacion IS NULL)`: exactamente un destino.
 - `CHECK tamano_declarado_bytes BETWEEN 1 AND 52428800` (tope de plataforma de 50 MB; el límite configurable de 10 MB se valida en la acción).
