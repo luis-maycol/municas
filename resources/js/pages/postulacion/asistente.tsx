@@ -277,6 +277,7 @@ export default function Asistente({
                     <AvisoDeRetiro
                         estado={postulacion.estado}
                         enPlazo={enPostulacion}
+                        paso={paso}
                     />
                 )}
 
