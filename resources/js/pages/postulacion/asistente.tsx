@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowLeft, TriangleAlert } from 'lucide-react';
+import { ArrowLeft, Info, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import IndicadorDePasos from '@/components/postulacion/indicador-de-pasos';
 import PasoConfirmacion from '@/components/postulacion/paso-confirmacion';
@@ -10,6 +10,7 @@ import PasoPuesto from '@/components/postulacion/paso-puesto';
 import PasoRevision from '@/components/postulacion/paso-revision';
 import CuentaRegresiva from '@/components/portal/cuenta-regresiva';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { iniciarCuentaRegresiva } from '@/lib/cuenta-regresiva';
 import { finDePlazo } from '@/lib/fecha';
 import {
@@ -233,6 +234,44 @@ export default function Asistente({
                     </div>
                 )}
 
+                {postulacion?.cambios_sin_enviar && enPostulacion && (
+                    <Alert>
+                        <Info aria-hidden="true" />
+                        <AlertTitle>Tienes cambios sin enviar</AlertTitle>
+                        <AlertDescription>
+                            <p>
+                                Lo que vale sigue siendo la versión{' '}
+                                {postulacion.version_vigente?.numero ?? 1} que
+                                ya enviaste. Tus cambios no cuentan hasta que
+                                envíes la corrección.
+                            </p>
+                            <Button asChild size="sm" className="mt-2">
+                                <Link
+                                    href={show(ruta, {
+                                        query: { paso: 'revision' },
+                                    })}
+                                >
+                                    Enviar corrección
+                                </Link>
+                            </Button>
+                        </AlertDescription>
+                    </Alert>
+                )}
+
+                {postulacion?.cambios_sin_enviar && !enPostulacion && (
+                    <Alert>
+                        <Info aria-hidden="true" />
+                        <AlertTitle>
+                            Tus cambios no enviados no se tomaron en cuenta
+                        </AlertTitle>
+                        <AlertDescription>
+                            La convocatoria ya cerró. Vale la versión{' '}
+                            {postulacion.version_vigente?.numero ?? 1} que
+                            enviaste.
+                        </AlertDescription>
+                    </Alert>
+                )}
+
                 <IndicadorDePasos
                     actual={paso}
                     habilitado={(destino) => pasoHabilitado(destino, estado)}
@@ -277,6 +316,7 @@ export default function Asistente({
                             puestos={puestos}
                             postulacion={postulacion}
                             puedePostular={disponibilidad.puede_postular}
+                            editable={enPostulacion}
                         />
                     )}
 
@@ -333,6 +373,7 @@ export default function Asistente({
                                 ruta={ruta}
                                 postulacion={postulacion}
                                 version={postulacion.version_vigente}
+                                editable={enPostulacion}
                             />
                         )}
                 </section>

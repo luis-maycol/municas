@@ -1,9 +1,12 @@
-import { usePoll } from '@inertiajs/react';
+import { Link, usePoll } from '@inertiajs/react';
 import { FileText } from 'lucide-react';
 import { useEffect } from 'react';
+import DialogoDeAccion from '@/components/dialogo-de-accion';
 import { Button } from '@/components/ui/button';
 import { formatearFechaHoraConSegundos } from '@/lib/fecha';
+import { show } from '@/routes/postulacion';
 import { show as constancia } from '@/routes/postulacion/constancias';
+import { store as retirar } from '@/routes/postulacion/retiro';
 import type {
     PostulacionDelAsistente,
     RutaDeLaConvocatoria,
@@ -22,10 +25,13 @@ export default function PasoConfirmacion({
     ruta,
     postulacion,
     version,
+    editable,
 }: {
     ruta: RutaDeLaConvocatoria;
     postulacion: PostulacionDelAsistente;
     version: VersionVigente;
+    /** Hasta el cierre se puede corregir, retirar y volver a enviar. */
+    editable: boolean;
 }) {
     const { start, stop } = usePoll(
         SONDEO_MS,
@@ -124,6 +130,66 @@ export default function PasoConfirmacion({
                         : 'Estamos preparando tu constancia. Estará lista en unos segundos.'}
                 </p>
             </div>
+
+            {editable && postulacion.estado === 'enviada' && (
+                <div className="grid gap-2 rounded-xl border border-border bg-card p-5">
+                    <p className="text-etiqueta font-semibold">
+                        ¿Quieres corregir o retirar tu postulación?
+                    </p>
+                    <p className="text-ayuda text-muted-foreground">
+                        Hasta el cierre puedes corregir tu expediente y volver a
+                        enviarlo: la versión que vale es la última. También
+                        puedes retirar tu postulación.
+                    </p>
+                    <div className="flex flex-wrap gap-3">
+                        <Button asChild variant="outline">
+                            <Link
+                                href={show(ruta, { query: { paso: 'datos' } })}
+                            >
+                                Corregir mi postulación
+                            </Link>
+                        </Button>
+                        <DialogoDeAccion
+                            disparador="Retirar mi postulación"
+                            titulo="¿Retirar tu postulación?"
+                            descripcion="Tu postulación quedará retirada y no se tomará en cuenta para la evaluación. Los PDF que ya descargaste no cambian. Puedes volver a enviarla hasta el cierre de la convocatoria; después del cierre, el retiro es definitivo."
+                            accion={retirar.form(ruta)}
+                            etiquetaConfirmar="Retirar postulación"
+                            peligro
+                            tamanoDisparador="default"
+                        >
+                            <input
+                                type="hidden"
+                                name="confirmacion"
+                                value="1"
+                            />
+                        </DialogoDeAccion>
+                    </div>
+                </div>
+            )}
+
+            {postulacion.estado === 'retirada' && (
+                <div className="grid gap-2 rounded-xl border border-border bg-card p-5">
+                    <p className="text-ayuda text-muted-foreground">
+                        {editable
+                            ? 'Tu postulación está retirada y no se evalúa. Puedes volver a enviarla hasta el cierre.'
+                            : 'Tu postulación está retirada. Como la convocatoria ya cerró, el retiro es definitivo.'}
+                    </p>
+                    {editable && (
+                        <div>
+                            <Button asChild>
+                                <Link
+                                    href={show(ruta, {
+                                        query: { paso: 'revision' },
+                                    })}
+                                >
+                                    Volver a enviar mi postulación
+                                </Link>
+                            </Button>
+                        </div>
+                    )}
+                </div>
+            )}
         </div>
     );
 }

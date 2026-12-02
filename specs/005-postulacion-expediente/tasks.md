@@ -383,7 +383,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T420 [P] [US4] Prueba `tests/Feature/Postulaciones/VersionesTest.php` (rojo hasta T422) (FR-008, FR-008a, FR-010, FR-010a, R-85):
+- [x] T420 [P] [US4] Prueba `tests/Feature/Postulaciones/VersionesTest.php` (rojo hasta T422) (FR-008, FR-008a, FR-010, FR-010a, R-85):
     - **Corrección**: editar después del envío mantiene vigente la versión 1 y marca `cambios_sin_enviar`; reenviar crea la versión 2 con el mismo código; la constancia de la versión 1 no cambia; un reenvío después del cierre se rechaza y la versión 2 sigue vigente.
     - **Cambio de puesto**: descarta las respuestas, desvincula los sustentos de requisitos, la versión nueva lleva el puesto nuevo y la auditoría registra `postulacion.corregida` con el puesto anterior y el nuevo.
     - **Retiro**: queda `retirada`, se audita y deja de contar.
@@ -393,9 +393,9 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
 ### Implementation for User Story 4
 
-- [ ] T421 [US4] Agregar el método `puesto(...)` a `GuardarBorrador` (cambio de puesto) con la ruta `PATCH /puesto` (FR-008a). Quita del `borrador` las respuestas del puesto anterior y marca `desvinculado_en` en sus sustentos de requisito, en la misma transacción.
-- [ ] T422 [US4] Crear `app/Actions/Postulaciones/RetirarPostulacion.php`, dentro de `enLecturaConfirmada()`, con `UPDATE` condicional por plazo, que sube `revision`, y sin exigir municipalidad activa, junto con su controlador y la ruta `POST /retiro`. En `ConfirmarPostulacion`, auditar `postulacion.corregida` (número anterior y nuevo; puesto anterior y nuevo si cambió) y `postulacion.reenviada` cuando venía de `retirada` (también con el puesto anterior y el nuevo si cambió, FR-008a). Deja en verde T420 (FR-010, FR-010a, FR-035).
-- [ ] T423 [US4] En la interfaz del asistente (FR-008, FR-010):
+- [x] T421 [US4] Agregar el método `puesto(...)` a `GuardarBorrador` (cambio de puesto) con la ruta `PATCH /puesto` (FR-008a). Quita del `borrador` las respuestas del puesto anterior y marca `desvinculado_en` en sus sustentos de requisito, en la misma transacción.
+- [x] T422 [US4] Crear `app/Actions/Postulaciones/RetirarPostulacion.php`, dentro de `enLecturaConfirmada()`, con `UPDATE` condicional por plazo, que sube `revision`, y sin exigir municipalidad activa, junto con su controlador y la ruta `POST /retiro`. En `ConfirmarPostulacion`, auditar `postulacion.corregida` (número anterior y nuevo; puesto anterior y nuevo si cambió) y `postulacion.reenviada` cuando venía de `retirada` (también con el puesto anterior y el nuevo si cambió, FR-008a). Deja en verde T420 (FR-010, FR-010a, FR-035).
+- [x] T423 [US4] En la interfaz del asistente (FR-008, FR-010):
     - Banner «Tienes cambios sin enviar» con el botón «Enviar corrección».
     - Diálogo de confirmación del retiro, que explica que puede volver a enviar hasta el cierre.
     - Cambio de puesto con un aviso de que la ficha se rehace.

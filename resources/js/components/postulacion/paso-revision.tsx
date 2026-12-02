@@ -42,6 +42,11 @@ export default function PasoRevision({
     puedePostular: boolean;
 }) {
     const completa = faltantes.length === 0;
+    const etiquetaDeEnvio = {
+        borrador: 'Enviar postulación',
+        enviada: 'Enviar corrección',
+        retirada: 'Volver a enviar postulación',
+    }[postulacion.estado];
     const declaraciones = postulacion.borrador.declaraciones;
     const consentimiento = declaraciones.some(
         ({ tipo }) => tipo === 'consentimiento_datos',
@@ -201,7 +206,7 @@ export default function PasoRevision({
                                 }
                             >
                                 {processing && <Spinner />}
-                                Enviar postulación
+                                {etiquetaDeEnvio}
                             </Button>
                         </div>
                     </>

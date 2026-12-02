@@ -1,9 +1,13 @@
 import { Form, Link } from '@inertiajs/react';
+import { TriangleAlert } from 'lucide-react';
+import { useState } from 'react';
 import InputError from '@/components/input-error';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { formatearRemuneracion } from '@/lib/moneda';
 import { show, store } from '@/routes/postulacion';
+import { update as cambiarPuesto } from '@/routes/postulacion/puesto';
 import type {
     PostulacionDelAsistente,
     PuestoDelAsistente,
@@ -34,30 +38,126 @@ function DatosDelPuesto({ puesto }: { puesto: PuestoDelAsistente }) {
 }
 
 /**
- * Paso «Puesto» (FR-001, FR-006): elegir uno de los puestos de la convocatoria crea el borrador.
- * Una sola postulación por convocatoria: si ya existe, se muestra el puesto elegido.
+ * Paso «Puesto» (FR-001, FR-006, FR-008a): elegir uno de los puestos de la convocatoria crea el
+ * borrador. Una sola postulación por convocatoria: si ya existe, se muestra el puesto elegido y,
+ * hasta el cierre, se puede cambiar: es una corrección y la ficha se rehace.
  */
 export default function PasoPuesto({
     ruta,
     puestos,
     postulacion,
     puedePostular,
+    editable,
 }: {
     ruta: RutaDeLaConvocatoria;
     puestos: PuestoDelAsistente[];
     postulacion: PostulacionDelAsistente | null;
     puedePostular: boolean;
+    /** La convocatoria sigue recibiendo cambios: se puede cambiar de puesto. */
+    editable: boolean;
 }) {
+    const [elegido, elegir] = useState<number | null>(null);
+
+    if (postulacion !== null && editable && puedePostular) {
+        const actual = elegido ?? postulacion.puesto_id;
+
+        return (
+            <Form
+                {...cambiarPuesto.form(ruta)}
+                options={{ preserveScroll: true }}
+                className="grid gap-5"
+            >
+                {({ processing, errors }) => (
+                    <>
+                        <input
+                            type="hidden"
+                            name="revision"
+                            value={postulacion.revision}
+                        />
+                        <fieldset
+                            className="grid gap-3"
+                            aria-describedby={
+                                errors.puesto_id ? 'puesto-error' : undefined
+                            }
+                        >
+                            <legend className="mb-2 text-cuerpo">
+                                Postulas a este puesto. Hasta el cierre puedes
+                                cambiarlo; sigue siendo la misma postulación.
+                            </legend>
+                            {puestos.map((puesto) => (
+                                <label
+                                    key={puesto.id}
+                                    className="flex cursor-pointer gap-3 rounded-xl border border-border bg-card p-5 has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+                                >
+                                    <input
+                                        type="radio"
+                                        name="puesto_id"
+                                        value={puesto.id}
+                                        checked={actual === puesto.id}
+                                        onChange={() => elegir(puesto.id)}
+                                        className="mt-1 size-5 accent-primary"
+                                    />
+                                    <DatosDelPuesto puesto={puesto} />
+                                </label>
+                            ))}
+                        </fieldset>
+                        <InputError
+                            id="puesto-error"
+                            role="alert"
+                            message={errors.puesto_id}
+                        />
+                        {actual !== postulacion.puesto_id && (
+                            <Alert>
+                                <TriangleAlert aria-hidden="true" />
+                                <AlertTitle>
+                                    Tu ficha se rehace al cambiar de puesto
+                                </AlertTitle>
+                                <AlertDescription>
+                                    Se descartan tus respuestas y los sustentos
+                                    de los requisitos del puesto actual. Se
+                                    conservan los datos de tu perfil y tus
+                                    declaraciones. Tu postulación enviada sigue
+                                    vigente hasta que envíes la corrección.
+                                </AlertDescription>
+                            </Alert>
+                        )}
+                        <div className="flex flex-wrap gap-3">
+                            <Button
+                                type="submit"
+                                disabled={
+                                    processing ||
+                                    actual === postulacion.puesto_id
+                                }
+                            >
+                                {processing && <Spinner />}
+                                Cambiar de puesto
+                            </Button>
+                            <Button asChild variant="outline">
+                                <Link
+                                    href={show(ruta, {
+                                        query: { paso: 'datos' },
+                                    })}
+                                >
+                                    Continuar sin cambiar
+                                </Link>
+                            </Button>
+                        </div>
+                    </>
+                )}
+            </Form>
+        );
+    }
+
     if (postulacion !== null) {
-        const elegido = puestos.find(
+        const delPuesto = puestos.find(
             (puesto) => puesto.id === postulacion.puesto_id,
         );
 
         return (
             <div className="grid gap-4">
-                {elegido && (
+                {delPuesto && (
                     <div className="rounded-xl border border-border bg-card p-5">
-                        <DatosDelPuesto puesto={elegido} />
+                        <DatosDelPuesto puesto={delPuesto} />
                     </div>
                 )}
                 <p className="text-cuerpo text-muted-foreground">
