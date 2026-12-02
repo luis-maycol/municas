@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [AsistenteController::class, 'show'])->name('show');
 Route::post('/', [AsistenteController::class, 'store'])->name('store');
+Route::patch('puesto', [AsistenteController::class, 'puesto'])->name('puesto.update');
 Route::patch('requisitos/{requisito}', [AsistenteController::class, 'respuesta'])->whereNumber('requisito')->name('requisitos.update');
 Route::patch('declaraciones', [AsistenteController::class, 'declaraciones'])->name('declaraciones.update');
 Route::post('sustentos', [SustentoController::class, 'store'])->name('sustentos.store');

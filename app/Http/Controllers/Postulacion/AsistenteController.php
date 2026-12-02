@@ -8,6 +8,7 @@ use App\Enums\EstadoPostulacion;
 use App\Enums\EstadoSustento;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Postulacion\Concerns\ConPostulacionDelPostulante;
+use App\Http\Requests\Postulacion\CambiarPuestoRequest;
 use App\Http\Requests\Postulacion\GuardarRespuestaRequest;
 use App\Http\Requests\Postulacion\IniciarPostulacionRequest;
 use App\Http\Requests\Postulacion\MarcarDeclaracionesRequest;
@@ -114,6 +115,26 @@ class AsistenteController extends Controller
         };
 
         return to_route('postulacion.show', [$municipalidad, $convocatoria, 'paso' => $paso]);
+    }
+
+    /**
+     * Cambio de puesto como corrección (FR-008a): la ficha se rehace según los requisitos del
+     * puesto nuevo y la versión nueva se crea al reenviar.
+     */
+    public function puesto(CambiarPuestoRequest $request, Municipalidad $municipalidad, Convocatoria $convocatoria, GuardarBorrador $guardar): RedirectResponse
+    {
+        $postulacion = $this->postulacionDe($request, $convocatoria);
+
+        $puesto = $request->puesto();
+        abort_unless($puesto instanceof Puesto, 422);
+
+        $cambiada = $guardar->puesto($postulacion, $puesto, $request->integer('revision'));
+
+        if ($cambiada->puesto_id !== $postulacion->puesto_id) {
+            Inertia::flash('toast', ['type' => 'success', 'message' => 'Cambiamos tu puesto. Rehaz tu ficha con los requisitos del puesto nuevo.']);
+        }
+
+        return to_route('postulacion.show', [$municipalidad, $convocatoria, 'paso' => 'datos']);
     }
 
     /**

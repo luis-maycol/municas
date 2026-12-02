@@ -5,7 +5,9 @@ namespace App\Actions\Postulaciones;
 use App\Enums\EstadoConvocatoria;
 use App\Models\Convocatoria;
 use App\Models\Postulacion;
+use App\Models\Puesto;
 use App\Models\Requisito;
+use App\Models\Sustento;
 use App\Services\AceptacionDeclarada;
 use App\Services\CompletitudDelEnvio;
 use App\Services\RelojDeBaseDeDatos;
@@ -18,7 +20,7 @@ use Illuminate\Validation\ValidationException;
  * un `UPDATE` condicional que sube `revision` solo si la convocatoria sigue en plazo según la hora
  * de la BD (en la misma sentencia) y, si se indica, si el borrador sigue en la revisión que vio
  * el postulante. Corre en una transacción `READ COMMITTED` (`enLecturaConfirmada`): no deja
- * candados sobre la convocatoria. US4 y US7 agregan el puesto y las bonificaciones.
+ * candados sobre la convocatoria. US7 agrega las bonificaciones.
  */
 class GuardarBorrador
 {
@@ -50,6 +52,39 @@ class GuardarBorrador
             ];
 
             $this->subirRevision($postulacion, $revision, ['borrador' => $borrador]);
+
+            return $this->releer($postulacion);
+        });
+    }
+
+    /**
+     * Cambio de puesto como corrección (FR-008a): quita del borrador las respuestas del puesto
+     * anterior y desvincula sus sustentos de requisito, en la misma transacción que sube la
+     * revisión. Se conservan lo que no depende del puesto (declaraciones, bonificaciones y sus
+     * sustentos) y las entradas del perfil. Elegir el puesto que ya tiene no cambia nada. La
+     * versión vigente no se toca: sigue con su puesto y sus sustentos hasta el próximo envío.
+     *
+     * @throws ValidationException en `revision` o en `plazo`
+     */
+    public function puesto(Postulacion $postulacion, Puesto $puesto, int $revision): Postulacion
+    {
+        return ConfirmarPostulacion::enLecturaConfirmada(function () use ($postulacion, $puesto, $revision): Postulacion {
+            $actual = $this->releer($postulacion);
+
+            if ($actual->puesto_id === $puesto->id) {
+                return $actual;
+            }
+
+            $borrador = $actual->borrador;
+            $borrador['respuestas'] = [];
+
+            $this->subirRevision($postulacion, $revision, ['borrador' => $borrador, 'puesto_id' => $puesto->id]);
+
+            Sustento::query()
+                ->where('postulacion_id', $postulacion->id)
+                ->whereNotNull('requisito_id')
+                ->whereNull('desvinculado_en')
+                ->update(['desvinculado_en' => $this->reloj->expresionAhora()]);
 
             return $this->releer($postulacion);
         });
