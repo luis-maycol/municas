@@ -2,6 +2,7 @@
 
 namespace App\Http\Responses;
 
+use App\Exceptions\ConstanciaNoEncontradaException;
 use App\Models\User;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
@@ -100,6 +101,10 @@ class PaginaDeError
      */
     private static function explicacion(int $codigo, Throwable $excepcion): string
     {
+        if ($excepcion instanceof ConstanciaNoEncontradaException) {
+            return $excepcion->getMessage();
+        }
+
         $mensaje = trim($excepcion->getMessage());
 
         if ($codigo === 403

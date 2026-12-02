@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Contracts\FirmadorDocumental;
 use App\Enums\EstadoPostulacion;
+use App\Exceptions\ConstanciaNoEncontradaException;
 use App\Models\Municipalidad;
 use App\Models\Postulacion;
 use App\Models\VersionPostulacion;
@@ -34,7 +35,7 @@ class ConstanciaPublicaController extends Controller
             ->with(['versiones', 'convocatoria'])
             ->first();
 
-        abort_if($postulacion === null, 404);
+        throw_if($postulacion === null, ConstanciaNoEncontradaException::class);
 
         $versiones = $postulacion->versiones->sortByDesc('numero')->values();
         $vigente = $versiones->firstWhere('id', $postulacion->version_vigente_id) ?? $versiones->firstOrFail();

@@ -159,3 +159,55 @@ export function faltantesParaEnviar(entrada: EntradaDeRevision): Faltante[] {
 
     return faltantes;
 }
+
+export type ResumenDeRequisito = {
+    id: number;
+    descripcion: string;
+    /** Tiene su declaración escrita. */
+    declarada: boolean;
+    /** Sustentos que cuentan: subidos o verificados. */
+    sustentos: number;
+};
+
+/**
+ * Estado de cada requisito del puesto para el resumen de Revisión: si tiene declaración escrita
+ * y cuántos sustentos adjuntos válidos tiene.
+ */
+export function resumenDeRequisitos(
+    entrada: Pick<EntradaDeRevision, 'requisitos' | 'borrador' | 'sustentos'>,
+): ResumenDeRequisito[] {
+    return entrada.requisitos.map((requisito) => ({
+        id: requisito.id,
+        descripcion: requisito.descripcion,
+        declarada:
+            (
+                entrada.borrador.respuestas[String(requisito.id)]
+                    ?.declaracion ?? ''
+            ).trim() !== '',
+        sustentos: entrada.sustentos.filter(
+            (sustento) =>
+                sustento.requisito_id === requisito.id &&
+                ESTADOS_VALIDOS.includes(sustento.estado),
+        ).length,
+    }));
+}
+
+/**
+ * Títulos de las declaraciones, formatos y consentimiento marcados con el contenido vigente
+ * (misma referencia y huella que las requeridas).
+ */
+export function declaracionesAceptadas(
+    requeridas: EntradaDeRevision['declaracionesRequeridas'],
+    marcadas: DeclaracionMarcada[],
+): string[] {
+    return requeridas
+        .filter((requerida) =>
+            marcadas.some(
+                (marcada) =>
+                    marcada.tipo === requerida.tipo &&
+                    marcada.referencia === requerida.referencia &&
+                    marcada.sha256 === requerida.sha256,
+            ),
+        )
+        .map(({ titulo }) => titulo);
+}

@@ -103,6 +103,16 @@ test('con el identificador de otra municipalidad o un código inexistente respon
     $this->get(rutaDeVerificacion($municipalidad->slug, 'ZZZZZZZZZZ'))->assertNotFound();
 });
 
+test('un código inexistente explica que no hay una constancia con ese código, con estado 404', function () {
+    [$municipalidad] = postulacionConDosVersiones();
+
+    $this->get(rutaDeVerificacion($municipalidad->slug, 'ZZZZZZZZZZ'))
+        ->assertNotFound()
+        ->assertInertia(fn (Assert $pagina) => $pagina
+            ->where('paginaDeError.codigo', 404)
+            ->where('paginaDeError.explicacion', 'No encontramos una constancia con ese código.'));
+});
+
 test('un borrador sin versiones enviadas responde 404', function () {
     $municipalidad = Municipalidad::factory()->create();
     $convocatoria = convocatoriaAbierta($municipalidad);

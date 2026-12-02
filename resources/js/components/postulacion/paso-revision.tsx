@@ -2,7 +2,7 @@ import { Form, Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { PASOS } from '@/lib/pasos-del-asistente';
-import type { Faltante } from '@/lib/pasos-del-asistente';
+import type { Faltante, ResumenDeRequisito } from '@/lib/pasos-del-asistente';
 import { show } from '@/routes/postulacion';
 import { store as enviar } from '@/routes/postulacion/envios';
 import type {
@@ -28,6 +28,8 @@ export default function PasoRevision({
     puesto,
     perfil,
     faltantes,
+    resumen,
+    aceptadas,
     puedePostular,
 }: {
     ruta: RutaDeLaConvocatoria;
@@ -35,6 +37,8 @@ export default function PasoRevision({
     puesto: PuestoDelAsistente | undefined;
     perfil: PerfilDelAsistente;
     faltantes: Faltante[];
+    resumen: ResumenDeRequisito[];
+    aceptadas: string[];
     puedePostular: boolean;
 }) {
     const completa = faltantes.length === 0;
@@ -61,6 +65,60 @@ export default function PasoRevision({
                     </dd>
                 </div>
             </dl>
+
+            <section
+                aria-labelledby="resumen-requisitos"
+                className="grid gap-2"
+            >
+                <h3
+                    id="resumen-requisitos"
+                    className="text-etiqueta font-semibold"
+                >
+                    Requisitos del puesto
+                </h3>
+                <ul className="grid gap-2">
+                    {resumen.map((requisito) => (
+                        <li
+                            key={requisito.id}
+                            className="grid gap-1 rounded-lg border border-border bg-card px-4 py-3 text-cuerpo"
+                        >
+                            <span className="font-semibold">
+                                {requisito.descripcion}
+                            </span>
+                            <span className="text-ayuda text-muted-foreground">
+                                Declaración escrita:{' '}
+                                {requisito.declarada ? 'sí' : 'no'} ·{' '}
+                                {requisito.sustentos === 1
+                                    ? '1 sustento adjunto'
+                                    : `${requisito.sustentos} sustentos adjuntos`}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            </section>
+
+            <section
+                aria-labelledby="resumen-declaraciones"
+                className="grid gap-2"
+            >
+                <h3
+                    id="resumen-declaraciones"
+                    className="text-etiqueta font-semibold"
+                >
+                    Declaraciones aceptadas
+                </h3>
+                {aceptadas.length === 0 ? (
+                    <p className="text-cuerpo text-muted-foreground">
+                        Todavía no aceptaste ninguna declaración.
+                    </p>
+                ) : (
+                    <ul className="grid list-disc gap-1 pl-5 text-cuerpo">
+                        {aceptadas.map((titulo) => (
+                            <li key={titulo}>{titulo}</li>
+                        ))}
+                    </ul>
+                )}
+            </section>
 
             <section aria-labelledby="faltantes" className="grid gap-2">
                 <h3 id="faltantes" className="text-etiqueta font-semibold">

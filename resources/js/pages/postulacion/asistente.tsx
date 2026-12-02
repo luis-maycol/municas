@@ -13,9 +13,11 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { iniciarCuentaRegresiva } from '@/lib/cuenta-regresiva';
 import { finDePlazo } from '@/lib/fecha';
 import {
+    declaracionesAceptadas,
     faltantesParaEnviar,
     pasoHabilitado,
     PASOS,
+    resumenDeRequisitos,
 } from '@/lib/pasos-del-asistente';
 import type { Paso } from '@/lib/pasos-del-asistente';
 import portal from '@/routes/portal';
@@ -116,40 +118,43 @@ export default function Asistente({
         enviada: postulacion?.version_vigente != null,
     };
     const puesto = puestos.find(({ id }) => id === postulacion?.puesto_id);
+    const borrador = postulacion?.borrador ?? {
+        respuestas: {},
+        declaraciones: [],
+    };
+    const sustentosDeRequisito = sustentos.filter(
+        (sustento) => sustento.requisito_id !== null,
+    );
+    const declaracionesRequeridas = [
+        ...textosLegales
+            .filter(({ tipo }) => tipo === 'declaracion_ley')
+            .map(({ tipo, id, sha256, titulo }) => ({
+                tipo,
+                referencia: id,
+                sha256,
+                titulo,
+            })),
+        ...convocatoria.formatos.map(({ id, sha256, nombre }) => ({
+            tipo: 'formato_convocatoria',
+            referencia: id,
+            sha256,
+            titulo: nombre,
+        })),
+        ...textosLegales
+            .filter(({ tipo }) => tipo === 'consentimiento_datos')
+            .map(({ tipo, id, sha256, titulo }) => ({
+                tipo,
+                referencia: id,
+                sha256,
+                titulo,
+            })),
+    ];
     const faltantes = faltantesParaEnviar({
         identidad: perfil,
         requisitos: puesto?.requisitos ?? [],
-        borrador: postulacion?.borrador ?? {
-            respuestas: {},
-            declaraciones: [],
-        },
-        sustentos: sustentos.filter(
-            (sustento) => sustento.requisito_id !== null,
-        ),
-        declaracionesRequeridas: [
-            ...textosLegales
-                .filter(({ tipo }) => tipo === 'declaracion_ley')
-                .map(({ tipo, id, sha256, titulo }) => ({
-                    tipo,
-                    referencia: id,
-                    sha256,
-                    titulo,
-                })),
-            ...convocatoria.formatos.map(({ id, sha256, nombre }) => ({
-                tipo: 'formato_convocatoria',
-                referencia: id,
-                sha256,
-                titulo: nombre,
-            })),
-            ...textosLegales
-                .filter(({ tipo }) => tipo === 'consentimiento_datos')
-                .map(({ tipo, id, sha256, titulo }) => ({
-                    tipo,
-                    referencia: id,
-                    sha256,
-                    titulo,
-                })),
-        ],
+        borrador,
+        sustentos: sustentosDeRequisito,
+        declaracionesRequeridas,
     });
     const errores = CAMPOS_CON_RESUMEN.filter((campo) => errors[campo]).map(
         (campo) => errors[campo],
@@ -309,6 +314,15 @@ export default function Asistente({
                             puesto={puesto}
                             perfil={perfil}
                             faltantes={faltantes}
+                            resumen={resumenDeRequisitos({
+                                requisitos: puesto?.requisitos ?? [],
+                                borrador,
+                                sustentos: sustentosDeRequisito,
+                            })}
+                            aceptadas={declaracionesAceptadas(
+                                declaracionesRequeridas,
+                                borrador.declaraciones,
+                            )}
                             puedePostular={disponibilidad.puede_postular}
                         />
                     )}

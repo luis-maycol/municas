@@ -1,8 +1,10 @@
 import { expect, test } from 'vite-plus/test';
 import {
+    declaracionesAceptadas,
     faltantesParaEnviar,
     pasoHabilitado,
     PASOS,
+    resumenDeRequisitos,
 } from '@/lib/pasos-del-asistente';
 import type { EntradaDeRevision } from '@/lib/pasos-del-asistente';
 
@@ -168,4 +170,49 @@ test('una declaración marcada con otra huella cuenta como no aceptada', () => {
             mensaje: 'Lee y acepta «Declaración de no tener impedimento».',
         },
     ]);
+});
+
+test('el resumen dice por requisito si hay declaración escrita y cuántos sustentos válidos tiene', () => {
+    const resumen = resumenDeRequisitos({
+        ...COMPLETA,
+        borrador: {
+            ...COMPLETA.borrador,
+            respuestas: {
+                '1': { declaracion: '  ' },
+                '2': { declaracion: 'Uso hojas.' },
+            },
+        },
+        sustentos: [
+            { id: 10, requisito_id: 1, nombre: 'a.pdf', estado: 'verificado' },
+            { id: 11, requisito_id: 1, nombre: 'b.pdf', estado: 'subido' },
+            { id: 12, requisito_id: 1, nombre: 'c.pdf', estado: 'rechazado' },
+            { id: 13, requisito_id: 1, nombre: 'd.pdf', estado: 'pendiente' },
+        ],
+    });
+
+    expect(resumen).toEqual([
+        {
+            id: 1,
+            descripcion: 'Bachiller en Administración',
+            declarada: false,
+            sustentos: 2,
+        },
+        { id: 2, descripcion: 'Ofimática', declarada: true, sustentos: 0 },
+    ]);
+});
+
+test('las declaraciones aceptadas son las marcadas con la huella vigente', () => {
+    const requeridas = [
+        ...COMPLETA.declaracionesRequeridas,
+        {
+            tipo: 'consentimiento_datos',
+            referencia: 9,
+            sha256: 'c'.repeat(64),
+            titulo: 'Consentimiento de datos',
+        },
+    ];
+
+    expect(
+        declaracionesAceptadas(requeridas, COMPLETA.borrador.declaraciones),
+    ).toEqual(['Declaración de no tener impedimento']);
 });

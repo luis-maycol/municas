@@ -1,6 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { CircleCheck, CircleX } from 'lucide-react';
-import { formatearFechaHora } from '@/lib/fecha';
+import { formatearFechaHoraConSegundos } from '@/lib/fecha';
 import { cn } from '@/lib/utils';
 import portal from '@/routes/portal';
 
@@ -170,7 +170,9 @@ export default function PortalConstancia({
                                 </div>
                                 <p className="text-cuerpo">
                                     Enviada el{' '}
-                                    {formatearFechaHora(version.enviada_en)}
+                                    {formatearFechaHoraConSegundos(
+                                        version.enviada_en,
+                                    )}
                                 </p>
                                 <p className="text-ayuda break-all text-muted-foreground">
                                     Huella:{' '}
