@@ -260,12 +260,32 @@ class ConfirmarPostulacion
             throw new LogicException('La postulación cambió durante su propio envío.');
         }
 
-        $this->auditor->registrar('postulacion.enviada', $postulacion, [
-            'codigo' => $postulacion->codigo,
-            'numero' => $version->numero,
-        ]);
+        $this->auditarEnvio($postulacion, $version, $anterior);
 
         GenerarConstancia::dispatch($postulacion->tenant_id, $version->id);
+    }
+
+    /**
+     * Primer envío (`postulacion.enviada`), corrección de una enviada (`postulacion.corregida`) o
+     * reenvío tras un retiro (`postulacion.reenviada`), con el número anterior y el nuevo y, si
+     * cambió, el puesto anterior y el nuevo (FR-008a, FR-010a, FR-035). `$postulacion` es la fila
+     * bloqueada, aún con el estado y el puesto vigente anteriores. Sin DNI, nombres ni contenido.
+     */
+    private function auditarEnvio(Postulacion $postulacion, VersionPostulacion $version, int $numeroAnterior): void
+    {
+        if ($numeroAnterior === 0) {
+            $this->auditor->registrar('postulacion.enviada', $postulacion, ['codigo' => $postulacion->codigo, 'numero' => $version->numero]);
+
+            return;
+        }
+
+        $detalle = ['codigo' => $postulacion->codigo, 'numero_anterior' => $numeroAnterior, 'numero_nuevo' => $version->numero];
+
+        if ($postulacion->puesto_vigente_id !== null && $postulacion->puesto_vigente_id !== $version->puesto_id) {
+            $detalle += ['puesto_anterior_id' => $postulacion->puesto_vigente_id, 'puesto_nuevo_id' => $version->puesto_id];
+        }
+
+        $this->auditor->registrar($postulacion->estado === EstadoPostulacion::Retirada ? 'postulacion.reenviada' : 'postulacion.corregida', $postulacion, $detalle);
     }
 
     private function versionDeLaRevision(Postulacion $postulacion, int $revision): ?VersionPostulacion

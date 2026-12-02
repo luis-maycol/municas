@@ -3,6 +3,7 @@
 use App\Http\Controllers\Postulacion\AsistenteController;
 use App\Http\Controllers\Postulacion\ConstanciaController;
 use App\Http\Controllers\Postulacion\EnvioController;
+use App\Http\Controllers\Postulacion\RetiroController;
 use App\Http\Controllers\Postulacion\SustentoController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,4 +32,5 @@ Route::post('sustentos/{sustento}/confirmacion', [SustentoController::class, 'co
 Route::get('sustentos/{sustento}', [SustentoController::class, 'show'])->whereNumber('sustento')->name('sustentos.show');
 Route::delete('sustentos/{sustento}', [SustentoController::class, 'destroy'])->whereNumber('sustento')->name('sustentos.destroy');
 Route::post('envios', [EnvioController::class, 'store'])->name('envios.store');
+Route::post('retiro', [RetiroController::class, 'store'])->name('retiro.store');
 Route::get('constancias/{numero}', [ConstanciaController::class, 'show'])->whereNumber('numero')->name('constancias.show');
