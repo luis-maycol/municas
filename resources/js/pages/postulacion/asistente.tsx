@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowLeft, Info, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import IndicadorDePasos from '@/components/postulacion/indicador-de-pasos';
+import AvisoDeRetiro from '@/components/postulacion/aviso-de-retiro';
 import PasoConfirmacion from '@/components/postulacion/paso-confirmacion';
 import PasoDatos from '@/components/postulacion/paso-datos';
 import PasoDeclaraciones from '@/components/postulacion/paso-declaraciones';
@@ -270,6 +271,13 @@ export default function Asistente({
                             enviaste.
                         </AlertDescription>
                     </Alert>
+                )}
+
+                {postulacion && (
+                    <AvisoDeRetiro
+                        estado={postulacion.estado}
+                        enPlazo={enPostulacion}
+                    />
                 )}
 
                 <IndicadorDePasos
