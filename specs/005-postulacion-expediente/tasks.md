@@ -413,7 +413,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T424 [P] [US5] Prueba `tests/Feature/Postulaciones/MisPostulacionesTest.php` (rojo hasta T427) (FR-027, FR-028, R-91):
+- [x] T424 [P] [US5] Prueba `tests/Feature/Postulaciones/MisPostulacionesTest.php` (rojo hasta T427) (FR-027, FR-028, R-91):
     - Lista postulaciones de dos municipalidades, ordenadas por cierre más próximo.
     - Muestra los estados de la postulación y el estado efectivo de la convocatoria, `cambios_sin_enviar` y `sustentos_rechazados`.
     - Otro postulante no las ve.
