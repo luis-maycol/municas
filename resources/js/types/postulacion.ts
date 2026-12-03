@@ -3,6 +3,7 @@ import type {
     EstadoDeSustento,
     Paso,
 } from '@/lib/pasos-del-asistente';
+import type { EstadoConvocatoria } from '@/types/convocatorias';
 
 /** Props de `postulacion/asistente` (contracts/rutas-http.md de la 005). */
 
@@ -114,6 +115,58 @@ export type LimitesDelExpediente = {
     usados: number;
 };
 
+/** Sustento de la versión enviada con su estado actual (FR-027). */
+export type SustentoEnviado = {
+    id: number;
+    nombre: string;
+    tamano: number;
+    estado: EstadoDeSustento | null;
+    estado_etiqueta: string | null;
+    paginas: number | null;
+    motivo: string | null;
+    disponible: boolean;
+};
+
+/** Versión vigente en solo lectura: sale de la foto del envío, no del borrador. */
+export type ExpedienteEnviado = {
+    numero: number;
+    enviada_en: string;
+    huella: string;
+    sello: string | null;
+    constancia_lista: boolean;
+    puesto: string;
+    identidad: { dni: string; nombres: string; fecha_nacimiento: string };
+    requisitos: {
+        id: number;
+        grupo_etiqueta: string;
+        texto: string;
+        declaracion: string;
+        formaciones: string[];
+        experiencias: string[];
+        sustentos: SustentoEnviado[];
+    }[];
+    aceptaciones: { titulo: string; aceptada_en: string }[];
+};
+
+/** Fila de `postulante/postulaciones/index` (FR-027). */
+export type FilaDeMisPostulaciones = {
+    codigo: string;
+    municipalidad: { slug: string; razon_social: string; estado: string };
+    convocatoria: {
+        id: number;
+        codigo: string;
+        estado_efectivo: EstadoConvocatoria;
+        estado_etiqueta: string;
+        postulacion_cierre_en: string | null;
+    };
+    puesto: string;
+    estado: EstadoPostulacion;
+    cambios_sin_enviar: boolean;
+    ultimo_envio_en: string | null;
+    version_vigente: { numero: number; constancia_lista: boolean } | null;
+    sustentos_rechazados: number;
+};
+
 export type PropsDelAsistente = {
     convocatoria: ConvocatoriaDelAsistente;
     disponibilidad: { puede_postular: boolean; motivo: string | null };
@@ -121,6 +174,7 @@ export type PropsDelAsistente = {
     postulacion: PostulacionDelAsistente | null;
     perfil: PerfilDelAsistente;
     sustentos: SustentoDelBorrador[];
+    expediente: ExpedienteEnviado | null;
     textos_legales: TextoLegalDelAsistente[];
     limites: LimitesDelExpediente;
     paso: Paso;

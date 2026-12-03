@@ -3,6 +3,7 @@
 use App\Http\Controllers\Postulante\ExperienciaController;
 use App\Http\Controllers\Postulante\FormacionController;
 use App\Http\Controllers\Postulante\PerfilController;
+use App\Http\Controllers\Postulante\PostulacionController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -16,6 +17,11 @@ use Illuminate\Support\Facades\Route;
 | buscan solo entre las suyas, así que un ID ajeno responde 404.
 |
 */
+
+// «Mis postulaciones» (FR-027, R-91): sin caché y leyendo del Primary (R-93).
+Route::get('postulaciones', [PostulacionController::class, 'index'])
+    ->middleware(['sin.cache', 'leer.primary'])
+    ->name('postulaciones.index');
 
 Route::get('perfil', [PerfilController::class, 'show'])->name('perfil.show');
 Route::patch('perfil', [PerfilController::class, 'update'])->name('perfil.update');

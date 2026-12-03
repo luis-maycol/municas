@@ -3,6 +3,7 @@ import { ArrowLeft, Info, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import IndicadorDePasos from '@/components/postulacion/indicador-de-pasos';
 import AvisoDeRetiro from '@/components/postulacion/aviso-de-retiro';
+import ExpedienteEnviado from '@/components/postulacion/expediente-enviado';
 import PasoConfirmacion from '@/components/postulacion/paso-confirmacion';
 import PasoDatos from '@/components/postulacion/paso-datos';
 import PasoDeclaraciones from '@/components/postulacion/paso-declaraciones';
@@ -104,6 +105,7 @@ export default function Asistente({
     postulacion,
     perfil,
     sustentos,
+    expediente,
     textos_legales: textosLegales,
     limites,
     paso,
@@ -166,6 +168,12 @@ export default function Asistente({
     const etiqueta = PASOS.find((item) => item.paso === paso)?.etiqueta;
     const cierre = convocatoria.postulacion_cierre_en;
     const enPostulacion = convocatoria.estado_efectivo === 'en_postulacion';
+    // Cerrada la postulación, la versión enviada reemplaza al asistente: nunca se muestra el
+    // borrador sin enviar (FR-027).
+    const soloLectura =
+        expediente !== null &&
+        !enPostulacion &&
+        convocatoria.estado_efectivo !== 'publicada';
 
     useEffect(() => {
         if (pasoAnterior.current !== paso) {
@@ -204,17 +212,19 @@ export default function Asistente({
                     )}
                 </header>
 
-                {!disponibilidad.puede_postular && disponibilidad.motivo && (
-                    <Alert variant="destructive">
-                        <TriangleAlert aria-hidden="true" />
-                        <AlertTitle>
-                            No puedes enviar postulaciones ahora
-                        </AlertTitle>
-                        <AlertDescription>
-                            {disponibilidad.motivo}
-                        </AlertDescription>
-                    </Alert>
-                )}
+                {!soloLectura &&
+                    !disponibilidad.puede_postular &&
+                    disponibilidad.motivo && (
+                        <Alert variant="destructive">
+                            <TriangleAlert aria-hidden="true" />
+                            <AlertTitle>
+                                No puedes enviar postulaciones ahora
+                            </AlertTitle>
+                            <AlertDescription>
+                                {disponibilidad.motivo}
+                            </AlertDescription>
+                        </Alert>
+                    )}
 
                 {enPostulacion && cierre && (
                     <div className="grid gap-3">
@@ -277,115 +287,135 @@ export default function Asistente({
                     <AvisoDeRetiro
                         estado={postulacion.estado}
                         enPlazo={enPostulacion}
-                        paso={paso}
+                        paso={soloLectura ? 'revision' : paso}
                     />
                 )}
 
-                <IndicadorDePasos
-                    actual={paso}
-                    habilitado={(destino) => pasoHabilitado(destino, estado)}
-                    hrefDe={(destino) =>
-                        show.url(ruta, { query: { paso: destino } })
-                    }
-                />
-
-                {errores.length > 0 && (
-                    <div
-                        role="alert"
-                        className="grid gap-1 rounded-xl border border-transparent bg-danger-soft p-5 text-danger"
-                    >
-                        <p className="text-etiqueta font-semibold">
-                            No pudimos continuar
-                        </p>
-                        <ul className="grid list-disc gap-1 pl-5 text-cuerpo">
-                            {errores.map((error) => (
-                                <li key={error}>{error}</li>
-                            ))}
-                        </ul>
-                    </div>
+                {soloLectura && postulacion && (
+                    <ExpedienteEnviado
+                        ruta={ruta}
+                        codigo={postulacion.codigo}
+                        estado={postulacion.estado}
+                        estadoDeLaConvocatoria={convocatoria.estado_etiqueta}
+                        expediente={expediente}
+                    />
                 )}
 
-                <section
-                    aria-labelledby="titulo-del-paso"
-                    className="grid gap-5"
-                >
-                    <h2
-                        id="titulo-del-paso"
-                        ref={encabezado}
-                        tabIndex={-1}
-                        className="text-titulo-tarjeta font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                    >
-                        <span className="sr-only">{etiqueta}: </span>
-                        {TITULOS[paso]}
-                    </h2>
-
-                    {paso === 'puesto' && (
-                        <PasoPuesto
-                            ruta={ruta}
-                            puestos={puestos}
-                            postulacion={postulacion}
-                            puedePostular={disponibilidad.puede_postular}
-                            editable={enPostulacion}
+                {!soloLectura && (
+                    <>
+                        <IndicadorDePasos
+                            actual={paso}
+                            habilitado={(destino) =>
+                                pasoHabilitado(destino, estado)
+                            }
+                            hrefDe={(destino) =>
+                                show.url(ruta, { query: { paso: destino } })
+                            }
                         />
-                    )}
 
-                    {paso === 'datos' && (
-                        <PasoDatos ruta={ruta} perfil={perfil} />
-                    )}
-
-                    {paso === 'declaraciones' && postulacion && (
-                        <PasoDeclaraciones
-                            key={postulacion.revision}
-                            ruta={ruta}
-                            postulacion={postulacion}
-                            textos={textosLegales}
-                            formatos={convocatoria.formatos}
-                            editable={enPostulacion}
-                        />
-                    )}
-
-                    {paso === 'expediente' && postulacion && puesto && (
-                        <PasoExpediente
-                            ruta={ruta}
-                            puesto={puesto}
-                            postulacion={postulacion}
-                            perfil={perfil}
-                            sustentos={sustentos}
-                            limites={limites}
-                            editable={enPostulacion}
-                        />
-                    )}
-
-                    {paso === 'revision' && postulacion && (
-                        <PasoRevision
-                            ruta={ruta}
-                            postulacion={postulacion}
-                            puesto={puesto}
-                            perfil={perfil}
-                            faltantes={faltantes}
-                            resumen={resumenDeRequisitos({
-                                requisitos: puesto?.requisitos ?? [],
-                                borrador,
-                                sustentos: sustentosDeRequisito,
-                            })}
-                            aceptadas={declaracionesAceptadas(
-                                declaracionesRequeridas,
-                                borrador.declaraciones,
-                            )}
-                            puedePostular={disponibilidad.puede_postular}
-                        />
-                    )}
-
-                    {paso === 'confirmacion' &&
-                        postulacion?.version_vigente && (
-                            <PasoConfirmacion
-                                ruta={ruta}
-                                postulacion={postulacion}
-                                version={postulacion.version_vigente}
-                                editable={enPostulacion}
-                            />
+                        {errores.length > 0 && (
+                            <div
+                                role="alert"
+                                className="grid gap-1 rounded-xl border border-transparent bg-danger-soft p-5 text-danger"
+                            >
+                                <p className="text-etiqueta font-semibold">
+                                    No pudimos continuar
+                                </p>
+                                <ul className="grid list-disc gap-1 pl-5 text-cuerpo">
+                                    {errores.map((error) => (
+                                        <li key={error}>{error}</li>
+                                    ))}
+                                </ul>
+                            </div>
                         )}
-                </section>
+
+                        <section
+                            aria-labelledby="titulo-del-paso"
+                            className="grid gap-5"
+                        >
+                            <h2
+                                id="titulo-del-paso"
+                                ref={encabezado}
+                                tabIndex={-1}
+                                className="text-titulo-tarjeta font-semibold focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            >
+                                <span className="sr-only">{etiqueta}: </span>
+                                {TITULOS[paso]}
+                            </h2>
+
+                            {paso === 'puesto' && (
+                                <PasoPuesto
+                                    ruta={ruta}
+                                    puestos={puestos}
+                                    postulacion={postulacion}
+                                    puedePostular={
+                                        disponibilidad.puede_postular
+                                    }
+                                    editable={enPostulacion}
+                                />
+                            )}
+
+                            {paso === 'datos' && (
+                                <PasoDatos ruta={ruta} perfil={perfil} />
+                            )}
+
+                            {paso === 'declaraciones' && postulacion && (
+                                <PasoDeclaraciones
+                                    key={postulacion.revision}
+                                    ruta={ruta}
+                                    postulacion={postulacion}
+                                    textos={textosLegales}
+                                    formatos={convocatoria.formatos}
+                                    editable={enPostulacion}
+                                />
+                            )}
+
+                            {paso === 'expediente' && postulacion && puesto && (
+                                <PasoExpediente
+                                    ruta={ruta}
+                                    puesto={puesto}
+                                    postulacion={postulacion}
+                                    perfil={perfil}
+                                    sustentos={sustentos}
+                                    limites={limites}
+                                    editable={enPostulacion}
+                                />
+                            )}
+
+                            {paso === 'revision' && postulacion && (
+                                <PasoRevision
+                                    ruta={ruta}
+                                    postulacion={postulacion}
+                                    puesto={puesto}
+                                    perfil={perfil}
+                                    faltantes={faltantes}
+                                    resumen={resumenDeRequisitos({
+                                        requisitos: puesto?.requisitos ?? [],
+                                        borrador,
+                                        sustentos: sustentosDeRequisito,
+                                    })}
+                                    aceptadas={declaracionesAceptadas(
+                                        declaracionesRequeridas,
+                                        borrador.declaraciones,
+                                    )}
+                                    puedePostular={
+                                        disponibilidad.puede_postular
+                                    }
+                                />
+                            )}
+
+                            {paso === 'confirmacion' &&
+                                postulacion?.version_vigente && (
+                                    <PasoConfirmacion
+                                        ruta={ruta}
+                                        postulacion={postulacion}
+                                        version={postulacion.version_vigente}
+                                        editable={enPostulacion}
+                                    />
+                                )}
+                        </section>
+                    </>
+                )}
             </div>
         </>
     );

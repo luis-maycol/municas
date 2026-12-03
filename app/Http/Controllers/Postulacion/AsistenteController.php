@@ -24,6 +24,7 @@ use App\Models\Requisito;
 use App\Models\Sustento;
 use App\Services\DeclaracionRequerida;
 use App\Services\EstadoEfectivo;
+use App\Services\ExpedienteEnviado;
 use App\Services\RelojDeBaseDeDatos;
 use App\Services\ResultadoDelEnvio;
 use App\Services\TextoLegalRellenado;
@@ -47,7 +48,7 @@ class AsistenteController extends Controller
     /** @var list<string> */
     private const array PASOS = ['puesto', 'datos', 'declaraciones', 'expediente', 'revision', 'confirmacion'];
 
-    public function show(Request $request, Municipalidad $municipalidad, Convocatoria $convocatoria, RelojDeBaseDeDatos $reloj, TextosLegalesVigentes $textos): Response
+    public function show(Request $request, Municipalidad $municipalidad, Convocatoria $convocatoria, RelojDeBaseDeDatos $reloj, TextosLegalesVigentes $textos, ExpedienteEnviado $expediente): Response
     {
         $this->exigirPublicada($convocatoria);
 
@@ -83,6 +84,8 @@ class AsistenteController extends Controller
             'postulacion' => $postulacion === null ? null : $this->postulacion($postulacion),
             'perfil' => $this->perfil($postulante),
             'sustentos' => $postulacion === null ? [] : $this->sustentos($postulacion),
+            // La versión vigente en solo lectura: es lo que se muestra tras el cierre (FR-027).
+            'expediente' => $postulacion?->versionVigente === null ? null : $expediente->de($postulacion->versionVigente),
             'textos_legales' => array_map(fn (TextoLegalRellenado $texto): array => [
                 'id' => $texto->id,
                 'tipo' => DeclaracionRequerida::tipoDe($texto->clave)->value,
