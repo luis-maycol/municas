@@ -11,8 +11,8 @@ use App\Models\Passkey;
 use App\Policies\PostulantePolicy;
 use App\Services\ConvocatoriasPublicadasEnLaBd;
 use App\Services\MunicipalidadActual;
+use App\Services\PostulacionesDelPostulante;
 use App\Services\SelloIntegridadFirmador;
-use App\Services\SinPostulaciones;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
@@ -41,8 +41,8 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(MunicipalidadActual::class);
         $this->app->bind(ConvocatoriasPublicadasDeLaMunicipalidad::class, ConvocatoriasPublicadasEnLaBd::class);
-        $this->app->bind(PostulacionesAbiertasDelPostulante::class, SinPostulaciones::class);
-        $this->app->bind(PostulacionesDelPeriodo::class, SinPostulaciones::class);
+        $this->app->bind(PostulacionesAbiertasDelPostulante::class, PostulacionesDelPostulante::class);
+        $this->app->bind(PostulacionesDelPeriodo::class, PostulacionesDelPostulante::class);
         $this->app->bind(FirmadorDocumental::class, SelloIntegridadFirmador::class);
     }
 

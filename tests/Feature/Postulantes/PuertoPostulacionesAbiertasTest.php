@@ -41,8 +41,6 @@ test('existe() solo cuenta una postulación enviada cuya convocatoria no cerró'
     postulacionConCierre($postulante, $estado, horaDeLaBd()->addHours($cierreEnHoras));
     $puerto = app(PostulacionesAbiertasDelPostulante::class);
 
-    app()->forgetScopedInstances();
-
     expect($puerto->existe($postulante))->toBe($esperado)
         ->and($puerto->existe(crearPostulante()))->toBeFalse();
 })->with([
@@ -78,8 +76,6 @@ test('el resumen del Súper Admin cuenta los envíos del mes en hora de Lima', f
     $enviadaEn($inicioDelMes, 'retirada');
     postulacionConCierre(crearPostulante(), 'borrador', horaDeLaBd()->addDay());
 
-    app()->forgetScopedInstances();
-
     expect(app(PostulacionesDelPeriodo::class)->contar($inicioDelMes, $finDelMes))->toBe(2)
-        ->and(app(ResumenDePlataforma::class)->indicadores()['postulaciones_mes'])->toBe(2);
+        ->and(consultarSinAislamiento(fn (): int => app(ResumenDePlataforma::class)->indicadores()['postulaciones_mes']))->toBe(2);
 });
