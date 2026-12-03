@@ -421,7 +421,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     - Los enlaces son a `postulacion.show` con el slug.
     - La respuesta lleva `no-store`.
     - Después del cierre, `postulacion.show` entrega `expediente` con la versión vigente (no el borrador) y el estado de sus sustentos.
-- [ ] T425 [P] [US5] Adaptar `tests/Feature/Postulantes/PuertoPostulacionesAbiertasTest.php` al adaptador real (rojo hasta T426), sin borrar la prueba:
+- [x] T425 [P] [US5] Adaptar `tests/Feature/Postulantes/PuertoPostulacionesAbiertasTest.php` al adaptador real (rojo hasta T426), sin borrar la prueba:
     - Con una postulación enviada en una convocatoria con el cierre en el futuro (hora de la BD), `existe()` da verdadero; con el cierre pasado, una retirada o un borrador, falso.
     - El conteo del periodo para el resumen del Súper Admin cuenta los envíos del mes en hora de Lima.
 
