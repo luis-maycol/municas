@@ -12,6 +12,7 @@ import FormularioEvaluacion from '@/components/convocatorias/formulario-evaluaci
 import FormularioProrroga from '@/components/convocatorias/formulario-prorroga';
 import ListaDePuestos from '@/components/convocatorias/lista-de-puestos';
 import Pestanas from '@/components/convocatorias/pestanas';
+import PostulacionesDeLaConvocatoria from '@/components/convocatorias/postulaciones-de-la-convocatoria';
 import DialogoDeAccion from '@/components/dialogo-de-accion';
 import { Campo } from '@/components/municipalidad-formulario';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -88,7 +89,7 @@ function ListaDeFaltantes({ faltantes }: { faltantes: string[] }) {
 
 /**
  * Detalle de una convocatoria en el panel (FR-001 a FR-027): pestañas de datos, puestos,
- * cronograma, evaluación, comité, documentos y, fuera del borrador, comunicados; la lista de lo
+ * cronograma, evaluación, comité, documentos y, fuera del borrador, comunicados y postulaciones; la lista de lo
  * que falta para publicar, la publicación y la cancelación; desde el inicio de la postulación, la pestaña «Prórroga y fechas» con la
  * prórroga (o la reapertura tras una suspensión) y el cambio de etapas posteriores. Lo que se
  * puede editar sale de `edicion` y `prorroga` (estado efectivo con la hora de la BD); el
@@ -431,6 +432,16 @@ export default function DetalleDeConvocatoria({
                                               documentos={documentos}
                                               maximoBytes={maximoBytes}
                                               motivoSoloLectura={motivoDeFechas}
+                                          />
+                                      ),
+                                  },
+                                  {
+                                      id: 'postulaciones',
+                                      titulo: 'Postulaciones',
+                                      contenido: (
+                                          <PostulacionesDeLaConvocatoria
+                                              slug={slug}
+                                              convocatoriaId={convocatoria.id}
                                           />
                                       ),
                                   },

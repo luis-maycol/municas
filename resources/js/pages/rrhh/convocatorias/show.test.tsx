@@ -79,3 +79,8 @@ test('en una convocatoria publicada, el aviso sigue diciendo que debe seguir com
     expect(html).toContain('El cambio no se guardó');
     expect(html).toContain('La convocatoria publicada debe seguir completa:');
 });
+
+test('la pestaña «Postulaciones» aparece solo fuera del borrador', () => {
+    expect(detalle('publicada')).toContain('id="pestana-postulaciones"');
+    expect(detalle('borrador')).not.toContain('id="pestana-postulaciones"');
+});

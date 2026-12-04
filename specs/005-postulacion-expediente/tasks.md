@@ -468,7 +468,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     - Un evaluador entra solo si es `ComiteMiembro` vigente (`reemplazado_en IS NULL`) de esa convocatoria.
 - [x] T431 [US6] Crear las rutas de `routes/seleccion.php` y los controladores `app/Http/Controllers/Seleccion/{ConvocatoriaController, PostulacionController, SustentoController}.php`, según `contracts/rutas-http.md`. Las rutas con `{postulacion}` y `{sustento}` usan `scopeBindings`. Todo lee del Primary (`leer.primary`) y la lista pagina de 25 en 25; la auditoría registra las aperturas. Deja en verde T428 (FR-029 a FR-031).
 - [x] T432 [US6] Crear `app/Services/ExportadorDePostulaciones.php` (`StreamedResponse`, `lazyById()`, BOM, coma como separador y celdas con fórmula neutralizadas) y `Seleccion\ExportacionController`. Deja en verde T429 (FR-032).
-- [ ] T433 [US6] Crear las pantallas de selección (FR-029 a FR-032, R-97):
+- [x] T433 [US6] Crear las pantallas de selección (FR-029 a FR-032, R-97):
     - `resources/js/pages/seleccion/index.tsx`.
     - `resources/js/pages/seleccion/postulaciones/index.tsx`: antes del cierre, solo el conteo con la explicación «Los expedientes se muestran desde el cierre»; después, la tabla con filtros y el botón «Exportar».
     - `resources/js/pages/seleccion/postulaciones/show.tsx`: expediente de solo lectura, sustentos con «Ver» en otra pestaña, aceptaciones con versión y huella.
