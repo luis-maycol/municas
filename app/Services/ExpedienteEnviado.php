@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\GrupoRequisito;
 use App\Enums\NivelFormacion;
+use App\Enums\TipoBonificacion;
 use App\Models\Aceptacion;
 use App\Models\Sustento;
 use App\Models\VersionPostulacion;
@@ -41,10 +42,24 @@ class ExpedienteEnviado
                 fn (array $requisito): array => $this->requisito($requisito, $sustentos),
                 (array) data_get($contenido, 'requisitos', []),
             )),
+            'bonificaciones' => array_values(array_map(
+                fn (array $bonificacion): array => [
+                    'tipo' => (string) $bonificacion['tipo'],
+                    'etiqueta' => TipoBonificacion::from((string) $bonificacion['tipo'])->etiqueta(),
+                    'sustentos' => array_values(array_map(
+                        fn (array $copia): array => $this->sustento($copia, $sustentos->get((int) $copia['id'])),
+                        (array) ($bonificacion['sustentos'] ?? []),
+                    )),
+                ],
+                (array) data_get($contenido, 'bonificaciones', []),
+            )),
             'aceptaciones' => $version->aceptaciones()->with(['textoLegal', 'documentoConvocatoria'])->orderBy('id')->get()
                 ->map(fn (Aceptacion $aceptacion): array => [
                     'titulo' => (string) ($aceptacion->textoLegal->titulo ?? $aceptacion->documentoConvocatoria?->nombre),
                     'aceptada_en' => $aceptacion->aceptada_en->utc()->format('Y-m-d\TH:i:s.u\Z'),
+                    // Un formato de la convocatoria no tiene versión: lo identifica su huella.
+                    'version' => $aceptacion->textoLegal?->version,
+                    'sha256' => $aceptacion->sha256_contenido,
                 ])->values()->all(),
         ];
     }
