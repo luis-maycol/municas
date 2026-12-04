@@ -562,7 +562,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 ## Phase 11: Eliminación de la cuenta, retención y respaldo (FR-039, FR-040; decisiones del 2026-12-04)
 
 - [x] T452 Registrar las decisiones: FR-039 y FR-040 en `spec.md`, R-98 en `research.md`, la columna en `data-model.md`, esta fase y la remisión en FR-019 y R-18 de la 001.
-- [ ] T453 Prueba en `tests/Feature/Postulantes/EliminacionConPostulacionesTest.php`: al aprobar se borran los borradores y los cambios sin enviar con sus objetos, las enviadas quedan intactas y RRHH las ve, y la verificación pública sigue respondiendo (FR-039).
+- [x] T453 Prueba en `tests/Feature/Postulantes/EliminacionConPostulacionesTest.php`: al aprobar se borran los borradores y los cambios sin enviar con sus objetos, las enviadas quedan intactas y RRHH las ve, y la verificación pública sigue respondiendo (FR-039).
 - [ ] T454 `ResolverEliminacionCuenta` y el trabajo `BorrarArchivos` (deja T453 en verde, R-98).
 - [ ] T455 Prueba en `tests/Feature/Console/SuprimirPostulacionesTest.php`: el plazo con la hora de la BD, lo que se suprime, lo que no se toca, la repetición y la verificación pública (FR-040).
 - [ ] T456 `municas:suprimir-postulaciones`, la clave `postulaciones_retencion_anios`, la migración de `datos_suprimidos_en`, la verificación pública y el aviso en selección (deja T455 en verde).
