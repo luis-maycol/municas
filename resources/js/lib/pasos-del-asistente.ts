@@ -65,9 +65,12 @@ export type EntradaDeRevision = {
         respuestas: Record<string, { declaracion?: string } | undefined>;
         declaraciones: DeclaracionMarcada[];
     };
+    /** Bonificaciones declaradas: activas en la convocatoria y marcadas. */
+    bonificaciones: ReadonlyArray<{ tipo: string; etiqueta: string }>;
     sustentos: Array<{
         id: number;
         requisito_id: number | null;
+        bonificacion?: string | null;
         nombre: string;
         estado: EstadoDeSustento;
     }>;
@@ -137,6 +140,21 @@ export function faltantesParaEnviar(entrada: EntradaDeRevision): Faltante[] {
             faltantes.push({
                 paso: 'expediente',
                 mensaje: `Adjunta al menos un sustento en PDF para «${requisito.descripcion}».`,
+            });
+        }
+    }
+
+    for (const bonificacion of entrada.bonificaciones) {
+        const conSustento = sustentos.some(
+            (sustento) =>
+                sustento.bonificacion === bonificacion.tipo &&
+                ESTADOS_VALIDOS.includes(sustento.estado),
+        );
+
+        if (!conSustento) {
+            faltantes.push({
+                paso: 'expediente',
+                mensaje: `Adjunta el sustento en PDF de la bonificación «${bonificacion.etiqueta}».`,
             });
         }
     }

@@ -13,6 +13,7 @@ import PasoRevision from '@/components/postulacion/paso-revision';
 import CuentaRegresiva from '@/components/portal/cuenta-regresiva';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { bonificacionesDeclaradas } from '@/lib/bonificaciones';
 import { iniciarCuentaRegresiva } from '@/lib/cuenta-regresiva';
 import { finDePlazo } from '@/lib/fecha';
 import {
@@ -124,10 +125,18 @@ export default function Asistente({
     const puesto = puestos.find(({ id }) => id === postulacion?.puesto_id);
     const borrador = postulacion?.borrador ?? {
         respuestas: {},
+        bonificaciones: [],
         declaraciones: [],
     };
-    const sustentosDeRequisito = sustentos.filter(
-        (sustento) => sustento.requisito_id !== null,
+    const declaradas = bonificacionesDeclaradas(
+        convocatoria.bonificaciones,
+        borrador.bonificaciones,
+    );
+    // Los de una bonificación que ya no cuenta no se envían ni bloquean el envío.
+    const sustentosDelExpediente = sustentos.filter(
+        ({ bonificacion }) =>
+            bonificacion === null ||
+            declaradas.some(({ tipo }) => tipo === bonificacion),
     );
     const declaracionesRequeridas = [
         ...textosLegales
@@ -157,7 +166,8 @@ export default function Asistente({
         identidad: perfil,
         requisitos: puesto?.requisitos ?? [],
         borrador,
-        sustentos: sustentosDeRequisito,
+        bonificaciones: declaradas,
+        sustentos: sustentosDelExpediente,
         declaracionesRequeridas,
     });
     const errores = CAMPOS_CON_RESUMEN.filter((campo) => errors[campo]).map(
@@ -378,6 +388,7 @@ export default function Asistente({
                                     perfil={perfil}
                                     sustentos={sustentos}
                                     limites={limites}
+                                    bonificaciones={convocatoria.bonificaciones}
                                     editable={enPostulacion}
                                 />
                             )}
@@ -392,8 +403,16 @@ export default function Asistente({
                                     resumen={resumenDeRequisitos({
                                         requisitos: puesto?.requisitos ?? [],
                                         borrador,
-                                        sustentos: sustentosDeRequisito,
+                                        sustentos: sustentosDelExpediente,
                                     })}
+                                    bonificaciones={declaradas.map(
+                                        ({ etiqueta }) => etiqueta,
+                                    )}
+                                    ofreceBonificaciones={
+                                        convocatoria.bonificaciones
+                                            .discapacidad ||
+                                        convocatoria.bonificaciones.ffaa
+                                    }
                                     aceptadas={declaracionesAceptadas(
                                         declaracionesRequeridas,
                                         borrador.declaraciones,

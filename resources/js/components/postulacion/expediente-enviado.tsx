@@ -1,6 +1,7 @@
 import { FileText } from 'lucide-react';
 import RequisitosEnviados, {
     CLASE_TARJETA,
+    ListaDeSustentosEnviados,
 } from '@/components/postulacion/requisitos-enviados';
 import { Button } from '@/components/ui/button';
 import {
@@ -122,6 +123,29 @@ export default function ExpedienteEnviado({
                 requisitos={expediente.requisitos}
                 url={(sustento) => verSustento.url([...ruta, sustento])}
             />
+
+            <div className={CLASE_TARJETA}>
+                <h3 className="font-semibold">Bonificaciones declaradas</h3>
+                {expediente.bonificaciones.length === 0 ? (
+                    <p className="text-ayuda text-muted-foreground">
+                        No declaraste bonificaciones.
+                    </p>
+                ) : (
+                    expediente.bonificaciones.map((bonificacion) => (
+                        <div key={bonificacion.tipo} className="grid gap-2">
+                            <h4 className="text-etiqueta font-semibold">
+                                {bonificacion.etiqueta}
+                            </h4>
+                            <ListaDeSustentosEnviados
+                                sustentos={bonificacion.sustentos}
+                                url={(sustento) =>
+                                    verSustento.url([...ruta, sustento])
+                                }
+                            />
+                        </div>
+                    ))
+                )}
+            </div>
 
             <div className={CLASE_TARJETA}>
                 <h3 className="font-semibold">

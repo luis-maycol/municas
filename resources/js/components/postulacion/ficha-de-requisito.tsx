@@ -1,15 +1,12 @@
-import { Form, router, useHttp } from '@inertiajs/react';
+import { Form } from '@inertiajs/react';
 import { useState } from 'react';
-import SubidaConProgreso from '@/components/archivos/subida-con-progreso';
-import type { DestinoConId } from '@/components/archivos/subida-con-progreso';
 import InputError from '@/components/input-error';
 import { CLASE_AREA_DE_TEXTO } from '@/components/municipalidad-formulario';
-import ListaDeSustentos from '@/components/postulacion/lista-de-sustentos';
 import SelectorDePerfil from '@/components/postulacion/selector-de-perfil';
+import SustentosDelDestino from '@/components/postulacion/sustentos-del-destino';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { update } from '@/routes/postulacion/requisitos';
-import { confirmar, store } from '@/routes/postulacion/sustentos';
 import type {
     LimitesDelExpediente,
     PerfilDelAsistente,
@@ -20,21 +17,6 @@ import type {
 } from '@/types/postulacion';
 
 const MAXIMO_DE_LA_DECLARACION = 1000;
-
-type RespuestaDeInicio = {
-    sustento: { id: number; estado: string };
-    revision: number;
-    url: string;
-    headers: Record<string, string>;
-    vence_en: string;
-};
-
-type DatosDeInicio = {
-    requisito_id: number;
-    nombre: string;
-    tamano_bytes: number;
-    sha256: string;
-};
 
 /**
  * Ficha de un requisito (FR-011 a FR-016): la declaración (hasta 1 000 caracteres), las entradas
@@ -62,58 +44,7 @@ export default function FichaDeRequisito({
 }) {
     const id = `requisito-${requisito.id}`;
     const [largo, setLargo] = useState(respuesta?.declaracion?.length ?? 0);
-    const inicio = useHttp<DatosDeInicio, RespuestaDeInicio>({
-        requisito_id: requisito.id,
-        nombre: '',
-        tamano_bytes: 0,
-        sha256: '',
-    });
-    const confirmacion = useHttp<Record<string, never>, { estado: string }>({});
     const exigeSustento = requisito.grupo !== 'conocimientos';
-    const sinCupo =
-        limites.usados >= limites.archivos
-            ? `Tu expediente ya tiene ${limites.archivos} archivos, el máximo permitido.`
-            : null;
-
-    async function preparar(
-        archivo: File,
-        huella: string,
-    ): Promise<DestinoConId | string> {
-        inicio.transform(() => ({
-            requisito_id: requisito.id,
-            nombre: archivo.name,
-            tamano_bytes: archivo.size,
-            sha256: huella,
-        }));
-
-        // Con 422, useHttp deja los errores en `inicio.errors` y devuelve `undefined`.
-        const destino = await inicio.post(store.url(ruta));
-
-        if (destino === undefined) {
-            const errores = inicio.errors as Record<string, string | undefined>;
-
-            return (
-                Object.values(errores).find((mensaje) => mensaje) ??
-                'No se pudo preparar la subida.'
-            );
-        }
-
-        return {
-            id: destino.sustento.id,
-            url: destino.url,
-            headers: destino.headers,
-        };
-    }
-
-    async function avisarFin(sustentoId: number): Promise<string | null> {
-        try {
-            await confirmacion.post(confirmar.url([...ruta, sustentoId]));
-        } catch {
-            return 'El archivo se subió, pero no pudimos registrarlo. Recarga la página.';
-        }
-
-        return null;
-    }
 
     return (
         <article
@@ -211,28 +142,13 @@ export default function FichaDeRequisito({
                 >
                     Sustentos
                 </h4>
-                <ListaDeSustentos
+                <SustentosDelDestino
                     ruta={ruta}
+                    destino={{ requisito_id: requisito.id }}
                     sustentos={sustentos}
+                    limites={limites}
                     editable={editable}
                 />
-                {editable && (
-                    <SubidaConProgreso
-                        etiqueta="Adjuntar un sustento en PDF"
-                        maximoBytes={limites.archivo_bytes}
-                        restanteBytes={
-                            limites.expediente_bytes - limites.usado_bytes
-                        }
-                        bloqueo={sinCupo}
-                        preparar={preparar}
-                        confirmar={avisarFin}
-                        alTerminar={() =>
-                            router.reload({
-                                only: ['sustentos', 'postulacion', 'limites'],
-                            })
-                        }
-                    />
-                )}
             </section>
         </article>
     );

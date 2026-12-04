@@ -1,7 +1,9 @@
 import { Link, router } from '@inertiajs/react';
 import { useEffect } from 'react';
+import Bonificaciones from '@/components/postulacion/bonificaciones';
 import FichaDeRequisito from '@/components/postulacion/ficha-de-requisito';
 import { Button } from '@/components/ui/button';
+import type { TipoDeBonificacion } from '@/lib/bonificaciones';
 import { tamanoLegible } from '@/lib/tamano-de-archivo';
 import { show } from '@/routes/postulacion';
 import type {
@@ -17,7 +19,8 @@ import type {
 const ESPERA_DE_VERIFICACION_MS = 3000;
 
 /**
- * Paso «Expediente» (FR-011 a FR-016, FR-038): una ficha por requisito del puesto, con los límites
+ * Paso «Expediente» (FR-011 a FR-016, FR-018, FR-038): una ficha por requisito del puesto y las
+ * bonificaciones de ley, con los límites
  * y el espacio usado a la vista. Mientras haya sustentos en verificación, se recargan solo los
  * datos del expediente.
  */
@@ -28,6 +31,7 @@ export default function PasoExpediente({
     perfil,
     sustentos,
     limites,
+    bonificaciones,
     editable,
 }: {
     ruta: RutaDeLaConvocatoria;
@@ -36,6 +40,8 @@ export default function PasoExpediente({
     perfil: PerfilDelAsistente;
     sustentos: SustentoDelBorrador[];
     limites: LimitesDelExpediente;
+    /** Las activas en la convocatoria. */
+    bonificaciones: Record<TipoDeBonificacion, boolean>;
     editable: boolean;
 }) {
     const verificando = sustentos.some(
@@ -84,6 +90,16 @@ export default function PasoExpediente({
                     editable={editable}
                 />
             ))}
+
+            <Bonificaciones
+                ruta={ruta}
+                activas={bonificaciones}
+                marcadas={postulacion.borrador.bonificaciones}
+                revision={postulacion.revision}
+                sustentos={sustentos}
+                limites={limites}
+                editable={editable}
+            />
 
             <div>
                 <Button asChild>

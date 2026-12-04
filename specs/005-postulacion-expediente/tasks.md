@@ -504,7 +504,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
     Deja en verde T434.
 
-- [ ] T436 [US7] En el paso «Expediente», crear la sección `resources/js/components/postulacion/bonificaciones.tsx`: casillas opcionales con una explicación breve y el porcentaje de ley (15 % por la Ley 29973 y 10 % por la Ley 29248), cada una con su subida de sustento. Si la convocatoria no tiene bonificaciones activas, la sección no aparece (FR-018).
+- [x] T436 [US7] En el paso «Expediente», crear la sección `resources/js/components/postulacion/bonificaciones.tsx`: casillas opcionales con una explicación breve y el porcentaje de ley (15 % por la Ley 29973 y 10 % por la Ley 29248), cada una con su subida de sustento. Si la convocatoria no tiene bonificaciones activas, la sección no aparece (FR-018).
 
 **Checkpoint**: todas las historias funcionan por separado.
 

@@ -13,6 +13,7 @@ import type { EntradaDeRevision } from '@/lib/pasos-del-asistente';
 
 const COMPLETA: EntradaDeRevision = {
     identidad: { dni: '45678912', nombres: 'María Quispe Huamán' },
+    bonificaciones: [],
     requisitos: [
         {
             id: 1,
@@ -215,4 +216,32 @@ test('las declaraciones aceptadas son las marcadas con la huella vigente', () =>
     expect(
         declaracionesAceptadas(requeridas, COMPLETA.borrador.declaraciones),
     ).toEqual(['Declaración de no tener impedimento']);
+});
+
+test('una bonificación declarada necesita su sustento, con el mismo mensaje del servidor', () => {
+    const bonificaciones = [
+        { tipo: 'ffaa', etiqueta: 'Licenciado de las Fuerzas Armadas' },
+    ];
+    const mensaje =
+        'Adjunta el sustento en PDF de la bonificación «Licenciado de las Fuerzas Armadas».';
+
+    expect(faltantesParaEnviar({ ...COMPLETA, bonificaciones })).toEqual([
+        { paso: 'expediente', mensaje },
+    ]);
+    expect(
+        faltantesParaEnviar({
+            ...COMPLETA,
+            bonificaciones,
+            sustentos: [
+                ...COMPLETA.sustentos,
+                {
+                    id: 11,
+                    requisito_id: null,
+                    bonificacion: 'ffaa',
+                    nombre: 'licencia.pdf',
+                    estado: 'subido',
+                },
+            ],
+        }),
+    ).toEqual([]);
 });

@@ -145,6 +145,11 @@ export type ExpedienteEnviado = {
         experiencias: string[];
         sustentos: SustentoEnviado[];
     }[];
+    bonificaciones: {
+        tipo: string;
+        etiqueta: string;
+        sustentos: SustentoEnviado[];
+    }[];
     aceptaciones: { titulo: string; aceptada_en: string }[];
 };
 

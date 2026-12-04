@@ -11,7 +11,7 @@ import type {
 } from '@/types/postulacion';
 
 /**
- * Sustentos de un requisito con su estado y el motivo de un rechazo (FR-015). «Ver» abre el PDF
+ * Sustentos de un requisito o de una bonificación con su estado y el motivo de un rechazo (FR-015). «Ver» abre el PDF
  * en otra pestaña con una URL temporal; «Quitar» lo saca del borrador. La lista se anuncia al
  * cambiar (`aria-live`).
  */
@@ -19,15 +19,17 @@ export default function ListaDeSustentos({
     ruta,
     sustentos,
     editable,
+    vacio = 'Aún no adjuntaste sustentos para este requisito.',
 }: {
     ruta: RutaDeLaConvocatoria;
     sustentos: SustentoDelBorrador[];
     editable: boolean;
+    vacio?: string;
 }) {
     if (sustentos.length === 0) {
         return (
             <p className="text-ayuda text-muted-foreground" aria-live="polite">
-                Aún no adjuntaste sustentos para este requisito.
+                {vacio}
             </p>
         );
     }

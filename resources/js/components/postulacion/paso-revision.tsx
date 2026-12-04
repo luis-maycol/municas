@@ -29,6 +29,8 @@ export default function PasoRevision({
     perfil,
     faltantes,
     resumen,
+    bonificaciones,
+    ofreceBonificaciones,
     aceptadas,
     puedePostular,
 }: {
@@ -38,6 +40,9 @@ export default function PasoRevision({
     perfil: PerfilDelAsistente;
     faltantes: Faltante[];
     resumen: ResumenDeRequisito[];
+    /** Etiquetas de las bonificaciones declaradas. */
+    bonificaciones: string[];
+    ofreceBonificaciones: boolean;
     aceptadas: string[];
     puedePostular: boolean;
 }) {
@@ -101,6 +106,31 @@ export default function PasoRevision({
                     ))}
                 </ul>
             </section>
+
+            {ofreceBonificaciones && (
+                <section
+                    aria-labelledby="resumen-bonificaciones"
+                    className="grid gap-2"
+                >
+                    <h3
+                        id="resumen-bonificaciones"
+                        className="text-etiqueta font-semibold"
+                    >
+                        Bonificaciones declaradas
+                    </h3>
+                    {bonificaciones.length === 0 ? (
+                        <p className="text-cuerpo text-muted-foreground">
+                            No declaraste ninguna. Son opcionales.
+                        </p>
+                    ) : (
+                        <ul className="grid list-disc gap-1 pl-5 text-cuerpo">
+                            {bonificaciones.map((etiqueta) => (
+                                <li key={etiqueta}>{etiqueta}</li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
+            )}
 
             <section
                 aria-labelledby="resumen-declaraciones"
