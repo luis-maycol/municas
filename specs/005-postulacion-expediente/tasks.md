@@ -452,7 +452,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     - **Rutas cruzadas**: una postulación de otra convocatoria de la misma municipalidad (también una aún abierta) o un sustento de otra postulación dan 404.
     - **Sustentos**: solo los de la versión vigente redirigen `inline`.
     - **Auditoría y cabeceras**: se audita `expediente.abierto` y `sustento.abierto`, y todo lleva `no-store`.
-- [ ] T429 [P] [US6] Prueba `tests/Feature/Seleccion/ExportacionTest.php` (rojo hasta T432) (FR-032, FR-035, R-90):
+- [x] T429 [P] [US6] Prueba `tests/Feature/Seleccion/ExportacionTest.php` (rojo hasta T432) (FR-032, FR-035, R-90):
     - El archivo empieza con el BOM UTF-8 y tiene la cabecera esperada.
     - Hay una fila por postulación enviada, con fechas en hora de Lima, y se puede filtrar por puesto.
     - Una celda que empieza con `=`, `+`, `-`, `@`, tabulador o retorno de carro va precedida de `'`.
