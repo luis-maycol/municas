@@ -86,8 +86,7 @@ test('descarga un CSV UTF-8 con BOM, la cabecera y una fila por postulación env
         ->and($filas[2][0])->toBe($juan->codigoVisible())
         ->and($filas[2][3])->toBe('Juan Ñahui; "Pepe", hijo')
         // Excel en español separa las columnas con punto y coma (T451).
-        ->and(explode('
-', substr($csv, 3))[0])->toStartWith('Código;Puesto;DNI;Nombres;');
+        ->and(explode("\r\n", substr($csv, 3))[0])->toStartWith('Código;Puesto;DNI;Nombres;');
 });
 
 test('filtra por puesto, y un puesto de otra convocatoria da 404', function () {
