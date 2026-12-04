@@ -570,6 +570,9 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 - [x] T458 Respaldo: regla de ciclo de vida de R2 sobre `archivos/` en `docs/operacion.md`, R-95 y T446 (decisión A).
 - [x] T459 Pruebas del bloqueo de la eliminación con postulaciones enviadas en convocatorias abiertas (R-98, decisión del 2026-12-04): `EliminacionConPostulacionesTest.php` y Vitest del perfil y de la revisión del Súper Admin.
 - [x] T460 Bloquear la solicitud y la aprobación, y mostrar el motivo al postulante y al Súper Admin; actualizar FR-039, R-98 y la checklist (deja T459 en verde).
+- [x] T461 Quitar «Eliminar cuenta» del personal municipal (decisión del usuario del 2026-12-04). **Corrige un error 500 que ya existía**: `$user->delete()` chocaba con las claves foráneas del historial (`auditorias.actor_id` y otras), cerraba la sesión y la cuenta seguía existiendo.
+    - Prueba primero en `tests/Feature/Settings/ProfileUpdateTest.php` y `resources/js/pages/settings/profile.test.tsx`: la ruta responde 405, la sección no se muestra y la desactivación desde el panel sigue funcionando.
+    - Se quitan la ruta `profile.destroy`, `ProfileController::destroy`, `ProfileDeleteRequest` y `components/delete-user.tsx`; en `/settings/profile` queda «Para dar de baja la cuenta, es necesario pedir a un administrador su desactivación.».
 
 ## Dependencies & Execution Order
 
