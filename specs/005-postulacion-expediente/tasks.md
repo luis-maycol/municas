@@ -521,7 +521,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     - `VerificarSustento` y `GenerarConstancia` fallan cerrados sin `tenantId`.
 - [x] T440 [P] Agregar en `deploy/servidor/supervisor-municas.conf` los programas de las colas `verificacion` (2 procesos) y `constancias` (2 procesos), con los mismos usuario, registros y reinicio que el actual, y dejar el actual en `default` (R-94).
 - [x] T441 [P] Agregar a `deploy/servidor/respaldar.sh` el paso «archivos del bucket» (R-95):
-    - Ejecuta `rclone copy --immutable r2:municas-archivos archivos-cifrados:`, con el remoto en una variable `MUNICAS_RESPALDO_ARCHIVOS_REMOTO` y el aviso por correo si falla, como los demás pasos.
+    - Ejecuta `rclone copy --immutable r2-archivos:municas-archivos archivos-cifrados:` (remoto de solo lectura desde la decisión del usuario del 2026-12-04), con el remoto en una variable `MUNICAS_RESPALDO_ARCHIVOS_REMOTO` y el aviso por correo si falla, como los demás pasos.
     - En la cabecera documenta que `archivos-cifrados` es un remoto `crypt` (contenido y nombres cifrados) sobre `r2:municas-respaldos/archivos` y que sus contraseñas viven solo en `~respaldos/.config/rclone/rclone.conf` (600), fuera del repositorio, con una copia fuera del servidor junto a la llave privada de `age`.
     - Agrega a `docs/operacion.md` la restauración (`rclone copy archivos-cifrados: r2:municas-archivos`) y la creación del remoto.
 - [ ] T442 [P] Crear `tests/carga/postulacion.js` (k6, R-94, SC-003):
@@ -541,7 +541,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 - [ ] T444 🧑 USUARIO Recorrer en local los escenarios 1 a 18 de `quickstart.md` con las cuentas de prueba (las pantallas con sesión las revisa el usuario, Regla 11), con teclado, NVDA o Narrador y Lighthouse a 390, 768 y 1024 px. Revisar la constancia impresa (una página, legible, QR que abre la verificación) y registrar todo en `checklists/verificacion-manual.md` (SC-001, SC-010).
 - [ ] T445 🧑 USUARIO **Servidor**, antes de fusionar la 005 a `main`: instalar el `supervisor-municas.conf` nuevo, ejecutar `supervisorctl reread && supervisorctl update` y comprobar que las colas `verificacion` y `constancias` tienen procesos (paso 2 de «Infraestructura manual», R-94).
 - [ ] T446 🧑 USUARIO **Cloudflare y servidor**, respaldo de `municas-archivos` (paso 3 de «Infraestructura manual», R-95):
-    - Dar lectura sobre `municas-archivos` al token de `rclone` del usuario `respaldos`.
+    - En el panel de R2, comprobar que el token de `r2` solo escribe en `municas-respaldos` y crear otro de **solo lectura** limitado a `municas-archivos`, en un remoto nuevo `r2-archivos` (pasos en `docs/operacion.md`).
     - Como `respaldos`, crear con `rclone config` el remoto `crypt` `archivos-cifrados` sobre `r2:municas-respaldos/archivos`, con contraseñas generadas y cifrado de nombres `standard`.
     - Guardar una copia de las contraseñas fuera del servidor, junto a la llave privada de `age`.
     - Al día siguiente, comprobar que `rclone ls archivos-cifrados:` lista los objetos y que en R2 los nombres aparecen cifrados.

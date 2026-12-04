@@ -152,17 +152,73 @@ unset CLAVE
 
 ## Respaldo del bucket `municas-archivos`
 
-El mismo `respaldar.sh` de cada madrugada, después de subir los volcados, ejecuta `rclone copy --immutable r2:municas-archivos archivos-cifrados:` (spec 005, research R-95). `archivos-cifrados` es un remoto **`crypt`** sobre `r2:municas-respaldos/archivos`: en R2 se ven nombres y contenidos cifrados. Solo sube lo nuevo y nunca borra en el destino, así que también conserva lo que la aplicación ya borró. Si falla, llega el correo de siempre con el paso «archivos del bucket».
+El mismo `respaldar.sh` de cada madrugada, después de subir los volcados, ejecuta `rclone copy --immutable r2-archivos:municas-archivos archivos-cifrados:` (spec 005, research R-95). Solo sube lo nuevo y nunca borra en el destino, así que también conserva lo que la aplicación ya borró. Si falla, llega el correo de siempre con el paso «archivos del bucket».
+
+Usa dos tokens de R2, creados desde el panel, y tres remotos en el `rclone.conf` del usuario `respaldos`:
+
+| Remoto              | Qué es                                           | Token y permiso                                       |
+| ------------------- | ------------------------------------------------ | ----------------------------------------------------- |
+| `r2`                | Destino de los volcados (ya existe desde la 003) | «Object Read & Write», **solo** `municas-respaldos`   |
+| `r2-archivos`       | Origen de la copia del bucket                    | «Object Read only», **solo** `municas-archivos`       |
+| `archivos-cifrados` | `crypt` sobre `r2:municas-respaldos/archivos`    | Sin token propio: escribe con el de `r2` y cifra todo |
+
+El `crypt` va sobre `r2` y no sobre `r2-archivos` porque es el destino: ahí se escribe lo cifrado. Ningún token del servidor puede escribir ni borrar en `municas-archivos`.
 
 ### Preparación, una sola vez
 
 Hazla **antes** de que el `respaldar.sh` nuevo llegue al servidor; si no, el respaldo avisará un fallo cada noche (los volcados se suben igual).
 
-1. **Cloudflare**: el token del remoto `r2` del usuario `respaldos` necesita leer `municas-archivos`, **sin escritura**, y seguir escribiendo en `municas-respaldos`. El formulario de R2 del panel asigna un solo permiso a todos los buckets de un token, así que no sirve para esto: el token se crea [por la API con dos políticas de acceso](https://developers.cloudflare.com/r2/api/tokens/#create-api-tokens-via-api) (`Workers R2 Storage Bucket Item Write` en `municas-respaldos` y `Workers R2 Storage Bucket Item Read` en `municas-archivos`). Pon sus claves en `[r2]` de `rclone.conf`. No uses un token con escritura sobre `municas-archivos`: un servidor comprometido podría borrar los expedientes.
-2. **Servidor**: crea el remoto cifrado con `sudo -u respaldos -H rclone config` y estas respuestas: `n` (nuevo), nombre `archivos-cifrados`, tipo `crypt`, `remote` = `r2:municas-respaldos/archivos`, `filename_encryption` = `standard`, `directory_name_encryption` = `true`, y deja que genere (`g`) la contraseña y la sal (`password` y `password2`).
-3. **Copia fuera del servidor**: guarda la sección `[archivos-cifrados]` completa junto a la llave privada de `age` (tu gestor de contraseñas). Se ve con `sudo -u respaldos -H rclone config show archivos-cifrados`. Es un secreto: no la pegues en el repositorio ni en un chat. **Sin ella el respaldo no se puede restaurar.**
-4. Comprueba que el archivo sigue siendo privado: `sudo stat -c '%a %U' /home/respaldos/.config/rclone/rclone.conf` (`600 respaldos`).
-5. En las reglas de ciclo de vida de `municas-respaldos`, confirma que solo afectan a `diario/` y `semanal/`: ninguna al prefijo `archivos/` ni al bucket entero.
+1. **Panel de Cloudflare**, R2 Object Storage → **Manage API tokens**. Comprueba el token que ya usa `r2` (creado en la fase 14 del quickstart de la 003): permiso **Object Read & Write** y, en los buckets, **solo** `municas-respaldos`. Si es así, no lo toques. Si cubre otro bucket o todos, crea uno nuevo con esos valores, ponlo en `[r2]` (paso 3) y borra el anterior después de la comprobación.
+2. En la misma pantalla, **Create API token**:
+    1. Nombre: `municas-respaldos-lectura-archivos`.
+    2. Permissions: **Object Read only**.
+    3. Specify bucket(s): **Apply to specific buckets only** → solo `municas-archivos`.
+    4. TTL: **Forever**. Sin filtro de IP.
+    5. **Create API token**. Deja abierta la pantalla: el **Access Key ID** y el **Secret Access Key** se muestran una sola vez. Se pegan directamente en el archivo del paso siguiente.
+3. **Servidor**, como administrador: abre la configuración con `sudo -u respaldos nano /home/respaldos/.config/rclone/rclone.conf` y agrega al final este remoto, sin tocar `[r2]`. El `endpoint` es el mismo de `[r2]`.
+
+    ```ini
+    [r2-archivos]
+    type = s3
+    provider = Cloudflare
+    access_key_id = <del token de solo lectura>
+    secret_access_key = <del token de solo lectura>
+    region = auto
+    endpoint = https://<ID_DE_CUENTA>.r2.cloudflarestorage.com
+    acl = private
+    no_check_bucket = true
+    ```
+
+4. **Servidor**: crea el remoto cifrado con `sudo -u respaldos -H rclone config` y estas respuestas:
+
+    | Pregunta de `rclone`         | Respuesta                                     |
+    | ---------------------------- | --------------------------------------------- |
+    | Menú inicial                 | `n` (New remote)                              |
+    | `name>`                      | `archivos-cifrados`                           |
+    | `Storage>`                   | `crypt`                                       |
+    | `remote>`                    | `r2:municas-respaldos/archivos`               |
+    | `filename_encryption>`       | `standard`                                    |
+    | `directory_name_encryption>` | `true`                                        |
+    | Password                     | `g` (generar), `128` bits, `y` para aceptarla |
+    | Password2 (sal)              | `g` (generar), `128` bits, `y` para aceptarla |
+    | `Edit advanced config?`      | `n`                                           |
+    | `Keep this remote?`          | `y`, y después `q` para salir                 |
+
+5. **Copia fuera del servidor**: guarda la sección `[archivos-cifrados]` completa junto a la llave privada de `age` (tu gestor de contraseñas). Se ve con `sudo -u respaldos -H rclone config show archivos-cifrados`. Es un secreto: no la pegues en el repositorio ni en un chat. **Sin ella el respaldo no se puede restaurar.**
+6. Comprueba que el archivo sigue siendo privado: `sudo stat -c '%a %U' /home/respaldos/.config/rclone/rclone.conf` (`600 respaldos`).
+7. **Comprueba los permisos** antes del primer respaldo. **Servidor**:
+
+    ```bash
+    sudo -u respaldos -H rclone lsf r2-archivos:municas-archivos    # lista (o vacío), sin error
+    sudo -u respaldos -H rclone lsf r2:municas-respaldos            # diario/ y semanal/
+    sudo -u respaldos -H rclone lsf r2-archivos:municas-respaldos   # debe fallar: AccessDenied
+    sudo -u respaldos -H rclone lsf r2:municas-archivos             # debe fallar: AccessDenied
+    echo x | sudo -u respaldos -H rclone rcat r2-archivos:municas-archivos/prueba-sin-permiso.txt   # debe fallar
+    ```
+
+    Si el último **no** falla, el token tiene escritura: borra ese objeto desde el panel y crea el token de nuevo con «Object Read only».
+
+8. En las reglas de ciclo de vida de `municas-respaldos`, confirma que solo afectan a `diario/` y `semanal/`: ninguna al prefijo `archivos/` ni al bucket entero.
 
 ### Comprobación
 
@@ -172,12 +228,12 @@ Hazla **antes** de que el `respaldar.sh` nuevo llegue al servidor; si no, el res
 sudo journalctl -t municas-respaldo --since today              # termina en «Respaldo terminado.»
 sudo -u respaldos -H rclone ls archivos-cifrados:              # nombres legibles: tenants/…
 sudo -u respaldos -H rclone ls r2:municas-respaldos/archivos   # nombres cifrados
-sudo -u respaldos -H rclone cryptcheck r2:municas-archivos archivos-cifrados: --one-way
+sudo -u respaldos -H rclone cryptcheck r2-archivos:municas-archivos archivos-cifrados: --one-way
 ```
 
 ### Restauración
 
-Se hace desde tu PC, porque el token del servidor no puede escribir en `municas-archivos`. Crea en el panel un token temporal «Object Read & Write» para `municas-archivos` y `municas-respaldos`, y arma un `rclone.conf` con el remoto `[r2]` (con ese token) y la sección `[archivos-cifrados]` que guardaste. Luego:
+Se hace desde tu PC, porque ningún token del servidor puede escribir en `municas-archivos`. En el panel crea un token temporal **Object Read & Write** limitado a `municas-archivos` y `municas-respaldos` (TTL de 24 horas), y arma en la PC un `rclone.conf` con el remoto `[r2]` (con ese token temporal) y la sección `[archivos-cifrados]` que guardaste. Luego:
 
 ```bash
 rclone copy archivos-cifrados: r2:municas-archivos

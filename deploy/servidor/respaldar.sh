@@ -19,9 +19,11 @@
 #   /etc/municas/respaldo.env (600, respaldos): AGE_RECIPIENT, AVISO_CORREO, AVISO_REMITENTE y
 #     RESEND_API_KEY_RESPALDOS (clave de Resend solo para estos avisos).
 #   /etc/municas/respaldo.cnf (600, respaldos): usuario de MySQL de solo lectura.
-#   ~respaldos/.config/rclone/rclone.conf (600, respaldos): remoto r2, con un token que escribe
-#     en municas-respaldos y solo lee municas-archivos, y remoto crypt archivos-cifrados. Las
-#     contraseñas del crypt viven solo en ese archivo, fuera del repositorio, y en una copia
+#   ~respaldos/.config/rclone/rclone.conf (600, respaldos), tres remotos:
+#     r2: token de lectura y escritura SOLO en municas-respaldos.
+#     r2-archivos: token de SOLO LECTURA y SOLO en municas-archivos (origen de la copia).
+#     archivos-cifrados: remoto crypt sobre r2:municas-respaldos/archivos (destino).
+#     Las contraseñas del crypt viven solo en ese archivo, fuera del repositorio, y en una copia
 #     fuera del servidor junto a la llave privada de age: sin ellas no se puede restaurar.
 #     Creación y restauración: docs/operacion.md.
 #   MUNICAS_RESPALDO_ARCHIVOS_REMOTO: otro destino para la copia del bucket (por omisión,
@@ -193,6 +195,6 @@ fi
 # nunca borra en el destino, así que lo que la aplicación elimina se conserva en el respaldo.
 paso_actual="archivos del bucket"
 registrar "Copiando el bucket municas-archivos a ${REMOTO_ARCHIVOS}"
-rclone copy --immutable r2:municas-archivos "${REMOTO_ARCHIVOS}"
+rclone copy --immutable r2-archivos:municas-archivos "${REMOTO_ARCHIVOS}"
 
 registrar "Respaldo terminado."
