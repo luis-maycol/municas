@@ -461,7 +461,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
 ### Implementation for User Story 6
 
-- [ ] T430 [US6] Crear `app/Policies/PostulacionPolicy.php` y registrarla (R-90):
+- [x] T430 [US6] Crear `app/Policies/PostulacionPolicy.php` y registrarla (R-90):
     - Métodos `verConteo`, `verLista`, `verExpediente` y `exportar`.
     - Vuelve a comparar `tenant_id`.
     - «Ya cerró» se decide con `Convocatoria::whereKey()->where('postulacion_cierre_en', '<=', expresionAhora())->exists()` en el Primary.
