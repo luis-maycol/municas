@@ -152,7 +152,7 @@ unset CLAVE
 
 ## Respaldo del bucket `municas-archivos`
 
-El mismo `respaldar.sh` de cada madrugada, después de subir los volcados, ejecuta `rclone copy --immutable r2-archivos:municas-archivos archivos-cifrados:` (spec 005, research R-95). Solo sube lo nuevo y nunca borra en el destino, así que también conserva lo que la aplicación ya borró. Si falla, llega el correo de siempre con el paso «archivos del bucket».
+El mismo `respaldar.sh` de cada madrugada, después de subir los volcados, ejecuta `rclone copy --immutable r2-archivos:municas-archivos archivos-cifrados:` (spec 005, research R-95). Solo sube lo que falta en el destino y `rclone` nunca borra allí. Quien borra es una regla de ciclo de vida de R2 sobre el prefijo `archivos/`: cada copia vence a los 29 días y, si el archivo sigue vivo, el respaldo de esa madrugada lo vuelve a copiar ([regla de ciclo de vida](#regla-de-ciclo-de-vida-del-prefijo-archivos)). Si falla, llega el correo de siempre con el paso «archivos del bucket».
 
 Usa dos tokens de R2, creados desde el panel, y tres remotos en el `rclone.conf` del usuario `respaldos`:
 
@@ -218,7 +218,29 @@ Hazla **antes** de que el `respaldar.sh` nuevo llegue al servidor; si no, el res
 
     Si el último **no** falla, el token tiene escritura: borra ese objeto desde el panel y crea el token de nuevo con «Object Read only».
 
-8. En las reglas de ciclo de vida de `municas-respaldos`, confirma que solo afectan a `diario/` y `semanal/`: ninguna al prefijo `archivos/` ni al bucket entero.
+8. Crea la [regla de ciclo de vida del prefijo `archivos/`](#regla-de-ciclo-de-vida-del-prefijo-archivos).
+
+### Regla de ciclo de vida del prefijo `archivos/`
+
+Lo que la aplicación borra (sustentos reemplazados o sin enviar, postulaciones de cuentas eliminadas) sale así del respaldo sin que nadie intervenga: **en un máximo de 30 días**, que es lo que prometen la política de privacidad, el consentimiento y el diálogo de eliminar la cuenta. La regla es de **29 días** porque R2 borra un objeto vencido normalmente dentro de las 24 horas siguientes ([documentación](https://developers.cloudflare.com/r2/buckets/object-lifecycles/)).
+
+En el panel de Cloudflare (los nombres de los campos pueden variar un poco):
+
+1. **R2 object storage** → bucket **`municas-respaldos`** → **Settings**.
+2. En **Object Lifecycle Rules**, **Add rule**.
+3. Nombre: `vencer-copias-de-archivos`.
+4. Alcance: solo el prefijo `archivos/`, con la barra final. **Nunca** el bucket entero.
+5. Acción: borrar los objetos **29 días** después de subidos.
+6. **Save changes**.
+7. Comprueba que en la lista siguen las reglas de `diario/` (7 días) y `semanal/` (28 días) sin cambios, y que ninguna regla se aplica al bucket `municas-archivos`: ahí están los expedientes vivos.
+
+La regla también alcanza a las copias que ya existían (pueden tardar algo más la primera vez).
+
+Ten presente:
+
+- Desde que una copia vence hasta el respaldo siguiente (menos de un día), ese archivo vivo no tiene copia.
+- Cada archivo vivo vuelve a pasar por el servidor para cifrarse una vez cada 29 días.
+- **Si el paso «archivos del bucket» falla, arréglalo pronto**: las copias siguen venciendo y a los 29 días no quedaría ninguna. Si no se puede arreglar a tiempo, desactiva la regla mientras tanto (y entonces el plazo de 30 días no se está cumpliendo).
 
 ### Comprobación
 
@@ -239,7 +261,7 @@ Se hace desde tu PC, porque ningún token del servidor puede escribir en `munica
 rclone copy archivos-cifrados: r2:municas-archivos
 ```
 
-La copia incluye objetos que la aplicación había borrado (rechazados, reemplazados o sin enviar): vuelven al bucket, pero la base de datos los sigue dando por borrados. Al terminar, revoca el token temporal y borra el `rclone.conf` de la PC.
+La copia incluye objetos que la aplicación había borrado en los últimos 30 días (rechazados, reemplazados, sin enviar o de cuentas eliminadas): vuelven al bucket, pero la base de datos los sigue dando por borrados. Si además restauras un volcado anterior a la eliminación de una cuenta, esa cuenta reaparece: vuelve a aprobar las eliminaciones resueltas después de la fecha del volcado. Al terminar, revoca el token temporal y borra el `rclone.conf` de la PC.
 
 ## Abrir y volver a cerrar el registro de postulantes
 

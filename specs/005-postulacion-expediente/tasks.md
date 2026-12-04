@@ -545,7 +545,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     - Como `respaldos`, crear con `rclone config` el remoto `crypt` `archivos-cifrados` sobre `r2:municas-respaldos/archivos`, con contraseñas generadas y cifrado de nombres `standard`.
     - Guardar una copia de las contraseñas fuera del servidor, junto a la llave privada de `age`.
     - Al día siguiente, comprobar que `rclone ls archivos-cifrados:` lista los objetos y que en R2 los nombres aparecen cifrados.
-    - Comprobar que el prefijo `archivos/` queda fuera de las reglas de ciclo de vida.
+    - En `municas-respaldos`, crear la regla de ciclo de vida del prefijo `archivos/` a 29 días y comprobar que `diario/`, `semanal/` y el bucket `municas-archivos` no cambian (pasos en `docs/operacion.md`; R-95). Va **antes** de publicar los textos que prometen el máximo de 30 días.
 - [ ] T447 🧑 USUARIO **Producción**, tras fusionar la 005 a `main` (requiere T374, T445 y T446):
     - Comprobar `SELECT @@binlog_format` = `ROW`.
     - Con una postulación de prueba, comprobar `cf-cache-status: DYNAMIC` o `BYPASS` en el asistente, la lista y las redirecciones (pasos 4 y 5).
@@ -567,7 +567,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 - [x] T455 Prueba en `tests/Feature/Console/SuprimirPostulacionesTest.php`: el plazo con la hora de la BD, lo que se suprime, lo que no se toca, la repetición y la verificación pública (FR-040).
 - [x] T456 `municas:suprimir-postulaciones`, la clave `postulaciones_retencion_anios`, la migración de `datos_suprimidos_en`, la verificación pública y el aviso en selección (deja T455 en verde).
 - [x] T457 Textos: diálogo de eliminación del perfil, correo del resultado, política de privacidad (versión `2026-12`) y `consentimiento_datos-2026-12`.
-- [ ] T458 Respaldo: regla de ciclo de vida de R2 sobre `archivos/` en `docs/operacion.md`, R-95 y T446 (decisión A).
+- [x] T458 Respaldo: regla de ciclo de vida de R2 sobre `archivos/` en `docs/operacion.md`, R-95 y T446 (decisión A).
 
 ## Dependencies & Execution Order
 
