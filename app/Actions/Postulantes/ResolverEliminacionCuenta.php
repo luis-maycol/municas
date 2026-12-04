@@ -3,9 +3,12 @@
 namespace App\Actions\Postulantes;
 
 use App\Enums\EstadoSolicitud;
+use App\Jobs\BorrarArchivos;
 use App\Models\CambioCorreo;
+use App\Models\Postulacion;
 use App\Models\Postulante;
 use App\Models\SolicitudEliminacionCuenta;
+use App\Models\Sustento;
 use App\Models\User;
 use App\Notifications\EliminacionCuentaResuelta;
 use App\Services\Auditor;
@@ -20,8 +23,14 @@ use Illuminate\Validation\ValidationException;
  * una sola transacción, sin borrar filas referenciadas ni usar `nullOnDelete`: vacía los
  * datos personales, bloquea el acceso, borra formación, experiencia y cambios de correo y
  * suprime los datos de sus correcciones; conserva auditorías y solicitudes. El aviso va
- * después del commit al correo guardado antes de vaciarlo. El alcance de la supresión y los
- * plazos de retención quedan por validar con asesoría legal.
+ * después del commit al correo guardado antes de vaciarlo.
+ *
+ * De sus postulaciones (FR-039, R-98) borra las nunca enviadas y los cambios sin enviar. Las
+ * enviadas quedan bloqueadas tal como están hasta que `municas:suprimir-postulaciones` las
+ * suprima al cumplir el plazo de retención, pendiente de validar con asesoría legal.
+ *
+ * Corre en el contexto global del Súper Admin (`contexto.global`): las postulaciones son de
+ * varias municipalidades y cada escritura sale de una fila ya leída.
  */
 class ResolverEliminacionCuenta
 {
@@ -95,6 +104,8 @@ class ResolverEliminacionCuenta
             'anonimizado_en' => $ahora,
         ])->save();
 
+        $this->borrarLoNoEnviado($postulante);
+
         $postulante->formaciones()->delete();
         $postulante->experiencias()->delete();
         CambioCorreo::query()->where('user_id', $cuenta->id)->delete();
@@ -105,5 +116,46 @@ class ResolverEliminacionCuenta
             'motivo' => null,
             'datos_suprimidos_en' => $ahora,
         ]);
+    }
+
+    /**
+     * Bloquea cada postulación (como el envío, nunca la convocatoria), así que un envío que
+     * estuviera confirmando se resuelve antes y su versión se conserva. Los sustentos que ninguna
+     * versión usa se eliminan; sus archivos, en cola después del commit.
+     */
+    private function borrarLoNoEnviado(Postulante $postulante): void
+    {
+        $postulaciones = Postulacion::query()->useWritePdo()->delPostulante($postulante)->orderBy('id')->lockForUpdate()->get();
+
+        foreach ($postulaciones as $postulacion) {
+            $sinEnviar = Sustento::query()
+                ->useWritePdo()
+                ->where('tenant_id', $postulacion->tenant_id)
+                ->where('postulacion_id', $postulacion->id)
+                ->whereDoesntHave('versiones')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+            $claves = array_values($sinEnviar->whereNull('borrado_en')->map(fn (Sustento $sustento): string => $sustento->clave)->all());
+
+            Sustento::query()
+                ->where('tenant_id', $postulacion->tenant_id)
+                ->whereIn('id', $sinEnviar->modelKeys())
+                ->delete();
+
+            $fila = Postulacion::query()
+                ->where('tenant_id', $postulacion->tenant_id)
+                ->whereKey($postulacion->id);
+
+            if ($postulacion->ultima_version === 0) {
+                $fila->delete();
+            } else {
+                $fila->update(['borrador' => json_encode(['respuestas' => (object) [], 'bonificaciones' => [], 'declaraciones' => []])]);
+            }
+
+            if ($claves !== []) {
+                BorrarArchivos::dispatch($postulacion->tenant_id, $claves);
+            }
+        }
     }
 }
