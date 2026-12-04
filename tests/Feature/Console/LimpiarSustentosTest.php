@@ -144,6 +144,18 @@ test('después del cierre borra lo que nunca se envió y conserva lo de la versi
         ->and(fueBorrado($enviado))->toBeFalse();
 })->with(['enviada', 'retirada']);
 
+test('lo que nunca se envió se conserva 7 días tras el cierre', function (int $dias, bool $borrado) {
+    $sinEnviar = sustentoDe(postulacionPara($this->convocatoria), fn ($f) => $f->subido());
+    $postulacion = postulacionPara($this->convocatoria, 'enviada');
+    $agregadoSinReenviar = sustentoDe($postulacion);
+    cerradaHace($this->convocatoria, horaDeLaBd()->subDays($dias));
+
+    limpiarSustentos();
+
+    expect(fueBorrado($sinEnviar))->toBe($borrado)
+        ->and(fueBorrado($agregadoSinReenviar))->toBe($borrado);
+})->with(['a la hora del cierre' => [0, false], 'a los 6 días' => [6, false], 'a los 8 días' => [8, true]]);
+
 test('lo que solo está en versiones reemplazadas se borra 7 días después del cierre', function (int $dias, bool $borrado) {
     $postulacion = postulacionPara($this->convocatoria, 'enviada');
     $primera = versionesDe($postulacion)[0];
@@ -166,8 +178,8 @@ test('conserva la fila y su huella, limpia todas las municipalidades y repetirlo
         sustentoDe(postulacionPara($this->convocatoria)),
         sustentoDe(postulacionPara($otra)),
     ];
-    cerradaHace($this->convocatoria, horaDeLaBd()->subHour());
-    cerradaHace($otra, horaDeLaBd()->subHour());
+    cerradaHace($this->convocatoria, horaDeLaBd()->subDays(8));
+    cerradaHace($otra, horaDeLaBd()->subDays(8));
     $foto = fn (): array => array_map(fn (Sustento $sustento): array => [
         sustentoTrasLimpiar($sustento)->borrado_en?->format('Y-m-d H:i:s.u'),
         sustentoTrasLimpiar($sustento)->sha256,
@@ -186,7 +198,7 @@ test('si un objeto no se puede borrar, su fila queda para la siguiente corrida y
     $postulacion = postulacionPara($this->convocatoria);
     $falla = sustentoDe($postulacion);
     $otro = sustentoDe($postulacion);
-    cerradaHace($this->convocatoria, horaDeLaBd()->subHour());
+    cerradaHace($this->convocatoria, horaDeLaBd()->subDays(8));
     $this->partialMock(AlmacenDeDocumentos::class, function ($almacen) use ($falla): void {
         $almacen->shouldReceive('borrar')->andReturnUsing(function (string $clave) use ($falla): void {
             throw_if($clave === $falla->clave, new RuntimeException('R2 no responde.'));

@@ -48,9 +48,9 @@ Todos con `ConTenant` (`tenantId` explícito), `ShouldQueue` y `ShouldDispatchAf
 
 ## Comandos — `app/Console/Commands` y `routes/console.php`
 
-| Comando                     | Programación                                | Qué hace                                                                                                                                                                                                                                                                                                          |
-| --------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `municas:limpiar-sustentos` | Diario, 03:45 de Lima, `withoutOverlapping` | Borra objetos y marca `borrado_en` según R-87 (pendientes > 24 h, desvinculados sin versión, borradores no enviados tras el cierre, versiones reemplazadas `sustentos_reemplazados_dias` después del cierre). Contexto global (lista de `Console/Commands/*`) con `tenant_id` explícito en cada fila; idempotente |
+| Comando                     | Programación                                | Qué hace                                                                                                                                                                                                                                                                                                                                   |
+| --------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `municas:limpiar-sustentos` | Diario, 03:45 de Lima, `withoutOverlapping` | Borra objetos y marca `borrado_en` según R-87 (pendientes > 24 h, desvinculados sin versión, nunca enviados `sustentos_no_enviados_dias` después del cierre, versiones reemplazadas `sustentos_reemplazados_dias` después del cierre). Contexto global (lista de `Console/Commands/*`) con `tenant_id` explícito en cada fila; idempotente |
 
 ## Configuración — `config/municas.php`
 
@@ -60,6 +60,7 @@ Todos con `ConTenant` (`tenantId` explícito), `ShouldQueue` y `ShouldDispatchAf
 | `expediente_max_bytes`                  | 52 428 800                    | FR-016, R-87  |
 | `expediente_max_archivos`               | 40                            | FR-016, R-87  |
 | `sustentos_sin_uso_horas`               | 24                            | R-87          |
+| `sustentos_no_enviados_dias`            | 7                             | R-87          |
 | `sustentos_reemplazados_dias`           | 7                             | R-87          |
 | `aviso_cierre_minutos`                  | 15                            | FR-005        |
 | `aviso_almacenamiento`                  | `[80, 100]`                   | FR-017a, R-92 |

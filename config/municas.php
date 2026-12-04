@@ -139,7 +139,8 @@ return [
     | Límites de los sustentos: por archivo, por expediente y cantidad de
     | archivos (FR-016, R-87). Horas tras las que se borran los sustentos sin
     | confirmar o quitados que ninguna versión usa, y días tras el cierre en que se borran los
-    | sustentos que solo pertenecen a versiones reemplazadas (R-87). Minutos
+    | sustentos que nunca se enviaron y los que solo pertenecen a versiones reemplazadas
+    | (R-87). Minutos
     | antes del cierre en que el asistente avisa que queda poco (FR-005).
     | Porcentajes del límite del plan que muestran un aviso en el panel de RRHH
     | y segundos que se guarda en caché el total de bytes de ese aviso (FR-017a,
@@ -155,6 +156,8 @@ return [
     'expediente_max_archivos' => 40,
 
     'sustentos_sin_uso_horas' => 24,
+
+    'sustentos_no_enviados_dias' => 7,
 
     'sustentos_reemplazados_dias' => 7,
 

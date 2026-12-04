@@ -20,8 +20,9 @@ use Throwable;
 /**
  * Borra los sustentos que ya no hacen falta (FR-017, R-87), comparando con la hora de la BD:
  * (a) los `pendiente` de más de `sustentos_sin_uso_horas`; (b) los desvinculados hace más de ese
- * tiempo que no están en ninguna versión; (c) tras el cierre, los que nunca se enviaron; (d) los
- * que solo están en versiones reemplazadas, `sustentos_reemplazados_dias` después del cierre.
+ * tiempo que no están en ninguna versión; (c) los que nunca se enviaron,
+ * `sustentos_no_enviados_dias` después del cierre; (d) los que solo están en versiones
+ * reemplazadas, `sustentos_reemplazados_dias` después del cierre.
  * Los de una versión vigente nunca se borran, tampoco si la postulación se retiró.
  *
  * Borra el objeto y marca `borrado_en`; la fila se conserva con su huella. Corre en un contexto
@@ -64,6 +65,7 @@ class LimpiarSustentos extends Command
     private function sinUso(CarbonImmutable $ahora): Builder
     {
         $limiteSinUso = $ahora->subHours((int) config('municas.sustentos_sin_uso_horas'));
+        $limiteNoEnviados = $ahora->subDays((int) config('municas.sustentos_no_enviados_dias'));
         $limiteReemplazados = $ahora->subDays((int) config('municas.sustentos_reemplazados_dias'));
 
         return Sustento::query()
@@ -78,7 +80,7 @@ class LimpiarSustentos extends Command
                             ->where('created_at', '<', $limiteSinUso))
                         ->orWhere('desvinculado_en', '<', $limiteSinUso)
                         ->orWhereHas('postulacion.convocatoria', fn (Builder $convocatoria) => $convocatoria
-                            ->where('postulacion_cierre_en', '<=', $ahora))))
+                            ->where('postulacion_cierre_en', '<=', $limiteNoEnviados))))
                 // (d): está en versiones, y ninguna es la vigente de su postulación.
                 ->orWhere(fn (Builder $reemplazado) => $reemplazado
                     ->whereHas('versiones')
