@@ -1,6 +1,6 @@
 # Data Model: Postulación y expediente del postulante
 
-Tablas nuevas de la feature 005. Todas las fechas son `DATETIME(6)` en UTC (se muestran en `America/Lima`). Cada modelo declara su tabla con `#[Table('...')]` (Regla 10) y usa `#[Fillable]`, `@property` y `casts()`. Salvo `TextoLegal`, todo modelo nuevo lleva `tenant_id` y `BelongsToTenant` (R-96). Las claves foráneas usan `restrictOnDelete`. Las migraciones solo crean tablas y agregan índices o claves foráneas (R-78 de la 004): son compatibles con la versión anterior. Ninguna tabla existente cambia de columnas.
+Tablas nuevas de la feature 005. Todas las fechas son `DATETIME(6)` en UTC (se muestran en `America/Lima`). Cada modelo declara su tabla con `#[Table('...')]` (Regla 10) y usa `#[Fillable]`, `@property` y `casts()`. Salvo `TextoLegal`, todo modelo nuevo lleva `tenant_id` y `BelongsToTenant` (R-96). Las claves foráneas usan `restrictOnDelete`. Las migraciones solo crean tablas y agregan índices o claves foráneas (R-78 de la 004): son compatibles con la versión anterior. Ninguna tabla anterior a esta feature cambia de columnas.
 
 ## Postulación
 
@@ -119,6 +119,10 @@ Después del cierre no hay transiciones: la versión vigente queda fija (FR-008)
 | `sustento_id`            | `BIGINT UNSIGNED` | FK → `sustentos`; PK; índice     |
 
 Relación `belongsToMany` entre `VersionPostulacion` y `Sustento`. Se escribe solo en la transacción del envío. No lleva `tenant_id` porque no es un modelo: se llega a ella siempre desde una versión o un sustento ya filtrados por el Global Scope.
+
+### Supresión por plazo (R-98)
+
+`postulaciones.datos_suprimidos_en` (`DATETIME(6)` nulo, migración aparte): hora de la BD en que `municas:suprimir-postulaciones` eliminó el contenido personal. No nulo ⇒ la verificación pública comprueba solo el sello.
 
 ## Declaraciones y consentimiento
 

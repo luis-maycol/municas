@@ -131,6 +131,8 @@ No quedaron marcas `NEEDS CLARIFICATION`; este documento fija las decisiones té
 
     No se usa `nullOnDelete` ni se borra ninguna fila referenciada.
 
+- **Ampliación (feature 005, R-98)**: aprobar borra además los borradores y los cambios sin enviar de sus postulaciones; las enviadas se suprimen al cumplir el plazo de retención.
+
 - **Por validar con asesoría legal**: el alcance de la supresión (qué datos se vacían, cuáles se conservan y si lo conservado basta para la transparencia del concurso) y los plazos de retención de lo conservado. Lo descrito arriba es la propuesta técnica de esta feature, no una interpretación legal cerrada de la Ley N.° 29733.
 - **Plazos**: no se fijan. Los plazos de atención, de conservación y de retención, y el alcance de la supresión, quedan **por validar con RRHH y asesoría legal** (Assumptions de la spec).
 

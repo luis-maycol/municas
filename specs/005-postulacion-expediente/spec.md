@@ -245,6 +245,11 @@ Si la convocatoria tiene activas las bonificaciones por discapacidad (Ley 29973)
 - **FR-038**: Todo el asistente MUST cumplir WCAG 2.1 AA y funcionar en celular de 390 px con conexión lenta: etiquetas en todos los campos, errores anunciados, foco visible, progreso de las subidas anunciado y avance guardado entre pasos.
 - **FR-039**: Esta feature MUST NOT incluir la evaluación curricular, los puntajes, los resultados ni los reclamos (006), ni las notificaciones por correo de cambios de estado (007).
 
+#### Eliminación de la cuenta y retención (decisión del usuario del 2026-12-04)
+
+- **FR-039**: Al aprobarse la eliminación de la cuenta de un postulante (FR-019 de la 001), además de anonimizarla, el sistema MUST borrar en ese momento sus borradores nunca enviados, con sus sustentos, y los cambios sin enviar de sus postulaciones enviadas. Las postulaciones enviadas, también las retiradas, MUST quedar bloqueadas: el postulante ya no entra, y solo las ven quienes las necesitan para el proceso (RRHH y el comité, según FR-029 a FR-033) y la auditoría.
+- **FR-040**: Cumplidos `postulaciones_retencion_anios` años desde el cierre de la postulación de la convocatoria, un comando programado MUST eliminar de las postulaciones de cuentas eliminadas el contenido personal (identidad, ficha, declaraciones, bonificaciones e IP), los sustentos y las constancias en PDF. La verificación pública MUST seguir mostrando el código, las versiones y su estado, sin datos personales. El plazo es provisional y está pendiente de confirmar con un especialista.
+
 ### Key Entities _(include if feature involves data)_
 
 - **Postulacion**: pertenece a la municipalidad de la convocatoria; une un postulante, una convocatoria y un puesto; código único legible, estado (borrador, enviada, retirada), versión vigente, fecha del primer y del último envío (hora de la base de datos), fecha de retiro. Única por convocatoria y postulante.
