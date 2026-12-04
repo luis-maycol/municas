@@ -8,6 +8,8 @@ Transparencia del concurso. Sé que, por ser un concurso público, la municipali
 
 Plazo de conservación. Mis datos se conservan mientras dure el concurso y, después, durante el plazo de archivo que fijan las normas de archivo que debe cumplir la municipalidad.
 
+Eliminación de mi cuenta. Si se aprueba, mis datos de perfil y mis borradores se eliminan de la aplicación. Las postulaciones que ya envié se conservan bloqueadas, solo para quienes las necesitan en el concurso y para la auditoría, durante el plazo del proceso, y luego se eliminan. Las copias de respaldo cifradas de lo eliminado se eliminan automáticamente en un máximo de 30 días.
+
 Mis derechos. Puedo pedir el acceso, la rectificación, la cancelación o la oposición al tratamiento de mis datos (derechos ARCO) ante la municipalidad, que es quien los atiende. Como canal de apoyo, también puedo escribir al correo de contacto que figura en la Política de privacidad de MuniCAS, que remitirá mi solicitud a la municipalidad. Cancelar u oponerme al tratamiento antes de que termine el concurso puede impedir que sigan evaluando mi postulación.
 
 Al marcar la casilla y enviar mi postulación doy este consentimiento expreso por medios electrónicos. Mi aceptación electrónica queda registrada con la fecha y hora del servidor y los datos de mi sesión. La municipalidad puede pedirme ratificarla con mi firma antes de firmar el contrato.

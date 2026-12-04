@@ -122,9 +122,9 @@ Pasos 1 a 5 de «Infraestructura manual» de [quickstart.md](../quickstart.md#in
 | Texto (`database/data/textos-legales`)                                          | Resultado | Evidencia                                     | Fecha      |
 | ------------------------------------------------------------------------------- | --------- | --------------------------------------------- | ---------- |
 | `dj_impedimento`, `dj_antecedentes`, `dj_veracidad`, `dj_nepotismo` (`2026-12`) | Aprobado  | Commit `9bc4021` («textos legales aprobados») | 2026-11-30 |
-| `consentimiento_datos` (`2026-12`)                                              | Aprobado  | Commit `9bc4021`                              | 2026-11-30 |
+| `consentimiento_datos` (`2026-12`)                                              | Pendiente | Texto cambiado en T457: aprobar de nuevo      |            |
 
-Pendiente de decidir (2026-12-04): si `consentimiento_datos` debe mencionar que las copias de respaldo cifradas conservan los datos y documentos después de eliminados, y con qué plazo. Hoy la copia del bucket no tiene plazo (R-95). Si el texto cambia, esta aprobación se registra de nuevo.
+Decidido el 2026-12-04 (T457 y T458): las copias de respaldo cifradas de lo eliminado vencen en un máximo de 30 días. Antes de fusionar a `main` hay que volver a aprobar `consentimiento_datos` y revisar la política de privacidad `2026-12` y el diálogo de eliminación del perfil.
 
 ## 9. Resumen
 

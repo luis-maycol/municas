@@ -45,7 +45,7 @@ return [
     | obliga a nadie a aceptar de nuevo: las cuentas conservan la versión que aceptaron.
     */
 
-    'politica_privacidad_version' => '2026-11',
+    'politica_privacidad_version' => '2026-12',
 
     'sesion_minutos_personal' => 60,
 
