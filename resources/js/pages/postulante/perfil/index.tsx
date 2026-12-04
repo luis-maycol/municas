@@ -80,6 +80,8 @@ type Props = {
     topes: { formaciones: number; experiencias: number };
     correccionesPendientes: CorreccionPendiente[];
     eliminacionPendiente: boolean;
+    /** Por qué todavía no puede eliminar su cuenta, o nulo (R-98). */
+    eliminacionBloqueada: string | null;
     estadoVerificacion: string | null;
 };
 
@@ -608,7 +610,13 @@ function Experiencias({
     );
 }
 
-function EliminarCuenta({ pendiente }: { pendiente: boolean }) {
+export function EliminarCuenta({
+    pendiente,
+    bloqueo,
+}: {
+    pendiente: boolean;
+    bloqueo: string | null;
+}) {
     return (
         <section aria-labelledby="cuenta-titulo" className={CLASE_TARJETA}>
             <h2
@@ -628,6 +636,10 @@ function EliminarCuenta({ pendiente }: { pendiente: boolean }) {
                 <p className="rounded-lg border border-border bg-muted p-4 text-cuerpo">
                     Tu solicitud de eliminación está en revisión. Te avisaremos
                     por correo cuando la resolvamos.
+                </p>
+            ) : bloqueo ? (
+                <p className="rounded-lg border border-border bg-muted p-4 text-cuerpo">
+                    {bloqueo}
                 </p>
             ) : (
                 <DialogoDeAccion
@@ -724,6 +736,7 @@ export default function PerfilDelPostulante({
     topes,
     correccionesPendientes,
     eliminacionPendiente,
+    eliminacionBloqueada,
     estadoVerificacion,
 }: Props) {
     return (
@@ -760,7 +773,10 @@ export default function PerfilDelPostulante({
                     experiencias={experiencias}
                     tope={topes.experiencias}
                 />
-                <EliminarCuenta pendiente={eliminacionPendiente} />
+                <EliminarCuenta
+                    pendiente={eliminacionPendiente}
+                    bloqueo={eliminacionBloqueada}
+                />
             </div>
         </>
     );

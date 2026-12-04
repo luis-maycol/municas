@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Actions\Postulantes\ResolverEliminacionCuenta;
+use App\Contracts\PostulacionesAbiertasDelPostulante;
 use App\Enums\EstadoSolicitud;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ResolverSolicitudRequest;
@@ -19,7 +20,7 @@ use Inertia\Response;
  */
 class EliminacionCuentaController extends Controller
 {
-    public function index(): Response
+    public function index(PostulacionesAbiertasDelPostulante $postulacionesAbiertas): Response
     {
         return Inertia::render('admin/eliminaciones/index', [
             'solicitudes' => SolicitudEliminacionCuenta::query()
@@ -35,6 +36,9 @@ class EliminacionCuentaController extends Controller
                         'nombres' => $solicitud->postulante->nombres,
                     ],
                     'solicitada_en' => $solicitud->created_at?->toIso8601String(),
+                    'bloqueo' => $postulacionesAbiertas->existe($solicitud->postulante)
+                        ? ResolverEliminacionCuenta::MOTIVO_DE_BLOQUEO
+                        : null,
                 ]),
         ]);
     }

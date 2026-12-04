@@ -569,7 +569,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 - [x] T457 Textos: diálogo de eliminación del perfil, correo del resultado, política de privacidad (versión `2026-12`) y `consentimiento_datos-2026-12`.
 - [x] T458 Respaldo: regla de ciclo de vida de R2 sobre `archivos/` en `docs/operacion.md`, R-95 y T446 (decisión A).
 - [x] T459 Pruebas del bloqueo de la eliminación con postulaciones enviadas en convocatorias abiertas (R-98, decisión del 2026-12-04): `EliminacionConPostulacionesTest.php` y Vitest del perfil y de la revisión del Súper Admin.
-- [ ] T460 Bloquear la solicitud y la aprobación, y mostrar el motivo al postulante y al Súper Admin; actualizar FR-039, R-98 y la checklist (deja T459 en verde).
+- [x] T460 Bloquear la solicitud y la aprobación, y mostrar el motivo al postulante y al Súper Admin; actualizar FR-039, R-98 y la checklist (deja T459 en verde).
 
 ## Dependencies & Execution Order
 

@@ -92,6 +92,16 @@ Con teclado (Tab, Mayús+Tab, Espacio, Intro, Esc) y con NVDA o Narrador, en cad
 | Verificación pública de la constancia  |                  |        |        |         |           |       |
 | Selección: inicio, lista y expediente  |                  |        |        |         |           |       |
 
+### Eliminación de la cuenta (FR-039, R-98)
+
+| #   | Comprobación                                                           | Resultado esperado                                                                                               | Resultado | Evidencia | Fecha |
+| --- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------- | --------- | ----- |
+| E1  | Con una postulación enviada en convocatoria abierta, mirar «Mi perfil» | En lugar del botón: «Tienes postulaciones enviadas en convocatorias abiertas. Retíralas o espera a que cierren…» |           |           |       |
+| E2  | Retirarla y volver al perfil                                           | Aparece «Solicitar eliminación» y la solicitud se registra                                                       |           |           |       |
+| E3  | Con la solicitud pendiente, reenviar y, como Súper Admin, aprobar      | La fila muestra el motivo; al aprobar, el diálogo lo muestra y nada cambia; rechazar sigue disponible            |           |           |       |
+| E4  | Retirar o cerrar la convocatoria y aprobar                             | Cuenta anonimizada; los borradores desaparecen y lo enviado sigue visible para RRHH tras el cierre               |           |           |       |
+| E5  | Abrir la verificación pública de esa constancia                        | Mismo código y versiones, «Coincide», sin datos personales                                                       |           |           |       |
+
 ## 6. Constancia impresa (FR-024, FR-026)
 
 Imprimir en A4 una constancia con ambas bonificaciones y el nombre de convocatoria y puesto más largos que haya.

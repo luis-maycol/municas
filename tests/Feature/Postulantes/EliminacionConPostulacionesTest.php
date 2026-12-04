@@ -43,7 +43,7 @@ const MOTIVO_PARA_EL_SUPER_ADMIN = 'No se puede aprobar: tiene postulaciones env
 /**
  * Vence el plazo con la hora de la BD.
  */
-function vencerPlazo(Convocatoria $convocatoria): void
+function vencerPlazoAntesDeEliminar(Convocatoria $convocatoria): void
 {
     enContextoGlobal(fn () => Convocatoria::query()->whereKey($convocatoria->id)->update(['postulacion_cierre_en' => horaDeLaBd()->subMicrosecond()]));
     app(MunicipalidadActual::class)->limpiar();
@@ -138,7 +138,7 @@ test('al aprobar la postulación enviada queda intacta y solo se borra lo que no
     $enviados = array_column(sustentosGuardados($postulacion), 'clave');
     $contenido = versionesDe($postulacion)[0]->contenido;
     $sinEnviar = sustentoSinEnviar($postulacion);
-    vencerPlazo($this->enviada);
+    vencerPlazoAntesDeEliminar($this->enviada);
 
     resolverEliminacion($this->postulante);
 
@@ -198,7 +198,7 @@ test('RRHH sigue viendo el expediente bloqueado y la constancia sigue verificán
     $sustento = sustentosGuardados($postulacion)[0];
     $rrhh = rrhhDeConvocatorias($this->municipalidad);
 
-    vencerPlazo($this->enviada);
+    vencerPlazoAntesDeEliminar($this->enviada);
     resolverEliminacion($this->postulante);
 
     $slug = $this->municipalidad->slug;
@@ -236,7 +236,7 @@ test('se puede solicitar si la enviada ya no está en una convocatoria abierta',
 
     match ($caso) {
         'retirada' => retirarSinPasarPorLaRuta($postulacion),
-        'cerrada' => vencerPlazo($this->enviada),
+        'cerrada' => vencerPlazoAntesDeEliminar($this->enviada),
         'cancelada' => enContextoGlobal(fn () => Convocatoria::query()->whereKey($this->enviada->id)->update(['estado' => EstadoConvocatoria::Cancelada, 'cancelada_en' => horaDeLaBd()])),
     };
 

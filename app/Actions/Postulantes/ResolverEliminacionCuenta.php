@@ -2,6 +2,7 @@
 
 namespace App\Actions\Postulantes;
 
+use App\Contracts\PostulacionesAbiertasDelPostulante;
 use App\Enums\EstadoSolicitud;
 use App\Jobs\BorrarArchivos;
 use App\Models\CambioCorreo;
@@ -25,6 +26,9 @@ use Illuminate\Validation\ValidationException;
  * suprime los datos de sus correcciones; conserva auditorías y solicitudes. El aviso va
  * después del commit al correo guardado antes de vaciarlo.
  *
+ * No se aprueba mientras tenga una postulación enviada en una convocatoria abierta; rechazar sí
+ * se puede (FR-039, R-98).
+ *
  * De sus postulaciones (FR-039, R-98) borra las nunca enviadas y los cambios sin enviar. Las
  * enviadas quedan bloqueadas tal como están hasta que `municas:suprimir-postulaciones` las
  * suprima al cumplir el plazo de retención, pendiente de validar con asesoría legal.
@@ -36,13 +40,16 @@ class ResolverEliminacionCuenta
 {
     public const NOMBRE_ANONIMIZADO = 'Cuenta anonimizada';
 
+    public const string MOTIVO_DE_BLOQUEO = 'No se puede aprobar: tiene postulaciones enviadas en convocatorias abiertas. Podrá aprobarse cuando las retire o cuando cierren.';
+
     public function __construct(
         private readonly Auditor $auditor,
         private readonly RelojDeBaseDeDatos $reloj,
+        private readonly PostulacionesAbiertasDelPostulante $postulacionesAbiertas,
     ) {}
 
     /**
-     * @throws ValidationException si la solicitud ya fue resuelta
+     * @throws ValidationException si la solicitud ya fue resuelta o no se puede aprobar todavía
      */
     public function ejecutar(SolicitudEliminacionCuenta $solicitud, EstadoSolicitud $estado, ?string $observacion, User $revisor): void
     {
@@ -56,6 +63,11 @@ class ResolverEliminacionCuenta
             }
 
             $postulante = Postulante::query()->lockForUpdate()->findOrFail($solicitud->postulante_id);
+
+            if ($aprobada) {
+                $this->exigirSinPostulacionesAbiertas($postulante);
+            }
+
             $correo = $postulante->user->email;
             $ahora = $this->reloj->ahora();
 
@@ -116,6 +128,22 @@ class ResolverEliminacionCuenta
             'motivo' => null,
             'datos_suprimidos_en' => $ahora,
         ]);
+    }
+
+    /**
+     * Primero bloquea sus postulaciones, para que un envío o un retiro en curso termine antes de
+     * decidir. Estas lecturas con candado van antes de la primera lectura consistente de la
+     * transacción, así que la consulta siguiente ya ve lo que confirmaron.
+     *
+     * @throws ValidationException en `estado`
+     */
+    private function exigirSinPostulacionesAbiertas(Postulante $postulante): void
+    {
+        Postulacion::query()->useWritePdo()->delPostulante($postulante)->orderBy('id')->lockForUpdate()->get(['id']);
+
+        if ($this->postulacionesAbiertas->existe($postulante)) {
+            throw ValidationException::withMessages(['estado' => self::MOTIVO_DE_BLOQUEO]);
+        }
     }
 
     /**
