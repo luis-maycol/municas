@@ -114,6 +114,7 @@ export default function FichaDeRequisito({
 
                         <SelectorDePerfil
                             id={id}
+                            convocatoria={ruta[1]}
                             formaciones={perfil.formaciones}
                             experiencias={perfil.experiencias}
                             elegidas={{

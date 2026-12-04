@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Postulante;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Postulante\Concerns\ConRegresoAlAsistente;
 use App\Http\Requests\Postulante\GuardarExperienciaRequest;
 use App\Models\ExperienciaLaboral;
 use App\Models\Postulante;
@@ -20,6 +21,8 @@ use Inertia\Response;
  */
 class ExperienciaController extends Controller
 {
+    use ConRegresoAlAsistente;
+
     public const TOPE = 30;
 
     public function create(Request $request): Response
@@ -27,6 +30,7 @@ class ExperienciaController extends Controller
         return Inertia::render('postulante/experiencia/create', [
             'registradas' => PerfilController::postulanteDe($request)->experiencias()->count(),
             'tope' => self::TOPE,
+            'regreso' => self::regreso($request),
         ]);
     }
 
@@ -46,7 +50,7 @@ class ExperienciaController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Agregamos la experiencia a tu perfil.']);
 
-        return to_route('postulante.perfil.show');
+        return self::despuesDeAgregar($request);
     }
 
     public function edit(Request $request, string $experiencia): Response

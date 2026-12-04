@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Lector de las postulaciones de un postulante entre municipalidades (ADR-10, R-91): el único
  * llamador nuevo de `sinAislamiento()` de la feature 005. Todo lo que devuelve de un postulante
- * (`listar`, `estadoEn`, `existe`) filtra por su `postulante_id` y se lee del Primary. La única
+ * (`listar`, `estadoEn`, `municipalidadDe`, `existe`) filtra por su `postulante_id` y se lee del Primary. La única
  * consulta sin ese filtro es `contar()`, un `COUNT` que no devuelve filas ni datos personales.
  */
 class PostulacionesDelPostulante implements PostulacionesAbiertasDelPostulante, PostulacionesDelPeriodo
@@ -79,6 +79,22 @@ class PostulacionesDelPostulante implements PostulacionesAbiertasDelPostulante, 
             ->where('convocatoria_id', $convocatoriaId)
             ->first(['id', 'estado'])
             ?->estado);
+    }
+
+    /**
+     * Identificador corto de la municipalidad de esa convocatoria si el postulante tiene ahí una
+     * postulación, o nulo. Con él se arma el regreso al asistente desde el perfil, cuyas rutas no
+     * fijan la municipalidad (T450).
+     */
+    public function municipalidadDe(int $convocatoriaId, Postulante $postulante): ?string
+    {
+        return $this->municipalidadActual->sinAislamiento(fn (): ?string => Postulacion::query()
+            ->useWritePdo()
+            ->delPostulante($postulante)
+            ->where('convocatoria_id', $convocatoriaId)
+            ->with('municipalidad:id,slug')
+            ->first(['id', 'tenant_id'])
+            ?->municipalidad->slug);
     }
 
     /**

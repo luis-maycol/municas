@@ -1,8 +1,31 @@
-import { router } from '@inertiajs/react';
-import { Button } from '@/components/ui/button';
+import { Link } from '@inertiajs/react';
+import { hayCambiosSinGuardar } from '@/lib/cambios-sin-guardar';
 import { create as crearExperiencia } from '@/routes/postulante/experiencias';
 import { create as crearFormacion } from '@/routes/postulante/formaciones';
 import type { EntradaDelPerfil } from '@/types/postulacion';
+
+const AVISO_DE_CAMBIOS =
+    'Tienes cambios sin guardar. Si sales ahora se perderán. ¿Quieres salir de todos modos?';
+
+/** Falso cancela la visita: solo se pregunta si hay algo sin guardar en la página. */
+function confirmarSalida(): boolean {
+    const campos = document.querySelectorAll<
+        HTMLInputElement | HTMLTextAreaElement
+    >('form input, form textarea');
+
+    return (
+        !hayCambiosSinGuardar(
+            Array.from(campos, (campo) => ({
+                type: campo.type,
+                value: campo.value,
+                defaultValue: campo.defaultValue,
+                checked: 'checked' in campo && campo.checked,
+                defaultChecked:
+                    'defaultChecked' in campo && campo.defaultChecked,
+            })),
+        ) || window.confirm(AVISO_DE_CAMBIOS)
+    );
+}
 
 function Grupo({
     id,
@@ -49,30 +72,32 @@ function Grupo({
                     </label>
                 ))
             )}
-            <a
+            <Link
                 href={agregar}
-                target="_blank"
-                rel="noopener noreferrer"
+                onBefore={confirmarSalida}
                 className="w-fit text-ayuda font-semibold text-primary underline underline-offset-4"
             >
-                {textoAgregar} (se abre en otra pestaña)
-            </a>
+                {textoAgregar}
+            </Link>
         </fieldset>
     );
 }
 
 /**
  * Entradas del perfil que sustentan un requisito (FR-011, FR-013): formaciones y experiencias
- * con casillas. Lo que falte se agrega en el perfil (en otra pestaña, con sus formularios de
- * siempre) y luego se actualiza la lista sin perder el borrador.
+ * con casillas. Lo que falte se agrega con los formularios de siempre del perfil, que al guardar
+ * devuelven a este asistente (T450).
  */
 export default function SelectorDePerfil({
     id,
+    convocatoria,
     formaciones,
     experiencias,
     elegidas,
 }: {
     id: string;
+    /** ID de la convocatoria, para volver aquí tras agregar. */
+    convocatoria: number;
     formaciones: EntradaDelPerfil[];
     experiencias: EntradaDelPerfil[];
     elegidas: { formaciones: number[]; experiencias: number[] };
@@ -86,7 +111,9 @@ export default function SelectorDePerfil({
                 entradas={formaciones}
                 elegidas={elegidas.formaciones}
                 vacio="Tu perfil todavía no tiene formación registrada."
-                agregar={crearFormacion.url()}
+                agregar={crearFormacion.url({
+                    query: { regreso: convocatoria },
+                })}
                 textoAgregar="Agregar una formación"
             />
             <Grupo
@@ -96,19 +123,11 @@ export default function SelectorDePerfil({
                 entradas={experiencias}
                 elegidas={elegidas.experiencias}
                 vacio="Tu perfil todavía no tiene experiencia registrada."
-                agregar={crearExperiencia.url()}
+                agregar={crearExperiencia.url({
+                    query: { regreso: convocatoria },
+                })}
                 textoAgregar="Agregar una experiencia"
             />
-            <div>
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => router.reload({ only: ['perfil'] })}
-                >
-                    Ya las agregué: actualizar la lista
-                </Button>
-            </div>
         </div>
     );
 }

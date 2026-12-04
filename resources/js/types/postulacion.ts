@@ -192,3 +192,9 @@ export type RutaDeLaConvocatoria = [
     municipalidad: string,
     convocatoria: number,
 ];
+
+/** Asistente al que se vuelve tras agregar formación o experiencia (T450). */
+export type RegresoAlAsistente = {
+    municipalidad: string;
+    convocatoria: number;
+};

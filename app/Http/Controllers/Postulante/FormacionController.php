@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Postulante;
 
 use App\Enums\NivelFormacion;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Postulante\Concerns\ConRegresoAlAsistente;
 use App\Http\Requests\Postulante\GuardarFormacionRequest;
 use App\Models\FormacionAcademica;
 use App\Models\Postulante;
@@ -21,6 +22,8 @@ use Inertia\Response;
  */
 class FormacionController extends Controller
 {
+    use ConRegresoAlAsistente;
+
     public const TOPE = 20;
 
     public function create(Request $request): Response
@@ -31,6 +34,7 @@ class FormacionController extends Controller
             'niveles' => self::niveles(),
             'registradas' => $postulante->formaciones()->count(),
             'tope' => self::TOPE,
+            'regreso' => self::regreso($request),
         ]);
     }
 
@@ -50,7 +54,7 @@ class FormacionController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Agregamos la formación a tu perfil.']);
 
-        return to_route('postulante.perfil.show');
+        return self::despuesDeAgregar($request);
     }
 
     public function edit(Request $request, string $formacion): Response

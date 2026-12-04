@@ -1,4 +1,5 @@
 import { Form, Link } from '@inertiajs/react';
+import type { InertiaLinkProps } from '@inertiajs/react';
 import { Campo, CLASE_SELECT } from '@/components/municipalidad-formulario';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -23,6 +24,8 @@ type Props = {
     formacion?: DatosDeFormacion;
     etiquetaDelBoton: string;
     deshabilitado?: boolean;
+    /** Adónde lleva «Cancelar»; por defecto, al perfil. */
+    volverA?: InertiaLinkProps['href'];
 };
 
 /**
@@ -35,6 +38,7 @@ export default function FormacionFormulario({
     formacion,
     etiquetaDelBoton,
     deshabilitado = false,
+    volverA = perfil(),
 }: Props) {
     return (
         <Form
@@ -146,7 +150,7 @@ export default function FormacionFormulario({
                                 asChild
                                 className="w-full sm:w-auto"
                             >
-                                <Link href={perfil()}>Cancelar</Link>
+                                <Link href={volverA}>Cancelar</Link>
                             </Button>
                             <Button
                                 type="submit"
