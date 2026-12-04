@@ -319,3 +319,54 @@ describe('notificaciones y jobs', function () {
         expect($infractores)->toBe([]);
     });
 });
+
+/**
+ * Lista "ruta: coincidencia" del patrón en los archivos de app/ indicados. Falla si alguna de
+ * las rutas (admiten comodines) no encuentra archivos, para que mover uno no apague la regla.
+ *
+ * @param  list<string>  $rutas
+ * @return list<string>
+ */
+function usosEn(array $rutas, string $patron): array
+{
+    $codigo = codigoDeApp();
+    $usos = [];
+
+    foreach ($rutas as $ruta) {
+        $archivos = array_filter($codigo, fn (string $archivo): bool => Str::is($ruta, $archivo), ARRAY_FILTER_USE_KEY);
+
+        expect($archivos)->not->toBeEmpty("No hay archivos en {$ruta}");
+
+        foreach ($archivos as $archivo => $contenido) {
+            preg_match_all($patron, $contenido, $coincidencias);
+
+            foreach ($coincidencias[0] as $coincidencia) {
+                $usos[] = "{$archivo}: {$coincidencia}";
+            }
+        }
+    }
+
+    return $usos;
+}
+
+describe('postulaciones (feature 005)', function () {
+    // R-82: lo del postulante sale de su cuenta (`delPostulanteEn()` y relaciones), nunca de
+    // una consulta que parta de un ID de la petición.
+    test('la postulación del postulante no se consulta de forma estática desde sus controladores ni peticiones', function () {
+        expect(usosEn([
+            'app/Http/Controllers/Postulacion/*',
+            'app/Http/Controllers/Postulante/PostulacionController.php',
+            'app/Http/Requests/Postulacion/*',
+        ], '/\b(Postulacion|VersionPostulacion|Sustento|Aceptacion)::(query|find|where)\w*/'))->toBe([]);
+    });
+
+    // R-93: ningún dato de postulaciones se guarda en caché.
+    test('las pantallas con datos de postulaciones no usan Cache::', function () {
+        expect(usosEn([
+            'app/Http/Controllers/Postulacion/*',
+            'app/Http/Controllers/Seleccion/*',
+            'app/Http/Controllers/ConstanciaPublicaController.php',
+            'app/Services/PostulacionesDelPostulante.php',
+        ], '/\bCache::\w*/'))->toBe([]);
+    });
+});

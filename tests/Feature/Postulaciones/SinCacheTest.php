@@ -1,10 +1,13 @@
 <?php
 
+use Illuminate\Routing\Route as LaravelRoute;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 // T389 (R-93, R-94): `sin.cache` marca la respuesta como no almacenable y `leer.primary` lee
-// del Primary solo mientras dura la petición. T438 amplía la prueba a todas las rutas nuevas.
+// del Primary solo mientras dura la petición. T438: todas las rutas de la 005 con datos de
+// postulaciones llevan ambos.
 
 /**
  * Indica si la conexión por defecto está leyendo de la conexión de escritura.
@@ -36,3 +39,17 @@ test('leer.primary lee del Primary durante la petición y lo suelta al terminar'
 
     expect(leeDelPrimary())->toBeFalse();
 });
+
+test('toda ruta de la 005 con datos de postulaciones declara sin.cache y leer.primary', function (string $patron) {
+    $rutas = collect(Route::getRoutes()->getRoutes())
+        ->filter(fn (LaravelRoute $ruta): bool => Str::is($patron, (string) $ruta->getName()));
+
+    $infractoras = $rutas
+        ->reject(fn (LaravelRoute $ruta): bool => array_diff(['sin.cache', 'leer.primary'], $ruta->gatherMiddleware()) === [])
+        ->map(fn (LaravelRoute $ruta): string => (string) $ruta->getName())
+        ->values()
+        ->all();
+
+    expect($rutas)->not->toBeEmpty()
+        ->and($infractoras)->toBe([]);
+})->with(['postulacion.*', 'seleccion.*', 'postulante.postulaciones.*', 'portal.constancias.*']);
