@@ -497,7 +497,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
 ### Implementation for User Story 7
 
-- [ ] T435 [US7] Agregar el método `bonificaciones(...)` a `GuardarBorrador` con la ruta `PATCH /bonificaciones`. Además (FR-018, R-87):
+- [x] T435 [US7] Agregar el método `bonificaciones(...)` a `GuardarBorrador` con la ruta `PATCH /bonificaciones`. Además (FR-018, R-87):
     - `IniciarSubidaDeSustento` admite el destino `bonificacion`, solo si está activa y marcada.
     - `CompletitudDelEnvio` y `HuellaDeExpediente::contenido()` incluyen las bonificaciones.
     - `ConfirmarPostulacion` pasa sus banderas al `INSERT`.

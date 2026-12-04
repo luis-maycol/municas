@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\TipoBonificacion;
 use App\Models\ExperienciaLaboral;
 use App\Models\FormacionAcademica;
 use App\Models\Postulacion;
@@ -20,7 +21,7 @@ use InvalidArgumentException;
  * servicio en lugar de comparar los bytes guardados.
  *
  * `contenido(...)` arma ese documento desde la postulación: el puesto, la identidad, la ficha
- * por requisito (US2) y las aceptaciones (US3); US7 agrega las bonificaciones.
+ * por requisito (US2), las aceptaciones (US3) y las bonificaciones declaradas (US7).
  */
 class HuellaDeExpediente
 {
@@ -31,7 +32,8 @@ class HuellaDeExpediente
      * social, convocatoria, puesto, la copia de la identidad del postulante tal como está al
      * enviar (FR-036) y, por requisito en el orden del puesto, su texto, la declaración, la copia
      * de las entradas del perfil elegidas (FR-013) y sus sustentos por ID con el tamaño y el
-     * SHA-256 declarados (R-86). Las aceptaciones, ya comparadas con lo vigente, van en el orden
+     * SHA-256 declarados (R-86). Cada bonificación declarada va con sus sustentos, en el orden de
+     * `TipoBonificacion` (FR-018). Las aceptaciones, ya comparadas con lo vigente, van en el orden
      * recibido (por tipo y referencia) con la versión del texto o el ID del formato y la huella
      * aceptada (R-89). Nada depende de la hora del envío.
      *
@@ -41,7 +43,7 @@ class HuellaDeExpediente
     public function contenido(Postulacion $postulacion, Postulante $postulante, array $aceptaciones = []): array
     {
         $postulacion->loadMissing(['municipalidad', 'convocatoria', 'puesto']);
-        $sustentos = $postulacion->sustentosVinculados()->get();
+        $sustentos = $postulacion->sustentosDelExpediente();
 
         return [
             'esquema' => self::ESQUEMA,
@@ -58,7 +60,10 @@ class HuellaDeExpediente
                 ->map(fn (Requisito $requisito): array => $this->ficha($postulacion, $postulante, $requisito, $sustentos))
                 ->values()
                 ->all(),
-            'bonificaciones' => [],
+            'bonificaciones' => array_map(fn (TipoBonificacion $bonificacion): array => [
+                'tipo' => $bonificacion->value,
+                'sustentos' => $this->copias($sustentos->where('bonificacion', $bonificacion)),
+            ], $postulacion->bonificacionesDeclaradas()),
             'aceptaciones' => array_map(fn (DeclaracionRequerida $aceptacion): array => $aceptacion->enContenido(), $aceptaciones),
         ];
     }
@@ -96,14 +101,23 @@ class HuellaDeExpediente
                     'actual' => $experiencia->actual ? 1 : 0,
                     'sector_publico' => $experiencia->es_sector_publico ? 1 : 0,
                 ])->values()->all(),
-            'sustentos' => $sustentos->where('requisito_id', $requisito->id)->sortBy('id')
-                ->map(fn (Sustento $sustento): array => [
-                    'id' => $sustento->id,
-                    'nombre' => $sustento->nombre,
-                    'tamano' => $sustento->tamano_declarado_bytes,
-                    'sha256' => $sustento->sha256_declarado,
-                ])->values()->all(),
+            'sustentos' => $this->copias($sustentos->where('requisito_id', $requisito->id)),
         ];
+    }
+
+    /**
+     * @param  Collection<int, Sustento>  $sustentos
+     * @return list<array{id: int, nombre: string, tamano: int, sha256: string}>
+     */
+    private function copias(Collection $sustentos): array
+    {
+        return array_values($sustentos->sortBy('id')
+            ->map(fn (Sustento $sustento): array => [
+                'id' => $sustento->id,
+                'nombre' => $sustento->nombre,
+                'tamano' => $sustento->tamano_declarado_bytes,
+                'sha256' => $sustento->sha256_declarado,
+            ])->all());
     }
 
     /**

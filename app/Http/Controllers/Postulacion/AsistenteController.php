@@ -9,6 +9,7 @@ use App\Enums\EstadoSustento;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Postulacion\Concerns\ConPostulacionDelPostulante;
 use App\Http\Requests\Postulacion\CambiarPuestoRequest;
+use App\Http\Requests\Postulacion\GuardarBonificacionesRequest;
 use App\Http\Requests\Postulacion\GuardarRespuestaRequest;
 use App\Http\Requests\Postulacion\IniciarPostulacionRequest;
 use App\Http\Requests\Postulacion\MarcarDeclaracionesRequest;
@@ -161,6 +162,20 @@ class AsistenteController extends Controller
         );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Guardamos tu respuesta.']);
+
+        return to_route('postulacion.show', [$municipalidad, $convocatoria, 'paso' => 'expediente']);
+    }
+
+    /**
+     * Bonificaciones de ley marcadas (FR-018): solo las activas en la convocatoria.
+     */
+    public function bonificaciones(GuardarBonificacionesRequest $request, Municipalidad $municipalidad, Convocatoria $convocatoria, GuardarBorrador $guardar): RedirectResponse
+    {
+        $postulacion = $this->postulacionDe($request, $convocatoria);
+
+        $guardar->bonificaciones($postulacion, $request->integer('revision'), $request->bonificaciones());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Guardamos tus bonificaciones.']);
 
         return to_route('postulacion.show', [$municipalidad, $convocatoria, 'paso' => 'expediente']);
     }

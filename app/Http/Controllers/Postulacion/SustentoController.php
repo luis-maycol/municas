@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Postulacion;
 use App\Actions\Postulaciones\ConfirmarSubidaDeSustento;
 use App\Actions\Postulaciones\IniciarSubidaDeSustento;
 use App\Actions\Postulaciones\QuitarSustento;
+use App\Enums\TipoBonificacion;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Postulacion\Concerns\ConPostulacionDelPostulante;
 use App\Http\Requests\Postulacion\IniciarSubidaDeSustentoRequest;
@@ -32,15 +33,16 @@ class SustentoController extends Controller
     public function store(IniciarSubidaDeSustentoRequest $request, Municipalidad $municipalidad, Convocatoria $convocatoria, IniciarSubidaDeSustento $iniciar): JsonResponse
     {
         $postulacion = $this->postulacionDe($request, $convocatoria);
-        $requisito = $postulacion->puesto->requisitos()->whereKey($request->integer('requisito_id'))->first();
+        $destino = $request->enum('bonificacion', TipoBonificacion::class)
+            ?? $postulacion->puesto->requisitos()->whereKey($request->integer('requisito_id'))->first();
 
-        if ($requisito === null) {
+        if ($destino === null) {
             throw ValidationException::withMessages(['requisito_id' => 'Elige un requisito del puesto al que postulas.']);
         }
 
         $subida = $iniciar->ejecutar(
             $postulacion,
-            $requisito,
+            $destino,
             $request->string('nombre')->toString(),
             $request->integer('tamano_bytes'),
             $request->string('sha256')->toString(),

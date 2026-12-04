@@ -22,12 +22,12 @@ use Illuminate\Validation\ValidationException;
  * - una declaración en cada requisito del puesto;
  * - al menos un sustento subido o verificado en formación, experiencia general, experiencia
  *   específica y cursos (en conocimientos el sustento es opcional);
+ * - al menos un sustento subido o verificado en cada bonificación declarada (FR-018);
  * - ningún sustento vinculado subiendo (`pendiente`) ni rechazado. Uno `subido` cuya
  *   verificación todavía no termina no bloquea el envío (R-87).
  *
  * Las aceptaciones (FR-019, FR-020, R-89) se comparan aparte con `aceptaciones()`: lo que manda el
- * navegador al enviar debe cubrir cada declaración vigente con la huella vigente. US7 agrega las
- * bonificaciones.
+ * navegador al enviar debe cubrir cada declaración vigente con la huella vigente.
  */
 class CompletitudDelEnvio
 {
@@ -59,7 +59,7 @@ class CompletitudDelEnvio
             return [...$faltantes, 'Elige un puesto de esta convocatoria.'];
         }
 
-        $sustentos = $postulacion->sustentosVinculados()->get();
+        $sustentos = $postulacion->sustentosDelExpediente();
 
         foreach ($postulacion->puesto->requisitos()->orderBy('orden')->orderBy('id')->get() as $requisito) {
             $declaracion = (string) data_get($postulacion->borrador, "respuestas.{$requisito->id}.declaracion", '');
@@ -70,6 +70,12 @@ class CompletitudDelEnvio
 
             if ($this->exigeSustento($requisito) && ! $sustentos->contains(fn (Sustento $sustento): bool => $sustento->requisito_id === $requisito->id && in_array($sustento->estado, self::ESTADOS_VALIDOS, true))) {
                 $faltantes[] = "Adjunta al menos un sustento en PDF para «{$requisito->descripcion}».";
+            }
+        }
+
+        foreach ($postulacion->bonificacionesDeclaradas() as $bonificacion) {
+            if (! $sustentos->contains(fn (Sustento $sustento): bool => $sustento->bonificacion === $bonificacion && in_array($sustento->estado, self::ESTADOS_VALIDOS, true))) {
+                $faltantes[] = "Adjunta el sustento en PDF de la bonificación «{$bonificacion->etiqueta()}».";
             }
         }
 

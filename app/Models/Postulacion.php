@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Concerns\BelongsToTenant;
 use App\Concerns\GuardaMicrosegundos;
 use App\Enums\EstadoPostulacion;
+use App\Enums\TipoBonificacion;
 use Carbon\CarbonImmutable;
 use Database\Factories\PostulacionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -210,5 +211,36 @@ class Postulacion extends Model
     public function sustentosVinculados(): HasMany
     {
         return $this->sustentos()->whereNull('desvinculado_en')->whereNull('borrado_en')->orderBy('id');
+    }
+
+    /**
+     * Las bonificaciones que cuentan (FR-018): marcadas en el borrador y todavía activas en la
+     * convocatoria. Una que la convocatoria desactivó después de marcarla no se envía.
+     *
+     * @return list<TipoBonificacion>
+     */
+    public function bonificacionesDeclaradas(): array
+    {
+        $marcadas = (array) data_get($this->borrador, 'bonificaciones', []);
+
+        return array_values(array_filter(
+            TipoBonificacion::activasEn($this->convocatoria),
+            fn (TipoBonificacion $tipo): bool => in_array($tipo->value, $marcadas, true),
+        ));
+    }
+
+    /**
+     * Sustentos vinculados que forman el expediente: los de requisitos y los de las bonificaciones
+     * declaradas.
+     *
+     * @return Collection<int, Sustento>
+     */
+    public function sustentosDelExpediente(): Collection
+    {
+        $declaradas = $this->bonificacionesDeclaradas();
+
+        return $this->sustentosVinculados()->get()
+            ->filter(fn (Sustento $sustento): bool => $sustento->bonificacion === null || in_array($sustento->bonificacion, $declaradas, true))
+            ->values();
     }
 }

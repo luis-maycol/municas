@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\TipoBonificacion;
 use App\Models\VersionPostulacion;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
@@ -71,6 +72,10 @@ class GeneradorDeConstancia
             'convocatoria' => Str::limit($texto('convocatoria', 'codigo'), self::LARGOS['convocatoria']),
             'puesto' => Str::limit($texto('puesto', 'cargo'), self::LARGOS['puesto']),
             'nombres' => Str::limit($texto('identidad', 'nombres'), self::LARGOS['nombres']),
+            'bonificaciones' => implode('; ', array_map(
+                fn (array $bonificacion): string => TipoBonificacion::from((string) $bonificacion['tipo'])->etiqueta(),
+                (array) data_get($contenido, 'bonificaciones', []),
+            )) ?: 'Ninguna',
             'dni' => '****'.substr($dni, -4),
             'codigo' => substr($codigo, 0, 5).'-'.substr($codigo, 5),
             'numero' => $version->numero,

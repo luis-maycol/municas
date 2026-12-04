@@ -4,6 +4,7 @@ namespace App\Actions\Postulaciones;
 
 use App\Contracts\FirmadorDocumental;
 use App\Enums\EstadoPostulacion;
+use App\Enums\TipoBonificacion;
 use App\Jobs\GenerarConstancia;
 use App\Models\Aceptacion;
 use App\Models\Convocatoria;
@@ -156,8 +157,8 @@ class ConfirmarPostulacion
                 json_encode($contenido, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
                 $this->huella->calcular($contenido),
                 $ip,
-                0,
-                0,
+                (int) in_array(TipoBonificacion::Discapacidad->value, array_column($contenido['bonificaciones'], 'tipo'), true),
+                (int) in_array(TipoBonificacion::Ffaa->value, array_column($contenido['bonificaciones'], 'tipo'), true),
                 $bloqueada->id,
                 $bloqueada->tenant_id,
                 $bloqueada->postulante_id,
@@ -233,7 +234,7 @@ class ConfirmarPostulacion
      */
     private function registrarVersion(Postulacion $postulacion, VersionPostulacion $version): void
     {
-        $sustentos = $postulacion->sustentosVinculados()->pluck('id')->all();
+        $sustentos = $postulacion->sustentosDelExpediente()->modelKeys();
 
         if ($sustentos !== []) {
             $version->sustentos()->attach($sustentos);

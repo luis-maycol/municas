@@ -44,6 +44,7 @@
         <tr><th>Versión</th><td>{{ $numero }}</td></tr>
         <tr><th>Convocatoria</th><td>{{ $convocatoria }}</td></tr>
         <tr><th>Puesto</th><td>{{ $puesto }}</td></tr>
+        <tr><th>Bonificaciones declaradas</th><td>{{ $bonificaciones }}</td></tr>
         <tr><th>Postulante</th><td>{{ $nombres }}</td></tr>
         <tr><th>DNI</th><td>{{ $dni }}</td></tr>
         <tr><th>Enviada el</th><td>{{ $enviada_en }} (hora de Lima)</td></tr>

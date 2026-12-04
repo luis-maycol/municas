@@ -3,6 +3,7 @@
 namespace App\Actions\Postulaciones;
 
 use App\Enums\EstadoConvocatoria;
+use App\Enums\TipoBonificacion;
 use App\Models\Convocatoria;
 use App\Models\Postulacion;
 use App\Models\Puesto;
@@ -20,12 +21,14 @@ use Illuminate\Validation\ValidationException;
  * un `UPDATE` condicional que sube `revision` solo si la convocatoria sigue en plazo según la hora
  * de la BD (en la misma sentencia) y, si se indica, si el borrador sigue en la revisión que vio
  * el postulante. Corre en una transacción `READ COMMITTED` (`enLecturaConfirmada`): no deja
- * candados sobre la convocatoria. US7 agrega las bonificaciones.
+ * candados sobre la convocatoria.
  */
 class GuardarBorrador
 {
     /** Pide recargar cuando lo marcado ya no es una declaración vigente de la convocatoria. */
     public const string DECLARACION_NO_VIGENTE = 'Esta declaración ya no está vigente o no es de esta convocatoria. Recarga la página y vuelve a leerla.';
+
+    public const string BONIFICACION_INACTIVA = 'Esta convocatoria no otorga esa bonificación.';
 
     public function __construct(
         private readonly RelojDeBaseDeDatos $reloj,
@@ -52,6 +55,52 @@ class GuardarBorrador
             ];
 
             $this->subirRevision($postulacion, $revision, ['borrador' => $borrador]);
+
+            return $this->releer($postulacion);
+        });
+    }
+
+    /**
+     * Bonificaciones de ley marcadas (FR-018): solo las activas en la convocatoria. Desmarcar una
+     * desvincula sus sustentos en la misma transacción que sube la revisión (R-87); la versión
+     * vigente no se toca.
+     *
+     * @param  list<TipoBonificacion>  $marcadas
+     *
+     * @throws ValidationException en `bonificaciones.N`, `revision` o `plazo`
+     */
+    public function bonificaciones(Postulacion $postulacion, int $revision, array $marcadas): Postulacion
+    {
+        $activas = TipoBonificacion::activasEn(Convocatoria::query()->useWritePdo()->findOrFail($postulacion->convocatoria_id));
+        $inactivas = [];
+
+        foreach ($marcadas as $indice => $marcada) {
+            if (! in_array($marcada, $activas, true)) {
+                $inactivas["bonificaciones.{$indice}"] = self::BONIFICACION_INACTIVA;
+            }
+        }
+
+        if ($inactivas !== []) {
+            throw ValidationException::withMessages($inactivas);
+        }
+
+        $valores = array_values(array_map(
+            fn (TipoBonificacion $tipo): string => $tipo->value,
+            array_filter($activas, fn (TipoBonificacion $tipo): bool => in_array($tipo, $marcadas, true)),
+        ));
+
+        return ConfirmarPostulacion::enLecturaConfirmada(function () use ($postulacion, $revision, $valores): Postulacion {
+            $borrador = $this->releer($postulacion)->borrador;
+            $borrador['bonificaciones'] = $valores;
+
+            $this->subirRevision($postulacion, $revision, ['borrador' => $borrador]);
+
+            Sustento::query()
+                ->where('postulacion_id', $postulacion->id)
+                ->whereNotNull('bonificacion')
+                ->whereNotIn('bonificacion', $valores)
+                ->whereNull('desvinculado_en')
+                ->update(['desvinculado_en' => $this->reloj->expresionAhora()]);
 
             return $this->releer($postulacion);
         });
