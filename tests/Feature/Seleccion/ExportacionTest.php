@@ -143,6 +143,6 @@ test('audita la exportación sin datos personales', function () {
         ->and($auditorias[0]->tenant_id)->toBe($this->municipalidad->id)
         ->and($auditorias[0]->actor_id)->toBe($this->rrhh->id)
         ->and($auditorias[0]->sujeto_id)->toBe($this->convocatoria->id)
-        ->and($auditorias[0]->detalle)->toBe(['convocatoria' => convocatoriaFresca($this->convocatoria)->codigo, 'puesto_id' => null])
+        ->and(conClavesOrdenadas($auditorias[0]->detalle))->toBe(conClavesOrdenadas(['convocatoria' => convocatoriaFresca($this->convocatoria)->codigo, 'puesto_id' => null]))
         ->and(json_encode($auditorias[0]->detalle))->not->toContain('45678912')->not->toContain('Quispe');
 });

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Seleccion\ConvocatoriaController;
+use App\Http\Controllers\Seleccion\ExportacionController;
 use App\Http\Controllers\Seleccion\PostulacionController;
 use App\Http\Controllers\Seleccion\SustentoController;
 use Illuminate\Support\Facades\Route;
@@ -23,6 +24,7 @@ Route::get('/', [ConvocatoriaController::class, 'index'])->name('index');
 
 Route::scopeBindings()->whereNumber(['convocatoria', 'postulacion', 'sustento'])->group(function (): void {
     Route::get('convocatorias/{convocatoria}/postulaciones', [PostulacionController::class, 'index'])->name('postulaciones.index');
+    Route::get('convocatorias/{convocatoria}/postulaciones/exportacion', [ExportacionController::class, 'show'])->name('postulaciones.exportar');
     Route::get('convocatorias/{convocatoria}/postulaciones/{postulacion}', [PostulacionController::class, 'show'])->name('postulaciones.show');
     Route::get('convocatorias/{convocatoria}/postulaciones/{postulacion}/sustentos/{sustento}', [SustentoController::class, 'show'])->name('sustentos.show');
 });
