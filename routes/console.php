@@ -20,6 +20,12 @@ Schedule::command('municas:limpiar-documentos-pendientes')
     ->timezone('America/Lima')
     ->withoutOverlapping();
 
+// Sustentos de postulantes que ya no hacen falta (FR-017, R-87): diario a las 03:45 de Lima.
+Schedule::command('municas:limpiar-sustentos')
+    ->dailyAt('03:45')
+    ->timezone('America/Lima')
+    ->withoutOverlapping();
+
 // Transiciones automáticas del cronograma con la hora de la BD (FR-018, R-65): cada minuto.
 Schedule::command('municas:avanzar-convocatorias')
     ->everyMinute()
