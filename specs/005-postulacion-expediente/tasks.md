@@ -533,6 +533,10 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     Se ejecuta en la sesión de carga con la 006.
 
 - [ ] T450 [P] Mejora del selector del perfil (T414, decisión del usuario del 2026-12-01): hoy «Agregar una formación» y «Agregar una experiencia» abren los formularios del perfil en otra pestaña, porque `postulante.formaciones.store` y `postulante.experiencias.store` redirigen al perfil. Permitir volver al asistente tras guardar (p. ej. un destino de regreso validado contra las rutas `postulacion.show`), sin URL escritas a mano y con su prueba.
+- [x] T451 [P] Cambiar el separador del CSV de postulaciones de coma a punto y coma (decisión del usuario del 2026-12-04: Excel en español abre el CSV con comas en una sola columna):
+    - Prueba primero en `tests/Feature/Seleccion/ExportacionTest.php`: la línea de cabecera separa con `;` y `filasDelCsv` lee con `;`.
+    - `app/Services/ExportadorDePostulaciones.php`: `fputcsv` con `separator: ';'`, conservando BOM, comillas y la neutralización de fórmulas.
+    - Actualizar el texto que dice «coma» en FR-032 de `spec.md` y en R-90 de `research.md`.
 - [ ] T443 Crear `specs/005-postulacion-expediente/checklists/verificacion-manual.md` con los escenarios 1 a 19 y los pasos 1 a 5 de «Infraestructura manual» de `quickstart.md`, más la aprobación de T374, con columnas Resultado, Evidencia y Fecha.
 - [ ] T444 🧑 USUARIO Recorrer en local los escenarios 1 a 18 de `quickstart.md` con las cuentas de prueba (las pantallas con sesión las revisa el usuario, Regla 11), con teclado, NVDA o Narrador y Lighthouse a 390, 768 y 1024 px. Revisar la constancia impresa (una página, legible, QR que abre la verificación) y registrar todo en `checklists/verificacion-manual.md` (SC-001, SC-010).
 - [ ] T445 🧑 USUARIO **Servidor**, antes de fusionar la 005 a `main`: instalar el `supervisor-municas.conf` nuevo, ejecutar `supervisorctl reread && supervisorctl update` y comprobar que las colas `verificacion` y `constancias` tienen procesos (paso 2 de «Infraestructura manual», R-94).

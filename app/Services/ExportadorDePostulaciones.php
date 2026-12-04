@@ -12,7 +12,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Lista de postulaciones enviadas en CSV (FR-032, R-90): UTF-8 con BOM para que Excel muestre
- * tildes y eñes, separador coma y una fila por postulación. Se escribe en flujo y por bloques
+ * tildes y eñes, separador punto y coma (el que Excel en español reparte en columnas) y una fila
+ * por postulación. Se escribe en flujo y por bloques
  * (`lazyById()`), sin cargar la convocatoria entera en memoria. Los nombres los escribe el
  * postulante, así que ninguna celda puede llegar a la hoja de cálculo como fórmula.
  */
@@ -89,6 +90,6 @@ class ExportadorDePostulaciones
         fputcsv($salida, array_map(
             fn (string $celda): string => in_array(substr($celda, 0, 1), self::INICIOS_DE_FORMULA, true) ? "'".$celda : $celda,
             $celdas,
-        ), escape: '', eol: "\r\n");
+        ), separator: ';', escape: '', eol: "\r\n");
     }
 }

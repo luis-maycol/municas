@@ -55,7 +55,7 @@ function filasDelCsv(string $csv): array
     rewind($flujo);
     $filas = [];
 
-    while (($fila = fgetcsv($flujo, escape: '')) !== false) {
+    while (($fila = fgetcsv($flujo, separator: ';', escape: '')) !== false) {
         $filas[] = $fila;
     }
 
@@ -66,7 +66,7 @@ function filasDelCsv(string $csv): array
 
 test('descarga un CSV UTF-8 con BOM, la cabecera y una fila por postulación enviada en hora de Lima', function () {
     $maria = exportable(puestoDe($this->convocatoria), 'María Quispe Huamán', '45678912');
-    $juan = exportable(puestoDe($this->convocatoria, 1), 'Juan Ñahui, "Pepe"', '70000001');
+    $juan = exportable(puestoDe($this->convocatoria, 1), 'Juan Ñahui; "Pepe", hijo', '70000001');
     enContextoGlobal(fn () => Postulacion::factory()->de(puestoDe($this->convocatoria))->retirada()->create(['postulante_id' => crearPostulante()->id]));
     enContextoGlobal(fn () => Postulacion::factory()->de(puestoDe($this->convocatoria))->borrador()->create(['postulante_id' => crearPostulante()->id]));
     vencerPlazo($this->convocatoria);
@@ -84,7 +84,10 @@ test('descarga un CSV UTF-8 con BOM, la cabecera y una fila por postulación env
         ->and($filas)->toHaveCount(3)
         ->and($filas[1])->toBe([$maria->codigoVisible(), 'Asistente administrativo', '45678912', 'María Quispe Huamán', $envio, '1', 'Ninguna', 'Sin sustentos'])
         ->and($filas[2][0])->toBe($juan->codigoVisible())
-        ->and($filas[2][3])->toBe('Juan Ñahui, "Pepe"');
+        ->and($filas[2][3])->toBe('Juan Ñahui; "Pepe", hijo')
+        // Excel en español separa las columnas con punto y coma (T451).
+        ->and(explode('
+', substr($csv, 3))[0])->toStartWith('Código;Puesto;DNI;Nombres;');
 });
 
 test('filtra por puesto, y un puesto de otra convocatoria da 404', function () {
