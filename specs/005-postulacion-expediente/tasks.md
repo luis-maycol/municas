@@ -519,7 +519,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 - [x] T439 [P] Ampliar `tests/Feature/Aislamiento/AccesoCruzadoTest.php` y `ColasYConsolaTest.php` (FR-034, SC-005):
     - Cada ruta nueva responde 404 desde otra municipalidad y con la postulación de otro postulante.
     - `VerificarSustento` y `GenerarConstancia` fallan cerrados sin `tenantId`.
-- [ ] T440 [P] Agregar en `deploy/servidor/supervisor-municas.conf` los programas de las colas `verificacion` (2 procesos) y `constancias` (2 procesos), con los mismos usuario, registros y reinicio que el actual, y dejar el actual en `default` (R-94).
+- [x] T440 [P] Agregar en `deploy/servidor/supervisor-municas.conf` los programas de las colas `verificacion` (2 procesos) y `constancias` (2 procesos), con los mismos usuario, registros y reinicio que el actual, y dejar el actual en `default` (R-94).
 - [ ] T441 [P] Agregar a `deploy/servidor/respaldar.sh` el paso «archivos del bucket» (R-95):
     - Ejecuta `rclone copy --immutable r2:municas-archivos archivos-cifrados:`, con el remoto en una variable `MUNICAS_RESPALDO_ARCHIVOS_REMOTO` y el aviso por correo si falla, como los demás pasos.
     - En la cabecera documenta que `archivos-cifrados` es un remoto `crypt` (contenido y nombres cifrados) sobre `r2:municas-respaldos/archivos` y que sus contraseñas viven solo en `~respaldos/.config/rclone/rclone.conf` (600), fuera del repositorio, con una copia fuera del servidor junto a la llave privada de `age`.

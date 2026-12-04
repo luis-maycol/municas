@@ -181,10 +181,11 @@ php artisan queue:retry all               # reintenta todos
 php artisan queue:forget <ID>             # descarta uno que ya no tiene sentido reintentar
 ```
 
-- Antes de reintentar, revisa la causa en `shared/storage/logs/` y en `/var/log/supervisor/municas-cola.log`. Reintentar sin corregir solo vuelve a fallar.
+- Antes de reintentar, revisa la causa en `shared/storage/logs/` y en `/var/log/supervisor/` (`municas-cola.log`, `municas-verificacion.log` y `municas-constancias.log`). Reintentar sin corregir solo vuelve a fallar.
 - Una invitación cuyo enlace ya venció no se reintenta: se envía otra desde el panel.
 - `php artisan queue:prune-failed --hours=720` borra los fallidos de más de 30 días. No uses `queue:flush` sin revisar antes la lista.
-- Para ver si los procesadores trabajan: `sudo supervisorctl status municas-cola:*` (todos `RUNNING`).
+- Para ver si los procesadores trabajan: `sudo supervisorctl status` (todos `RUNNING`). Hay tres grupos de dos procesos: `municas-cola` (cola `default`: correos y avisos), `municas-verificacion` (PDF subidos) y `municas-constancias` (constancias en PDF).
+- Si cambias `deploy/servidor/supervisor-municas.conf`, el despliegue no lo instala solo: cópialo a `/etc/supervisor/conf.d/municas.conf` y ejecuta `sudo supervisorctl reread && sudo supervisorctl update`.
 
 ## Reinicios por actualizaciones de seguridad
 
