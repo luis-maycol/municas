@@ -150,6 +150,41 @@ unset CLAVE
 
 **Si se perdió el servidor**: prepara uno nuevo con el quickstart (fases 4 a 8) y, en el paso 3, envía el contenido a la base `municas` con un usuario con permisos sobre ella. Los archivos se recuperan descifrando en la PC (`age -d -i municas-respaldos.key municas-archivos-<fecha>.tar.gz.age > archivos.tar.gz`), copiando `archivos.tar.gz` con `scp` a `/tmp/` del servidor y, en una sesión SSH normal, con `sudo -u www-data tar -xzf /tmp/archivos.tar.gz -C /var/www/municas/shared/storage && rm /tmp/archivos.tar.gz`; después borra `archivos.tar.gz` de la PC. Se pierden como máximo los datos desde el último respaldo (SC-009).
 
+## Respaldo del bucket `municas-archivos`
+
+El mismo `respaldar.sh` de cada madrugada, después de subir los volcados, ejecuta `rclone copy --immutable r2:municas-archivos archivos-cifrados:` (spec 005, research R-95). `archivos-cifrados` es un remoto **`crypt`** sobre `r2:municas-respaldos/archivos`: en R2 se ven nombres y contenidos cifrados. Solo sube lo nuevo y nunca borra en el destino, así que también conserva lo que la aplicación ya borró. Si falla, llega el correo de siempre con el paso «archivos del bucket».
+
+### Preparación, una sola vez
+
+Hazla **antes** de que el `respaldar.sh` nuevo llegue al servidor; si no, el respaldo avisará un fallo cada noche (los volcados se suben igual).
+
+1. **Cloudflare**: el token del remoto `r2` del usuario `respaldos` necesita leer `municas-archivos`, **sin escritura**, y seguir escribiendo en `municas-respaldos`. El formulario de R2 del panel asigna un solo permiso a todos los buckets de un token, así que no sirve para esto: el token se crea [por la API con dos políticas de acceso](https://developers.cloudflare.com/r2/api/tokens/#create-api-tokens-via-api) (`Workers R2 Storage Bucket Item Write` en `municas-respaldos` y `Workers R2 Storage Bucket Item Read` en `municas-archivos`). Pon sus claves en `[r2]` de `rclone.conf`. No uses un token con escritura sobre `municas-archivos`: un servidor comprometido podría borrar los expedientes.
+2. **Servidor**: crea el remoto cifrado con `sudo -u respaldos -H rclone config` y estas respuestas: `n` (nuevo), nombre `archivos-cifrados`, tipo `crypt`, `remote` = `r2:municas-respaldos/archivos`, `filename_encryption` = `standard`, `directory_name_encryption` = `true`, y deja que genere (`g`) la contraseña y la sal (`password` y `password2`).
+3. **Copia fuera del servidor**: guarda la sección `[archivos-cifrados]` completa junto a la llave privada de `age` (tu gestor de contraseñas). Se ve con `sudo -u respaldos -H rclone config show archivos-cifrados`. Es un secreto: no la pegues en el repositorio ni en un chat. **Sin ella el respaldo no se puede restaurar.**
+4. Comprueba que el archivo sigue siendo privado: `sudo stat -c '%a %U' /home/respaldos/.config/rclone/rclone.conf` (`600 respaldos`).
+5. En las reglas de ciclo de vida de `municas-respaldos`, confirma que solo afectan a `diario/` y `semanal/`: ninguna al prefijo `archivos/` ni al bucket entero.
+
+### Comprobación
+
+**Servidor**, al día siguiente del primer despliegue:
+
+```bash
+sudo journalctl -t municas-respaldo --since today              # termina en «Respaldo terminado.»
+sudo -u respaldos -H rclone ls archivos-cifrados:              # nombres legibles: tenants/…
+sudo -u respaldos -H rclone ls r2:municas-respaldos/archivos   # nombres cifrados
+sudo -u respaldos -H rclone cryptcheck r2:municas-archivos archivos-cifrados: --one-way
+```
+
+### Restauración
+
+Se hace desde tu PC, porque el token del servidor no puede escribir en `municas-archivos`. Crea en el panel un token temporal «Object Read & Write» para `municas-archivos` y `municas-respaldos`, y arma un `rclone.conf` con el remoto `[r2]` (con ese token) y la sección `[archivos-cifrados]` que guardaste. Luego:
+
+```bash
+rclone copy archivos-cifrados: r2:municas-archivos
+```
+
+La copia incluye objetos que la aplicación había borrado (rechazados, reemplazados o sin enviar): vuelven al bucket, pero la base de datos los sigue dando por borrados. Al terminar, revoca el token temporal y borra el `rclone.conf` de la PC.
+
 ## Abrir y volver a cerrar el registro de postulantes
 
 Producción no admite datos personales reales de postulantes hasta el acuerdo de tratamiento de datos: el registro está cerrado (FR-038). Para una demostración se abre de forma temporal y se vuelve a cerrar al terminar (FR-038b).
@@ -263,7 +298,7 @@ El token es «Object Read & Write» limitado al bucket `municas-archivos`. Róta
 
 - **Nunca** se borra a mano un objeto de una convocatoria que salió de borrador: los documentos `verificado` son la versión pública y los reemplazos dejan el anterior (marcado `reemplazado_en`). La aplicación tampoco los borra.
 - La aplicación solo borra: los documentos `pendiente` de más de 24 h (tarea programada, abajo), los `rechazado` al verificarse y los de un borrador que se elimina o se quita.
-- El bucket **no** entra en los respaldos de la 003 (cubren MySQL y `storage/app`). Su respaldo se decide en la 005, con los expedientes; mientras tanto, la durabilidad de R2 y la regla anterior son la protección.
+- El bucket se respalda cada día aparte de los volcados: ver [Respaldo del bucket `municas-archivos`](#respaldo-del-bucket-municas-archivos).
 
 ## Tareas programadas de las convocatorias
 
