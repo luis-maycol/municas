@@ -172,6 +172,15 @@ return [
     'cola_constancias' => 'constancias',
 
     /*
+    | Años, contados desde el cierre de la postulación de la convocatoria, que se conservan
+    | bloqueadas las postulaciones enviadas de una cuenta eliminada antes de que
+    | `municas:suprimir-postulaciones` elimine su contenido personal (FR-040, R-98).
+    | Valor provisional: pendiente de confirmar con un especialista.
+    */
+
+    'postulaciones_retencion_anios' => 5,
+
+    /*
     |--------------------------------------------------------------------------
     | Rangos de IP de Cloudflare
     |--------------------------------------------------------------------------

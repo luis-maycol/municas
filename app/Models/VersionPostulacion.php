@@ -21,7 +21,8 @@ use LogicException;
  * `ConfirmarPostulacion` con el `INSERT ... SELECT` de R-84; nada es asignable en masa. Solo
  * `sello`, `constancia_clave`, `constancia_generada_en` y `constancia_bytes` pasan una vez de
  * nulo a valor: el modelo rechaza cualquier otro cambio, y los `UPDATE` de esas columnas llevan
- * `whereNull`. Sin `updated_at`.
+ * `whereNull`. Sin `updated_at`. La única excepción es la supresión por plazo de retención de
+ * `municas:suprimir-postulaciones` (FR-040, R-98).
  *
  * @property int $id
  * @property int $tenant_id

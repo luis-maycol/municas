@@ -135,6 +135,8 @@ export type ExpedienteEnviado = {
     sello: string | null;
     constancia_lista: boolean;
     puesto: string;
+    /** El contenido personal se eliminó al cumplir el plazo de retención (FR-040). */
+    datos_suprimidos?: boolean;
     identidad: { dni: string; nombres: string; fecha_nacimiento: string };
     requisitos: {
         id: number;

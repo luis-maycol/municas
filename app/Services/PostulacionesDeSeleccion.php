@@ -81,7 +81,9 @@ class PostulacionesDeSeleccion
             'id' => $postulacion->id,
             'codigo' => $postulacion->codigoVisible(),
             'dni' => (string) data_get($version->contenido, 'identidad.dni'),
-            'nombres' => (string) data_get($version->contenido, 'identidad.nombres'),
+            'nombres' => $postulacion->datos_suprimidos_en !== null
+                ? ExpedienteEnviado::DATOS_ELIMINADOS
+                : (string) data_get($version->contenido, 'identidad.nombres'),
             'puesto' => (string) $postulacion->puestoVigente?->cargo,
             'ultimo_envio_en' => $version->enviada_en->utc()->format('Y-m-d\TH:i:s.u\Z'),
             'numero' => $version->numero,

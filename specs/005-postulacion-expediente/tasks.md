@@ -565,7 +565,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 - [x] T453 Prueba en `tests/Feature/Postulantes/EliminacionConPostulacionesTest.php`: al aprobar se borran los borradores y los cambios sin enviar con sus objetos, las enviadas quedan intactas y RRHH las ve, y la verificación pública sigue respondiendo (FR-039).
 - [x] T454 `ResolverEliminacionCuenta` y el trabajo `BorrarArchivos` (deja T453 en verde, R-98).
 - [x] T455 Prueba en `tests/Feature/Console/SuprimirPostulacionesTest.php`: el plazo con la hora de la BD, lo que se suprime, lo que no se toca, la repetición y la verificación pública (FR-040).
-- [ ] T456 `municas:suprimir-postulaciones`, la clave `postulaciones_retencion_anios`, la migración de `datos_suprimidos_en`, la verificación pública y el aviso en selección (deja T455 en verde).
+- [x] T456 `municas:suprimir-postulaciones`, la clave `postulaciones_retencion_anios`, la migración de `datos_suprimidos_en`, la verificación pública y el aviso en selección (deja T455 en verde).
 - [ ] T457 Textos: diálogo de eliminación del perfil, correo del resultado, política de privacidad (versión `2026-12`) y `consentimiento_datos-2026-12`.
 - [ ] T458 Respaldo: regla de ciclo de vida de R2 sobre `archivos/` en `docs/operacion.md`, R-95 y T446 (decisión A).
 

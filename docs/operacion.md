@@ -283,7 +283,7 @@ php artisan queue:forget <ID>             # descarta uno que ya no tiene sentido
 `unattended-upgrades` instala solo las actualizaciones de seguridad de Ubuntu y nunca reinicia solo (research R-43). MySQL viene del repositorio de Oracle, que queda fuera, así que no se actualiza ni se reinicia sin aviso.
 
 1. **Servidor**, cada semana: `cat /var/run/reboot-required.pkgs 2>/dev/null` lista los paquetes que piden reinicio. `apt list --upgradable 2>/dev/null | grep -i mysql` muestra si hay versión nueva de MySQL.
-2. Elige un momento sin cierres de convocatoria (nunca cerca de las 23:59 de Lima) y fuera de las 03:00 a 04:00 de Lima (anonimización y respaldo).
+2. Elige un momento sin cierres de convocatoria (nunca cerca de las 23:59 de Lima) y fuera de las 03:00 a 04:30 de Lima (anonimización, respaldo y limpiezas).
 3. Para MySQL, actualiza con `sudo apt install --only-upgrade mysql-server` justo después de un respaldo correcto.
 4. Reinicia con `sudo reboot`. Al volver: `sudo supervisorctl status` (todo `RUNNING`), `systemctl is-active mysql redis-server php8.3-fpm nginx` y `curl -sI https://<DOMINIO>/up`.
 

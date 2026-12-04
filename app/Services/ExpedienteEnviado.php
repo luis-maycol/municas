@@ -18,12 +18,16 @@ use Illuminate\Support\Collection;
  */
 class ExpedienteEnviado
 {
+    /** Lo que se muestra en lugar del nombre tras la supresión por plazo (FR-040). */
+    public const string DATOS_ELIMINADOS = 'Datos eliminados';
+
     /**
      * @return array<string, mixed>
      */
     public function de(VersionPostulacion $version): array
     {
         $contenido = $version->contenido;
+        $suprimidos = $version->postulacion->datos_suprimidos_en !== null;
         $sustentos = $version->sustentos()->get()->keyBy('id');
 
         return [
@@ -33,9 +37,10 @@ class ExpedienteEnviado
             'sello' => $version->sello,
             'constancia_lista' => $version->constancia_clave !== null,
             'puesto' => (string) data_get($contenido, 'puesto.cargo'),
+            'datos_suprimidos' => $suprimidos,
             'identidad' => [
                 'dni' => (string) data_get($contenido, 'identidad.dni'),
-                'nombres' => (string) data_get($contenido, 'identidad.nombres'),
+                'nombres' => $suprimidos ? self::DATOS_ELIMINADOS : (string) data_get($contenido, 'identidad.nombres'),
                 'fecha_nacimiento' => (string) data_get($contenido, 'identidad.fecha_nacimiento'),
             ],
             'requisitos' => array_values(array_map(

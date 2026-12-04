@@ -3,6 +3,7 @@ import RequisitosEnviados, {
     CLASE_TARJETA,
     ListaDeSustentosEnviados,
 } from '@/components/postulacion/requisitos-enviados';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
     formatearDiaDeCalendario,
     formatearFechaHoraConSegundos,
@@ -40,10 +41,16 @@ export default function ExpedienteDeLaPostulacion({
         { etiqueta: 'Puesto', valor: expediente.puesto },
         { etiqueta: 'Postulante', valor: identidad.nombres },
         { etiqueta: 'DNI', valor: identidad.dni },
-        {
-            etiqueta: 'Fecha de nacimiento',
-            valor: formatearDiaDeCalendario(identidad.fecha_nacimiento),
-        },
+        ...(expediente.datos_suprimidos
+            ? []
+            : [
+                  {
+                      etiqueta: 'Fecha de nacimiento',
+                      valor: formatearDiaDeCalendario(
+                          identidad.fecha_nacimiento,
+                      ),
+                  },
+              ]),
         { etiqueta: 'Versión', valor: String(expediente.numero) },
         {
             etiqueta: 'Enviada el (hora de Lima)',
@@ -87,6 +94,17 @@ export default function ExpedienteDeLaPostulacion({
                         registrada en la auditoría.
                     </p>
                 </header>
+
+                {expediente.datos_suprimidos && (
+                    <Alert variant="warning" role="note">
+                        <AlertTitle>Datos personales eliminados</AlertTitle>
+                        <AlertDescription>
+                            La cuenta se eliminó y se cumplió el plazo de
+                            conservación. Quedan el código, las versiones, las
+                            fechas y las huellas.
+                        </AlertDescription>
+                    </Alert>
+                )}
 
                 <dl className={CLASE_TARJETA}>
                     {datos.map(({ etiqueta, valor, mono }) => (

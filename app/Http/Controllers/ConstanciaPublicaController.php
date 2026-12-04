@@ -21,6 +21,8 @@ use JsonException;
  * corto, así que un código de otra municipalidad responde 404 sin leer entre municipalidades.
  * Recalcula la huella de cada versión desde su `contenido` y su sello, y dice si es la vigente,
  * si fue reemplazada o si la postulación se retiró. Nunca muestra nombres, DNI ni el contenido.
+ * Si el contenido personal ya se suprimió por plazo (FR-040, R-98), comprueba solo el sello, que
+ * cubre el código, el número, la hora del envío y la huella.
  */
 class ConstanciaPublicaController extends Controller
 {
@@ -71,18 +73,23 @@ class ConstanciaPublicaController extends Controller
     }
 
     /**
-     * La huella recalculada desde el contenido guardado y el sello recalculado coinciden.
+     * El sello recalculado coincide y, mientras el contenido se conserve, también su huella.
      */
     private function coincide(Postulacion $postulacion, VersionPostulacion $version, HuellaDeExpediente $huella, FirmadorDocumental $firmador): bool
     {
-        try {
-            $recalculada = $huella->calcular($version->contenido);
-        } catch (InvalidArgumentException|JsonException) {
-            return false;
+        if ($postulacion->datos_suprimidos_en === null) {
+            try {
+                $recalculada = $huella->calcular($version->contenido);
+            } catch (InvalidArgumentException|JsonException) {
+                return false;
+            }
+
+            if (! hash_equals($version->huella_expediente, $recalculada)) {
+                return false;
+            }
         }
 
-        return hash_equals($version->huella_expediente, $recalculada)
-            && $version->sello !== null
+        return $version->sello !== null
             && $firmador->verificar(new DatosDeConstancia(
                 codigo: $postulacion->codigo,
                 numero: $version->numero,

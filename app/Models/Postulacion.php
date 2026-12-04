@@ -42,6 +42,7 @@ use Illuminate\Support\Carbon;
  * @property CarbonImmutable|null $primer_envio_en
  * @property CarbonImmutable|null $ultimo_envio_en
  * @property CarbonImmutable|null $retirada_en
+ * @property CarbonImmutable|null $datos_suprimidos_en
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Municipalidad $municipalidad
@@ -140,6 +141,7 @@ class Postulacion extends Model
             'primer_envio_en' => 'immutable_datetime',
             'ultimo_envio_en' => 'immutable_datetime',
             'retirada_en' => 'immutable_datetime',
+            'datos_suprimidos_en' => 'immutable_datetime',
         ];
     }
 

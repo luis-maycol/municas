@@ -96,3 +96,33 @@ test('las aceptaciones llevan su versión y su huella', () => {
     expect(html).toContain('b'.repeat(64));
     expect(html).toContain('c'.repeat(64));
 });
+
+test('con los datos suprimidos lo avisa y no muestra fecha de nacimiento (FR-040)', () => {
+    const suprimido = renderToStaticMarkup(
+        <ExpedienteDeSeleccion
+            convocatoria={{ id: 9, codigo: 'CAS 006-2026' }}
+            postulacion={{ id: 41, codigo: 'ABCDE-12345' }}
+            expediente={{
+                numero: 1,
+                enviada_en: '2026-12-15T04:59:58.000000Z',
+                huella: 'a'.repeat(64),
+                sello: 'sello-1',
+                constancia_lista: false,
+                puesto: 'Chofer',
+                datos_suprimidos: true,
+                identidad: {
+                    dni: '',
+                    nombres: 'Datos eliminados',
+                    fecha_nacimiento: '',
+                },
+                requisitos: [],
+                bonificaciones: [],
+                aceptaciones: [],
+            }}
+        />,
+    );
+
+    expect(suprimido).toContain('Datos eliminados');
+    expect(suprimido).toContain('se cumplió el plazo de conservación');
+    expect(suprimido).not.toContain('Fecha de nacimiento');
+});
