@@ -487,7 +487,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
 ### Tests for User Story 7 ⚠️
 
-- [ ] T434 [P] [US7] Prueba `tests/Feature/Postulaciones/BonificacionesTest.php` (rojo hasta T435) (FR-018):
+- [x] T434 [P] [US7] Prueba `tests/Feature/Postulaciones/BonificacionesTest.php` (rojo hasta T435) (FR-018):
     - Solo se ofrecen las bonificaciones activas en la convocatoria.
     - Una bonificación marcada sin sustento bloquea el envío.
     - Una bonificación inactiva enviada por manipulación da 422.
