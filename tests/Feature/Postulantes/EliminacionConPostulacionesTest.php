@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\EstadoConvocatoria;
 use App\Enums\EstadoSolicitud;
 use App\Jobs\BorrarArchivos;
 use App\Models\Convocatoria;
@@ -8,15 +9,19 @@ use App\Models\Postulacion;
 use App\Models\Postulante;
 use App\Models\SolicitudEliminacionCuenta;
 use App\Models\Sustento;
+use App\Notifications\EliminacionCuentaResuelta;
 use App\Services\MunicipalidadActual;
 use Database\Factories\SustentoFactory;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 
 // T453: qué pasa con las postulaciones al aprobar la eliminación de la cuenta (FR-039, R-98).
 // Lo nunca enviado se borra; lo enviado queda intacto, solo para quien lo necesita.
+// T459: mientras haya una postulación enviada en una convocatoria abierta, ni se solicita ni se
+// aprueba (R-98). Las retiradas no bloquean.
 
 beforeEach(function () {
     Notification::fake();
@@ -30,6 +35,35 @@ beforeEach(function () {
     $this->enBorrador = convocatoriaAbierta($this->municipalidad);
     $this->postulante = crearPostulante(datos: ['dni' => '45678912', 'nombres' => 'Ana Quispe Huamán']);
 });
+
+const MOTIVO_PARA_EL_POSTULANTE = 'Tienes postulaciones enviadas en convocatorias abiertas. Retíralas o espera a que cierren para eliminar tu cuenta.';
+
+const MOTIVO_PARA_EL_SUPER_ADMIN = 'No se puede aprobar: tiene postulaciones enviadas en convocatorias abiertas. Podrá aprobarse cuando las retire o cuando cierren.';
+
+/**
+ * Vence el plazo con la hora de la BD.
+ */
+function vencerPlazo(Convocatoria $convocatoria): void
+{
+    enContextoGlobal(fn () => Convocatoria::query()->whereKey($convocatoria->id)->update(['postulacion_cierre_en' => horaDeLaBd()->subMicrosecond()]));
+    app(MunicipalidadActual::class)->limpiar();
+}
+
+function retirarSinPasarPorLaRuta(Postulacion $postulacion): void
+{
+    enContextoGlobal(fn () => $postulacion->forceFill([
+        'estado' => 'retirada',
+        'revision' => $postulacion->revision + 1,
+        'retirada_en' => horaDeLaBd(),
+    ])->save());
+}
+
+function pedirEliminacion(Postulante $postulante): TestResponse
+{
+    app(MunicipalidadActual::class)->limpiar();
+
+    return test()->actingAs($postulante->user)->post(route('postulante.perfil.eliminacion.store'), ['motivo' => 'Ya no la usaré.']);
+}
 
 /**
  * Borrador completo con los objetos de sus sustentos en el disco.
@@ -104,6 +138,7 @@ test('al aprobar la postulación enviada queda intacta y solo se borra lo que no
     $enviados = array_column(sustentosGuardados($postulacion), 'clave');
     $contenido = versionesDe($postulacion)[0]->contenido;
     $sinEnviar = sustentoSinEnviar($postulacion);
+    vencerPlazo($this->enviada);
 
     resolverEliminacion($this->postulante);
 
@@ -119,11 +154,7 @@ test('al aprobar la postulación enviada queda intacta y solo se borra lo que no
 
 test('una postulación retirada tiene versiones y se conserva como enviada', function () {
     $postulacion = enviadaConObjetos($this->postulante, $this->enviada);
-    enContextoGlobal(fn () => $postulacion->forceFill([
-        'estado' => 'retirada',
-        'revision' => $postulacion->revision + 1,
-        'retirada_en' => horaDeLaBd(),
-    ])->save());
+    retirarSinPasarPorLaRuta($postulacion);
 
     resolverEliminacion($this->postulante);
 
@@ -162,14 +193,13 @@ test('los archivos se borran en cola con el tenant explícito', function () {
         && $trabajo->claves === $claves);
 });
 
-test('RRHH sigue viendo el expediente bloqueado después del cierre y la constancia sigue verificándose', function () {
+test('RRHH sigue viendo el expediente bloqueado y la constancia sigue verificándose', function () {
     $postulacion = enviadaConObjetos($this->postulante, $this->enviada);
     $sustento = sustentosGuardados($postulacion)[0];
     $rrhh = rrhhDeConvocatorias($this->municipalidad);
 
+    vencerPlazo($this->enviada);
     resolverEliminacion($this->postulante);
-    enContextoGlobal(fn () => Convocatoria::query()->whereKey($this->enviada->id)->update(['postulacion_cierre_en' => horaDeLaBd()->subMicrosecond()]));
-    app(MunicipalidadActual::class)->limpiar();
 
     $slug = $this->municipalidad->slug;
 
@@ -191,4 +221,74 @@ test('RRHH sigue viendo el expediente bloqueado después del cierre y la constan
         ->assertInertia(fn (Assert $pagina) => $pagina
             ->where('integridad', true)
             ->where('versiones.0.estado', 'vigente'));
+});
+
+test('con una postulación enviada en una convocatoria abierta no se puede solicitar', function () {
+    enviadaConObjetos($this->postulante, $this->enviada);
+
+    pedirEliminacion($this->postulante)->assertSessionHasErrors(['motivo' => MOTIVO_PARA_EL_POSTULANTE]);
+
+    expect(SolicitudEliminacionCuenta::query()->where('postulante_id', $this->postulante->id)->exists())->toBeFalse();
+});
+
+test('se puede solicitar si la enviada ya no está en una convocatoria abierta', function (string $caso) {
+    $postulacion = enviadaConObjetos($this->postulante, $this->enviada);
+
+    match ($caso) {
+        'retirada' => retirarSinPasarPorLaRuta($postulacion),
+        'cerrada' => vencerPlazo($this->enviada),
+        'cancelada' => enContextoGlobal(fn () => Convocatoria::query()->whereKey($this->enviada->id)->update(['estado' => EstadoConvocatoria::Cancelada, 'cancelada_en' => horaDeLaBd()])),
+    };
+
+    pedirEliminacion($this->postulante)->assertSessionHasNoErrors();
+
+    expect(SolicitudEliminacionCuenta::query()->where('postulante_id', $this->postulante->id)->count())->toBe(1);
+})->with(['retirada', 'cerrada', 'cancelada']);
+
+test('un borrador en una convocatoria abierta no bloquea la solicitud', function () {
+    borradorConObjetos($this->postulante, $this->enBorrador);
+
+    pedirEliminacion($this->postulante)->assertSessionHasNoErrors();
+});
+
+test('el Súper Admin no puede aprobarla mientras siga abierta y ve el motivo', function () {
+    enviadaConObjetos($this->postulante, $this->enviada);
+    $borrador = borradorConObjetos($this->postulante, $this->enBorrador);
+    $solicitud = SolicitudEliminacionCuenta::factory()->for($this->postulante)->create(['estado' => EstadoSolicitud::Pendiente]);
+    app(MunicipalidadActual::class)->limpiar();
+    $superAdmin = superAdminConDobleFactor();
+
+    $this->actingAs($superAdmin)->get(route('admin.eliminaciones.index'))
+        ->assertInertia(fn (Assert $pagina) => $pagina->where('solicitudes.data.0.bloqueo', MOTIVO_PARA_EL_SUPER_ADMIN));
+
+    $this->patch(route('admin.eliminaciones.update', $solicitud), ['estado' => 'aprobada'])
+        ->assertSessionHasErrors(['estado' => MOTIVO_PARA_EL_SUPER_ADMIN]);
+
+    expect($solicitud->fresh()->estado)->toBe(EstadoSolicitud::Pendiente)
+        ->and(Postulante::query()->findOrFail($this->postulante->id)->dni)->toBe('45678912')
+        ->and(postulacionDe($this->postulante, $this->enBorrador))->not->toBeNull();
+    Storage::disk('archivos')->assertExists(array_column(sustentosGuardados($borrador), 'clave'));
+    Notification::assertNothingSentTo($this->postulante->user);
+    Notification::assertSentOnDemandTimes(EliminacionCuentaResuelta::class, 0);
+});
+
+test('mientras esté bloqueada, el Súper Admin sí puede rechazarla', function () {
+    enviadaConObjetos($this->postulante, $this->enviada);
+
+    resolverEliminacion($this->postulante, 'rechazada');
+
+    expect(SolicitudEliminacionCuenta::query()->where('postulante_id', $this->postulante->id)->sole()->estado)->toBe(EstadoSolicitud::Rechazada);
+});
+
+test('el perfil y la revisión saben si la eliminación está bloqueada', function () {
+    app(MunicipalidadActual::class)->limpiar();
+    $this->actingAs($this->postulante->user)->get(route('postulante.perfil.show'))
+        ->assertInertia(fn (Assert $pagina) => $pagina->where('eliminacionBloqueada', null));
+
+    auth()->logout();
+    enviadaConObjetos($this->postulante, $this->enviada);
+    app(MunicipalidadActual::class)->limpiar();
+
+    $this->actingAs($this->postulante->user)->get(route('postulante.perfil.show'))
+        ->assertInertia(fn (Assert $pagina) => $pagina->where('eliminacionBloqueada', MOTIVO_PARA_EL_POSTULANTE));
 });
