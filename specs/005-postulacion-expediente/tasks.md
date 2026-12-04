@@ -537,7 +537,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     - Prueba primero en `tests/Feature/Seleccion/ExportacionTest.php`: la línea de cabecera separa con `;` y `filasDelCsv` lee con `;`.
     - `app/Services/ExportadorDePostulaciones.php`: `fputcsv` con `separator: ';'`, conservando BOM, comillas y la neutralización de fórmulas.
     - Actualizar el texto que dice «coma» en FR-032 de `spec.md` y en R-90 de `research.md`.
-- [ ] T443 Crear `specs/005-postulacion-expediente/checklists/verificacion-manual.md` con los escenarios 1 a 19 y los pasos 1 a 5 de «Infraestructura manual» de `quickstart.md`, más la aprobación de T374, con columnas Resultado, Evidencia y Fecha.
+- [x] T443 Crear `specs/005-postulacion-expediente/checklists/verificacion-manual.md` con los escenarios 1 a 19 y los pasos 1 a 5 de «Infraestructura manual» de `quickstart.md`, más la aprobación de T374, con columnas Resultado, Evidencia y Fecha.
 - [ ] T444 🧑 USUARIO Recorrer en local los escenarios 1 a 18 de `quickstart.md` con las cuentas de prueba (las pantallas con sesión las revisa el usuario, Regla 11), con teclado, NVDA o Narrador y Lighthouse a 390, 768 y 1024 px. Revisar la constancia impresa (una página, legible, QR que abre la verificación) y registrar todo en `checklists/verificacion-manual.md` (SC-001, SC-010).
 - [ ] T445 🧑 USUARIO **Servidor**, antes de fusionar la 005 a `main`: instalar el `supervisor-municas.conf` nuevo, ejecutar `supervisorctl reread && supervisorctl update` y comprobar que las colas `verificacion` y `constancias` tienen procesos (paso 2 de «Infraestructura manual», R-94).
 - [ ] T446 🧑 USUARIO **Cloudflare y servidor**, respaldo de `municas-archivos` (paso 3 de «Infraestructura manual», R-95):
