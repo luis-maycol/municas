@@ -442,7 +442,7 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
 
 ### Tests for User Story 6 ⚠️
 
-- [ ] T428 [P] [US6] Prueba `tests/Feature/Seleccion/PostulacionesTest.php` (rojo hasta T431) (FR-029 a FR-031, FR-033, FR-035, SC-006, R-90):
+- [x] T428 [P] [US6] Prueba `tests/Feature/Seleccion/PostulacionesTest.php` (rojo hasta T431) (FR-029 a FR-031, FR-033, FR-035, SC-006, R-90):
     - **Antes del cierre**: RRHH ve solo el `conteo` por puesto, el total y las retiradas, sin nombres; la lista y el expediente dan 403; el evaluador del comité recibe 403.
     - **Después del cierre**, por la hora de la BD aunque el estado guardado siga en `en_postulacion`:
         - La lista por puesto muestra código, DNI, nombres, envío en hora de Lima, número, bonificaciones y estado de los sustentos.
