@@ -12,7 +12,8 @@ use App\Services\MetricasDeUso;
 
 test('Mi plan envía el plan contratado con periodo, precio pactado y límites, y el uso frente a cada límite', function () {
     $basico = planDeCambio('Básico', ['max_usuarios' => 5, 'max_convocatorias_activas' => 2, 'max_almacenamiento_mb' => 2048]);
-    [$municipalidad, $rrhh] = municipalidadEnPlan($basico, PeriodoContratado::Trimestral, ['almacenamiento_usado_bytes' => 3 * 1024 * 1024]);
+    [$municipalidad, $rrhh] = municipalidadEnPlan($basico, PeriodoContratado::Trimestral);
+    ocuparAlmacenamiento($municipalidad, 3 * 1024 * 1024);
     crearUsuarioGlobal(User::factory()->evaluador($municipalidad));
     consultarSinAislamiento(fn () => Invitacion::factory()->create(['tenant_id' => $municipalidad->id]));
 

@@ -80,6 +80,8 @@ type Props = {
     topes: { formaciones: number; experiencias: number };
     correccionesPendientes: CorreccionPendiente[];
     eliminacionPendiente: boolean;
+    /** Por qué todavía no puede eliminar su cuenta, o nulo (R-98). */
+    eliminacionBloqueada: string | null;
     estadoVerificacion: string | null;
 };
 
@@ -608,7 +610,13 @@ function Experiencias({
     );
 }
 
-function EliminarCuenta({ pendiente }: { pendiente: boolean }) {
+export function EliminarCuenta({
+    pendiente,
+    bloqueo,
+}: {
+    pendiente: boolean;
+    bloqueo: string | null;
+}) {
     return (
         <section aria-labelledby="cuenta-titulo" className={CLASE_TARJETA}>
             <h2
@@ -618,9 +626,10 @@ function EliminarCuenta({ pendiente }: { pendiente: boolean }) {
                 Eliminar mi cuenta
             </h2>
             <p className="mb-4 max-w-[600px] text-cuerpo text-foreground">
-                Se anonimizarán tus datos personales y no podrás volver a
-                ingresar. Tu historial de postulaciones enviadas se conserva sin
-                identificarte. Un administrador revisará la solicitud.
+                Tus datos de perfil y tus borradores se eliminan de la
+                aplicación y no podrás volver a ingresar. Las postulaciones que
+                enviaste se conservan bloqueadas por el plazo del proceso y
+                luego se eliminan. Un administrador revisará la solicitud.
             </p>
 
             {pendiente ? (
@@ -628,11 +637,15 @@ function EliminarCuenta({ pendiente }: { pendiente: boolean }) {
                     Tu solicitud de eliminación está en revisión. Te avisaremos
                     por correo cuando la resolvamos.
                 </p>
+            ) : bloqueo ? (
+                <p className="rounded-lg border border-border bg-muted p-4 text-cuerpo">
+                    {bloqueo}
+                </p>
             ) : (
                 <DialogoDeAccion
                     disparador="Solicitar eliminación"
                     titulo="¿Solicitar la eliminación de tu cuenta?"
-                    descripcion="Si se aprueba, se borrarán tu DNI, tus nombres, tu correo, tu celular, tu formación y tu experiencia, y ya no podrás iniciar sesión. No se puede deshacer."
+                    descripcion="Si se aprueba, se eliminan de la aplicación los datos de tu perfil (DNI, nombres, correo, celular, formación y experiencia) y tus borradores sin enviar, y ya no podrás iniciar sesión. Las postulaciones que enviaste, con sus documentos, quedan bloqueadas: solo las ve quien las necesita para el concurso y la auditoría, y se eliminan al cumplir el plazo de conservación. Las copias de respaldo cifradas de lo eliminado se eliminan automáticamente en un máximo de 30 días. No se puede deshacer."
                     accion={solicitarEliminacion.form()}
                     etiquetaConfirmar="Solicitar eliminación"
                     peligro
@@ -723,6 +736,7 @@ export default function PerfilDelPostulante({
     topes,
     correccionesPendientes,
     eliminacionPendiente,
+    eliminacionBloqueada,
     estadoVerificacion,
 }: Props) {
     return (
@@ -759,7 +773,10 @@ export default function PerfilDelPostulante({
                     experiencias={experiencias}
                     tope={topes.experiencias}
                 />
-                <EliminarCuenta pendiente={eliminacionPendiente} />
+                <EliminarCuenta
+                    pendiente={eliminacionPendiente}
+                    bloqueo={eliminacionBloqueada}
+                />
             </div>
         </>
     );

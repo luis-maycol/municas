@@ -20,6 +20,6 @@ class DocumentoPublicoController extends Controller
 
         abort_if($descargable === null, 404);
 
-        return redirect()->away($almacen->urlDeDescarga($descargable))->header('Cache-Control', 'no-store');
+        return redirect()->away($almacen->urlDeDescarga($descargable->clave, $descargable->nombre))->header('Cache-Control', 'no-store');
     }
 }

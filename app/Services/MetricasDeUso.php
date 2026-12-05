@@ -7,9 +7,9 @@ use App\Models\Plan;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * Métricas de uso por municipalidad para el Súper Admin (FR-016, R-08, R-20). Solo lee
- * columnas de la entidad y agregados (`COUNT` y la suma de bytes que ya guarda
- * `almacenamiento_usado_bytes`): nunca datos de postulantes ni de expedientes.
+ * Métricas de uso por municipalidad para el Súper Admin y «Mi plan» (FR-016, R-08, R-20). Solo
+ * lee columnas de la entidad y agregados (`COUNT` y la suma de bytes de `UsoDeAlmacenamiento`,
+ * feature 005, R-92): nunca datos de postulantes ni de expedientes.
  *
  * Son consultas de lectura que no deciden estado: van a la réplica (Regla 6). Los límites de
  * las altas se validan contra el Primary en `LimitesDelPlan`.
@@ -27,7 +27,10 @@ class MetricasDeUso
 {
     private const BYTES_POR_MB = 1024 * 1024;
 
-    public function __construct(private readonly LimitesDelPlan $limitesDelPlan) {}
+    public function __construct(
+        private readonly LimitesDelPlan $limitesDelPlan,
+        private readonly UsoDeAlmacenamiento $usoDeAlmacenamiento,
+    ) {}
 
     /**
      * @return Metricas
@@ -52,6 +55,7 @@ class MetricasDeUso
             'convocatorias as convocatorias_activas' => fn ($consulta) => $this->limitesDelPlan->soloConvocatoriasActivas($consulta),
         ]);
 
+        $bytes = $this->usoDeAlmacenamiento->porMunicipalidades($municipalidades);
         $metricas = [];
 
         foreach ($municipalidades as $municipalidad) {
@@ -63,7 +67,7 @@ class MetricasDeUso
                 'usuarios_activos' => $activos,
                 'invitaciones_pendientes' => $pendientes,
                 'convocatorias_activas' => (int) $municipalidad->getAttribute('convocatorias_activas'),
-                'almacenamiento_bytes' => $municipalidad->almacenamiento_usado_bytes,
+                'almacenamiento_bytes' => $bytes[$municipalidad->id] ?? 0,
                 'plan' => [
                     'nombre' => $municipalidad->plan->nombre,
                     'max_usuarios' => $municipalidad->plan->max_usuarios,

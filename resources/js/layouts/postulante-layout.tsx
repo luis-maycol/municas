@@ -5,6 +5,7 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn } from '@/lib/utils';
 import { logout } from '@/routes';
 import { show as perfil } from '@/routes/postulante/perfil';
+import { index as misPostulaciones } from '@/routes/postulante/postulaciones';
 import { edit as seguridad } from '@/routes/security';
 
 const CLASE_ENLACE =
@@ -22,12 +23,17 @@ export default function PostulanteLayout({
     children: ReactNode;
 }) {
     const { auth } = usePage().props;
-    const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
+    const { currentUrl, isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
 
     const enPerfil =
         isCurrentOrParentUrl('/postulante/perfil') ||
         isCurrentOrParentUrl('/postulante/formaciones') ||
         isCurrentOrParentUrl('/postulante/experiencias');
+
+    // La lista y el asistente de cada postulación.
+    const enPostulaciones =
+        isCurrentUrl(misPostulaciones()) ||
+        /\/postulacion(\/|$)/.test(currentUrl);
 
     // Configuración de la cuenta (settings/*): contraseña, doble factor y llaves de acceso.
     const enSeguridad = isCurrentOrParentUrl('/settings');
@@ -47,6 +53,22 @@ export default function PostulanteLayout({
 
                     <nav aria-label="Principal">
                         <ul className="flex flex-wrap gap-1">
+                            <li>
+                                <Link
+                                    href={misPostulaciones()}
+                                    aria-current={
+                                        isCurrentUrl(misPostulaciones())
+                                            ? 'page'
+                                            : undefined
+                                    }
+                                    className={cn(
+                                        CLASE_ENLACE,
+                                        enPostulaciones && CLASE_ENLACE_ACTIVO,
+                                    )}
+                                >
+                                    Mis postulaciones
+                                </Link>
+                            </li>
                             <li>
                                 <Link
                                     href={perfil()}

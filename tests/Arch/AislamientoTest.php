@@ -89,6 +89,8 @@ test('sinAislamiento() solo se usa en la lista cerrada de llamadores', function 
         'app/Services/MunicipalidadActual.php',
         // ADR-09: lectura pública de convocatorias.
         'app/Services/CatalogoDeConvocatorias.php',
+        // ADR-10: «Mis postulaciones» y los puertos de la 001 y la 002, filtrados por postulante.
+        'app/Services/PostulacionesDelPostulante.php',
     ]))->toBe([]);
 });
 
@@ -98,10 +100,12 @@ test('withoutGlobalScope(s) solo se usa en BelongsToTenant', function () {
     ]))->toBe([]);
 });
 
-test('el SQL crudo y CURRENT_TIMESTAMP solo aparecen en RelojDeBaseDeDatos y AceptarInvitacion', function () {
+test('el SQL crudo y CURRENT_TIMESTAMP solo aparecen en RelojDeBaseDeDatos, AceptarInvitacion y ConfirmarPostulacion', function () {
     expect(infractores(['DB::table(', 'DB::select', 'DB::statement(', 'DB::raw(', 'whereRaw(', 'CURRENT_TIMESTAMP'], [
         'app/Services/RelojDeBaseDeDatos.php',
         'app/Actions/Invitaciones/AceptarInvitacion.php',
+        // R-84: el INSERT ... SELECT del envío con la hora de la BD y tenant_id explícito.
+        'app/Actions/Postulaciones/ConfirmarPostulacion.php',
     ]))->toBe([]);
 });
 
@@ -188,7 +192,8 @@ describe('modelos con tenant', function () {
     });
 
     test('todo modelo de app/Models usa BelongsToTenant salvo la lista cerrada de modelos de plataforma', function () {
-        // R-79: los modelos globales de la 001 a la 003, más el catálogo del INEI de la 004.
+        // R-79: los modelos globales de la 001 a la 003, más el catálogo del INEI de la 004
+        // y los textos legales de la 005 (R-96).
         $plataforma = [
             'App\Models\CambioCorreo',
             'App\Models\Departamento',
@@ -202,6 +207,8 @@ describe('modelos con tenant', function () {
             'App\Models\SolicitudCorreccionIdentidad',
             'App\Models\SolicitudDemo',
             'App\Models\SolicitudEliminacionCuenta',
+            // R-89: textos legales versionados de la plataforma (feature 005).
+            'App\Models\TextoLegal',
         ];
 
         $infractores = collect(clasesDe('Models'))
@@ -247,16 +254,25 @@ describe('ContextoGlobal', function () {
             ->and($inexistentes)->toBe([]);
     });
 
-    test('solo el grupo /postulante declara rol:postulante, seguido de contexto.acotado', function () {
+    // R-82 (ajuste aprobado el 2026-11-30): también la postulación con municipalidad en la ruta,
+    // siempre que `municipalidad` fije el tenant antes de `rol:postulante`.
+    test('rol:postulante solo aparece en /postulante (seguido de contexto.acotado) y en la postulación con municipalidad', function () {
         $infractores = collect(Route::getRoutes()->getRoutes())
             ->filter(fn (LaravelRoute $ruta): bool => in_array('rol:postulante', $ruta->gatherMiddleware(), true))
             ->map(function (LaravelRoute $ruta): ?string {
                 $middleware = $ruta->gatherMiddleware();
                 $posicionDelRol = array_search('rol:postulante', $middleware, true);
                 $posicionDelContexto = array_search('contexto.acotado', $middleware, true);
+                $posicionDeLaMunicipalidad = array_search('municipalidad', $middleware, true);
+
+                if (Str::is('{municipalidad}/convocatorias/{convocatoria}/postulacion*', $ruta->uri())) {
+                    return $posicionDeLaMunicipalidad === false || $posicionDeLaMunicipalidad > $posicionDelRol
+                        ? "{$ruta->uri()}: no declara municipalidad antes de rol:postulante"
+                        : null;
+                }
 
                 return match (true) {
-                    ! Str::startsWith($ruta->uri(), 'postulante') => "{$ruta->uri()}: declara rol:postulante fuera de /postulante",
+                    ! Str::startsWith($ruta->uri(), 'postulante') => "{$ruta->uri()}: declara rol:postulante fuera de /postulante y de la postulación",
                     $posicionDelContexto === false || $posicionDelContexto < $posicionDelRol => "{$ruta->uri()}: no declara contexto.acotado tras rol:postulante",
                     default => null,
                 };
@@ -301,5 +317,56 @@ describe('notificaciones y jobs', function () {
             ->all();
 
         expect($infractores)->toBe([]);
+    });
+});
+
+/**
+ * Lista "ruta: coincidencia" del patrón en los archivos de app/ indicados. Falla si alguna de
+ * las rutas (admiten comodines) no encuentra archivos, para que mover uno no apague la regla.
+ *
+ * @param  list<string>  $rutas
+ * @return list<string>
+ */
+function usosEn(array $rutas, string $patron): array
+{
+    $codigo = codigoDeApp();
+    $usos = [];
+
+    foreach ($rutas as $ruta) {
+        $archivos = array_filter($codigo, fn (string $archivo): bool => Str::is($ruta, $archivo), ARRAY_FILTER_USE_KEY);
+
+        expect($archivos)->not->toBeEmpty("No hay archivos en {$ruta}");
+
+        foreach ($archivos as $archivo => $contenido) {
+            preg_match_all($patron, $contenido, $coincidencias);
+
+            foreach ($coincidencias[0] as $coincidencia) {
+                $usos[] = "{$archivo}: {$coincidencia}";
+            }
+        }
+    }
+
+    return $usos;
+}
+
+describe('postulaciones (feature 005)', function () {
+    // R-82: lo del postulante sale de su cuenta (`delPostulanteEn()` y relaciones), nunca de
+    // una consulta que parta de un ID de la petición.
+    test('la postulación del postulante no se consulta de forma estática desde sus controladores ni peticiones', function () {
+        expect(usosEn([
+            'app/Http/Controllers/Postulacion/*',
+            'app/Http/Controllers/Postulante/PostulacionController.php',
+            'app/Http/Requests/Postulacion/*',
+        ], '/\b(Postulacion|VersionPostulacion|Sustento|Aceptacion)::(query|find|where)\w*/'))->toBe([]);
+    });
+
+    // R-93: ningún dato de postulaciones se guarda en caché.
+    test('las pantallas con datos de postulaciones no usan Cache::', function () {
+        expect(usosEn([
+            'app/Http/Controllers/Postulacion/*',
+            'app/Http/Controllers/Seleccion/*',
+            'app/Http/Controllers/ConstanciaPublicaController.php',
+            'app/Services/PostulacionesDelPostulante.php',
+        ], '/\bCache::\w*/'))->toBe([]);
     });
 });

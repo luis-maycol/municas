@@ -1,4 +1,5 @@
 import { Form, Link } from '@inertiajs/react';
+import type { InertiaLinkProps } from '@inertiajs/react';
 import { useState } from 'react';
 import InputError from '@/components/input-error';
 import {
@@ -30,6 +31,8 @@ type Props = {
     experiencia?: DatosDeExperiencia;
     etiquetaDelBoton: string;
     deshabilitado?: boolean;
+    /** Adónde lleva «Cancelar»; por defecto, al perfil. */
+    volverA?: InertiaLinkProps['href'];
 };
 
 /**
@@ -42,6 +45,7 @@ export default function ExperienciaFormulario({
     experiencia,
     etiquetaDelBoton,
     deshabilitado = false,
+    volverA = perfil(),
 }: Props) {
     const [esActual, setEsActual] = useState(experiencia?.actual ?? false);
 
@@ -222,7 +226,7 @@ export default function ExperienciaFormulario({
                                 asChild
                                 className="w-full sm:w-auto"
                             >
-                                <Link href={perfil()}>Cancelar</Link>
+                                <Link href={volverA}>Cancelar</Link>
                             </Button>
                             <Button
                                 type="submit"

@@ -70,7 +70,13 @@ test('toda ruta web que escribe exige el token o el mismo origen', function () {
         ->filter(fn (Ruta $ruta) => in_array('web', $ruta->gatherMiddleware(), true))
         ->flatMap(fn (Ruta $ruta) => collect($ruta->methods())
             ->reject(fn (string $metodo) => in_array($metodo, ['GET', 'HEAD', 'OPTIONS'], true))
-            ->map(fn (string $metodo) => [$metodo, preg_replace('/\{[^}]+\}/', '1', $ruta->uri())]));
+            // Cada parámetro vale `1`, salvo que su restricción `where` no lo admita (p. ej. el
+            // identificador corto de la postulación de la 005): entonces, uno que la cumpla.
+            ->map(fn (string $metodo) => [$metodo, preg_replace_callback('/\{([^}:?]+)[^}]*\}/', function (array $parametro) use ($ruta): string {
+                $patron = $ruta->wheres[$parametro[1]] ?? null;
+
+                return $patron === null || preg_match('#^(?:'.$patron.')$#', '1') === 1 ? '1' : 'm01';
+            }, $ruta->uri())]));
 
     expect($rutas)->not->toBeEmpty();
 

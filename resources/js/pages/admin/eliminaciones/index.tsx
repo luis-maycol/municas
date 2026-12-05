@@ -12,6 +12,8 @@ type Solicitud = {
     motivo: string | null;
     postulante: { dni: string; nombres: string };
     solicitada_en: string | null;
+    /** Por qué todavía no se puede aprobar, o nulo (R-98). */
+    bloqueo: string | null;
 };
 
 type Props = {
@@ -51,6 +53,14 @@ function Acciones({
             anchoCompleto={anchoCompleto}
         />
     );
+}
+
+function Bloqueo({ bloqueo }: { bloqueo: string | null }) {
+    return bloqueo ? (
+        <p className="mt-2 rounded-lg border border-border bg-muted p-2 text-celda">
+            {bloqueo}
+        </p>
+    ) : null;
 }
 
 function Motivo({ motivo }: { motivo: string | null }) {
@@ -111,6 +121,7 @@ export default function EliminacionesDeCuenta({ solicitudes }: Props) {
                                         </span>
                                         <Motivo motivo={solicitud.motivo} />
                                     </p>
+                                    <Bloqueo bloqueo={solicitud.bloqueo} />
                                     {solicitud.solicitada_en && (
                                         <p className="mt-2 text-celda">
                                             <span className="text-muted-foreground">
@@ -182,6 +193,9 @@ export default function EliminacionesDeCuenta({ solicitudes }: Props) {
                                             <td className="max-w-sm px-4 py-3.5 break-words">
                                                 <Motivo
                                                     motivo={solicitud.motivo}
+                                                />
+                                                <Bloqueo
+                                                    bloqueo={solicitud.bloqueo}
                                                 />
                                             </td>
                                             <td className="px-4 py-3.5 whitespace-nowrap">

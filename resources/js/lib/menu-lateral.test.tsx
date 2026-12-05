@@ -77,6 +77,7 @@ test('el evaluador y el postulante conservan sus opciones', () => {
             [
                 ['Inicio', '/dashboard'],
                 ['Mi perfil', '/postulante/perfil'],
+                ['Mis postulaciones', '/postulante/postulaciones'],
             ],
         ],
     ]);

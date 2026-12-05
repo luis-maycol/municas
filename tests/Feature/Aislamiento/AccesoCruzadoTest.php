@@ -1,11 +1,21 @@
 <?php
 
 use App\Enums\Rol;
+use App\Models\Convocatoria;
 use App\Models\Municipalidad;
+use App\Models\Postulacion;
+use App\Models\Postulante;
+use App\Models\Puesto;
+use App\Models\Sustento;
 use App\Models\User;
 use App\Services\MunicipalidadActual;
+use Illuminate\Routing\Route as LaravelRoute;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Pest\Repositories\DatasetsRepository;
 
 /**
  * La página de 404 sin `url`, que siempre refleja la ruta pedida: el resto del cuerpo debe
@@ -131,3 +141,192 @@ test('el Súper Admin resuelve /admin/usuarios/{user} de cualquier municipalidad
         expect(cuentaTrasLaPeticion($rrhh)->two_factor_confirmed_at)->toBeNull();
     }
 });
+
+/*
+|--------------------------------------------------------------------------
+| Postulación y selección (feature 005): acceso cruzado (FR-034, SC-005, T439)
+|--------------------------------------------------------------------------
+*/
+
+/**
+ * Postulación enviada de un postulante en la municipalidad propia, con los parámetros de sus
+ * rutas, y otra municipalidad.
+ *
+ * @return array{propia: Municipalidad, ajena: Municipalidad, convocatoria: Convocatoria, puesto: Puesto, postulante: Postulante, postulacion: Postulacion, sustento: int, requisito: int}
+ */
+function escenarioDeCruce(): array
+{
+    Storage::fake('archivos');
+    $propia = Municipalidad::factory()->create();
+    $convocatoria = convocatoriaAbierta($propia);
+    $puesto = puestoDe($convocatoria);
+    $postulante = crearPostulante();
+    $borrador = borradorCompletoDe($postulante, $puesto);
+    enviarPostulacion($postulante, $convocatoria, 1)->assertSessionHasNoErrors();
+
+    return [
+        'propia' => $propia,
+        'ajena' => Municipalidad::factory()->create(),
+        'convocatoria' => $convocatoria,
+        'puesto' => $puesto,
+        'postulante' => $postulante,
+        'postulacion' => postulacionDe($postulante, $convocatoria),
+        'sustento' => consultarSinAislamiento(fn (): int => Sustento::query()->where('postulacion_id', $borrador->id)->value('id')),
+        'requisito' => consultarSinAislamiento(fn (): int => $puesto->requisitos()->value('id')),
+    ];
+}
+
+/**
+ * Pide la ruta `postulacion.{nombre}` de la convocatoria propia bajo el identificador `$slug`,
+ * con los IDs del escenario y un cuerpo válido.
+ *
+ * @param  array<string, mixed>  $escenario
+ */
+function peticionDeCruce(array $escenario, string $nombre, User $usuario, string $slug): TestResponse
+{
+    $sustento = ['sustento' => $escenario['sustento']];
+    $revision = ['revision' => 1];
+
+    [$metodo, $parametros, $cuerpo] = match ($nombre) {
+        'show' => ['get', [], []],
+        'store' => ['post', [], ['puesto_id' => $escenario['puesto']->id]],
+        'puesto.update' => ['patch', [], [...$revision, 'puesto_id' => $escenario['puesto']->id]],
+        'requisitos.update' => ['patch', ['requisito' => $escenario['requisito']], [...$revision, 'declaracion' => 'Cumplo.']],
+        'bonificaciones.update' => ['patch', [], $revision],
+        'declaraciones.update' => ['patch', [], $revision],
+        'sustentos.store' => ['post', [], ['requisito_id' => $escenario['requisito'], 'nombre' => 'titulo.pdf', 'tamano_bytes' => 1024, 'sha256' => str_repeat('a', 64)]],
+        'sustentos.confirmar' => ['post', $sustento, []],
+        'sustentos.show' => ['get', $sustento, []],
+        'sustentos.destroy' => ['delete', $sustento, []],
+        'envios.store' => ['post', [], [...$revision, 'aceptaciones' => [], 'consentimiento' => true]],
+        'retiro.store' => ['post', [], ['confirmacion' => true]],
+        'constancias.show' => ['get', ['numero' => 1], []],
+    };
+
+    app(MunicipalidadActual::class)->limpiar();
+
+    return test()->actingAs($usuario)->{$metodo}(route("postulacion.{$nombre}", [$slug, $escenario['convocatoria']->id, ...$parametros]), $cuerpo);
+}
+
+/**
+ * Lo que un acceso cruzado no puede cambiar.
+ *
+ * @return array<string, mixed>
+ */
+function huellaDeCruce(Postulacion $postulacion): array
+{
+    return consultarSinAislamiento(fn (): array => [
+        'postulacion' => Postulacion::query()->findOrFail($postulacion->id)->only(['estado', 'revision', 'puesto_id', 'borrador', 'ultima_version']),
+        'sustentos' => Sustento::query()->where('postulacion_id', $postulacion->id)->orderBy('id')->get(['id', 'estado', 'desvinculado_en'])->toArray(),
+    ]);
+}
+
+dataset('rutas_de_postulacion', [
+    'show', 'store', 'puesto.update', 'requisitos.update', 'bonificaciones.update', 'declaraciones.update',
+    'sustentos.store', 'sustentos.confirmar', 'sustentos.show', 'sustentos.destroy', 'envios.store',
+    'retiro.store', 'constancias.show',
+]);
+
+test('las pruebas de acceso cruzado cubren todas las rutas de la postulación y de selección', function () {
+    $registradas = collect(Route::getRoutes()->getRoutes())
+        ->map(fn (LaravelRoute $ruta): string => (string) $ruta->getName())
+        ->filter(fn (string $nombre): bool => Str::is(['postulacion.*', 'seleccion.*', 'postulante.postulaciones.*', 'portal.constancias.*'], $nombre))
+        ->sort()->values()->all();
+    $cubiertas = collect(DatasetsRepository::resolve(['rutas_de_postulacion'], __FILE__))
+        ->map(fn (array $valores): string => "postulacion.{$valores[0]}")
+        ->push('seleccion.index', 'seleccion.postulaciones.index', 'seleccion.postulaciones.exportar', 'seleccion.postulaciones.show', 'seleccion.sustentos.show', 'postulante.postulaciones.index', 'portal.constancias.show')
+        ->sort()->values()->all();
+
+    expect($cubiertas)->toBe($registradas);
+});
+
+test('una ruta de la postulación pedida bajo otra municipalidad responde 404 y no cambia nada', function (string $nombre) {
+    $escenario = escenarioDeCruce();
+    $usuario = $escenario['postulante']->user;
+    $antes = huellaDeCruce($escenario['postulacion']);
+
+    peticionDeCruce($escenario, $nombre, $usuario, $escenario['ajena']->slug)->assertNotFound();
+
+    expect(huellaDeCruce($escenario['postulacion']))->toEqual($antes)
+        // Control: bajo su municipalidad la misma dirección existe para el dueño.
+        ->and(peticionDeCruce($escenario, $nombre, $usuario, $escenario['propia']->slug)->getStatusCode())->not->toBe(404);
+})->with('rutas_de_postulacion');
+
+// `show` y `store` no se listan: sin postulación propia muestran el inicio o crean la suya.
+test('otro postulante sin postulación en la convocatoria recibe 404 y no cambia la ajena', function (string $nombre) {
+    $escenario = escenarioDeCruce();
+    $antes = huellaDeCruce($escenario['postulacion']);
+
+    peticionDeCruce($escenario, $nombre, crearPostulante()->user, $escenario['propia']->slug)->assertNotFound();
+
+    expect(huellaDeCruce($escenario['postulacion']))->toEqual($antes);
+})->with([
+    'puesto.update', 'requisitos.update', 'bonificaciones.update', 'declaraciones.update', 'sustentos.store',
+    'sustentos.confirmar', 'sustentos.show', 'sustentos.destroy', 'envios.store', 'retiro.store', 'constancias.show',
+]);
+
+test('otro postulante con su propio borrador no alcanza los sustentos ni la constancia ajenos', function (string $nombre) {
+    $escenario = escenarioDeCruce();
+    $otro = crearPostulante();
+    borradorCompletoDe($otro, $escenario['puesto']);
+    $antes = huellaDeCruce($escenario['postulacion']);
+
+    peticionDeCruce($escenario, $nombre, $otro->user, $escenario['propia']->slug)->assertNotFound();
+
+    expect(huellaDeCruce($escenario['postulacion']))->toEqual($antes);
+})->with(['sustentos.confirmar', 'sustentos.show', 'sustentos.destroy', 'constancias.show']);
+
+test('«Mis postulaciones» de otro postulante no muestra la ajena', function () {
+    $escenario = escenarioDeCruce();
+    $codigo = $escenario['postulacion']->codigoVisible();
+    $listado = function (User $usuario): string {
+        app(MunicipalidadActual::class)->limpiar();
+
+        return (string) json_encode(propsDeInertia($this->actingAs($usuario)->get(route('postulante.postulaciones.index'))));
+    };
+
+    expect($listado->call($this, $escenario['postulante']->user))->toContain($codigo)
+        ->and($listado->call($this, crearPostulante()->user))->not->toContain($codigo);
+});
+
+test('la verificación de una constancia bajo otra municipalidad responde 404', function () {
+    $escenario = escenarioDeCruce();
+    $codigo = $escenario['postulacion']->codigo;
+    $verificar = function (string $slug) use ($codigo): TestResponse {
+        app(MunicipalidadActual::class)->limpiar();
+
+        return test()->get(route('portal.constancias.show', [$slug, $codigo]));
+    };
+
+    $verificar($escenario['propia']->slug)->assertOk();
+    $verificar($escenario['ajena']->slug)->assertNotFound();
+});
+
+test('RRHH de otra municipalidad recibe 404 en las rutas de selección, con cualquiera de los dos identificadores', function (string $nombre) {
+    $escenario = escenarioDeCruce();
+    ['propia' => $propia, 'ajena' => $ajena, 'convocatoria' => $convocatoria] = $escenario;
+    // Tras el cierre, para que el dueño sí pueda abrir la lista y los expedientes.
+    enContextoGlobal(fn () => Convocatoria::query()->whereKey($convocatoria->id)->update(['postulacion_cierre_en' => horaDeLaBd()->subMicrosecond()]));
+    $ids = [$convocatoria->id, $escenario['postulacion']->id, $escenario['sustento']];
+    $parametros = match ($nombre) {
+        'index' => [],
+        'postulaciones.index', 'postulaciones.exportar' => array_slice($ids, 0, 1),
+        'postulaciones.show' => array_slice($ids, 0, 2),
+        'sustentos.show' => $ids,
+    };
+    $pedir = function (User $usuario, string $slug) use ($nombre, $parametros): TestResponse {
+        app(MunicipalidadActual::class)->limpiar();
+
+        return test()->actingAs($usuario)->get(route("seleccion.{$nombre}", [$slug, ...$parametros]));
+    };
+    $ajeno = rrhhDeConvocatorias($ajena);
+
+    $pedir($ajeno, $propia->slug)->assertNotFound();
+
+    // En la suya la convocatoria ajena no existe; `index` no nombra ninguna.
+    if ($nombre !== 'index') {
+        $pedir($ajeno, $ajena->slug)->assertNotFound();
+    }
+
+    expect($pedir(rrhhDeConvocatorias($propia), $propia->slug)->getStatusCode())->not->toBe(404);
+})->with(['index', 'postulaciones.index', 'postulaciones.exportar', 'postulaciones.show', 'sustentos.show']);

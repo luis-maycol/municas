@@ -62,6 +62,7 @@ function clavesDeLayout(
         case nombre.startsWith('invitaciones/'):
             return ['auth'];
         case nombre.startsWith('postulante/'):
+        case nombre.startsWith('postulacion/'):
             return ['postulante'];
         case nombre.startsWith('settings/'):
             return esPostulante

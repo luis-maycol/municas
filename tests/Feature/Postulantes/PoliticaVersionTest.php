@@ -7,11 +7,11 @@ use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Testing\AssertableInertia as Assert;
 
-// Rojo esperado hasta T188: la versión de la política sube a 2026-11 y la página la amplía con la demo.
+// T188 amplió la política con la demo (2026-11); T457 la sube a 2026-12 con la eliminación de cuenta.
 // Condición del usuario: el cambio de versión no obliga a aceptar de nuevo ni bloquea a nadie.
 
-test('la versión vigente de la política es 2026-11', function () {
-    expect(config('municas.politica_privacidad_version'))->toBe('2026-11');
+test('la versión vigente de la política es 2026-12', function () {
+    expect(config('municas.politica_privacidad_version'))->toBe('2026-12');
 });
 
 test('un postulante con la versión anterior entra, ve su perfil y edita su formación sin aceptar de nuevo', function () {
@@ -47,20 +47,20 @@ test('RRHH y el Súper Admin no se ven afectados por el cambio de versión', fun
     $this->actingAs($superAdmin)->get(route('admin.planes.index'))->assertOk();
 });
 
-test('una solicitud de demo nueva guarda la versión 2026-11', function () {
+test('una solicitud de demo nueva guarda la versión 2026-12', function () {
     $this->post(route('demo.store'), datosDeDemo())->assertSessionHasNoErrors();
 
-    expect(SolicitudDemo::query()->sole()->politica_version)->toBe('2026-11');
+    expect(SolicitudDemo::query()->sole()->politica_version)->toBe('2026-12');
 });
 
-test('la página de la política muestra la versión 2026-11 y los datos de la demo con su plazo y el correo de contacto', function () {
+test('la página de la política muestra la versión 2026-12 y los datos de la demo con su plazo y el correo de contacto', function () {
     config()->set('municas.correo_contacto', 'contacto@municas.pe');
 
     $this->get(route('politica-privacidad'))
         ->assertOk()
         ->assertInertia(fn (Assert $pagina) => $pagina
             ->component('legal/politica-privacidad')
-            ->where('version', '2026-11')
+            ->where('version', '2026-12')
             ->where('conservacion_meses', 12)
             ->where('correo_contacto', 'contacto@municas.pe')
         );

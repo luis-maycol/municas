@@ -6,6 +6,7 @@ use App\Actions\Postulantes\ConfirmarCambioCorreo;
 use App\Actions\Postulantes\SolicitarCambioCorreo;
 use App\Actions\Postulantes\SolicitarCorreccionIdentidad;
 use App\Actions\Postulantes\SolicitarEliminacionCuenta;
+use App\Contracts\PostulacionesAbiertasDelPostulante;
 use App\Enums\EstadoSolicitud;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Postulante\ActualizarPerfilRequest;
@@ -85,6 +86,9 @@ class PerfilController extends Controller
                     'revision_vence_en' => $solicitud->revision_vence_en->toIso8601String(),
                 ]),
             'eliminacionPendiente' => $postulante->solicitudesEliminacion()->where('estado', EstadoSolicitud::Pendiente)->exists(),
+            'eliminacionBloqueada' => app(PostulacionesAbiertasDelPostulante::class)->existe($postulante)
+                ? SolicitarEliminacionCuenta::MOTIVO_DE_BLOQUEO
+                : null,
             // `verification-link-sent` tras «Reenviar correo de verificación» (Fortify vuelve aquí con back()).
             'estadoVerificacion' => $request->session()->get('status'),
         ]);

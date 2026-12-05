@@ -121,6 +121,37 @@ class Municipalidad extends Model
         return $this->hasMany(Convocatoria::class, 'tenant_id');
     }
 
+    /**
+     * Sustentos de las postulaciones de la municipalidad (feature 005), para sumar lo que ocupan
+     * en el almacenamiento (R-92). El Global Scope de `Sustento` sigue filtrando por el tenant.
+     *
+     * @return HasMany<Sustento, $this>
+     */
+    public function sustentos(): HasMany
+    {
+        return $this->hasMany(Sustento::class, 'tenant_id');
+    }
+
+    /**
+     * Documentos de las convocatorias de la municipalidad (R-92).
+     *
+     * @return HasMany<DocumentoConvocatoria, $this>
+     */
+    public function documentosDeConvocatoria(): HasMany
+    {
+        return $this->hasMany(DocumentoConvocatoria::class, 'tenant_id');
+    }
+
+    /**
+     * Versiones enviadas de las postulaciones, con sus constancias (R-92).
+     *
+     * @return HasMany<VersionPostulacion, $this>
+     */
+    public function versionesDePostulacion(): HasMany
+    {
+        return $this->hasMany(VersionPostulacion::class, 'tenant_id');
+    }
+
     public function estaActiva(): bool
     {
         return $this->estado === EstadoMunicipalidad::Activa;

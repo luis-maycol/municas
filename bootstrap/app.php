@@ -6,9 +6,11 @@ use App\Http\Middleware\EsRol;
 use App\Http\Middleware\ExigirDobleFactor;
 use App\Http\Middleware\ExpirarSesionPorInactividad;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\LeerDelPrimary;
 use App\Http\Middleware\ModoSoloLectura;
 use App\Http\Middleware\RegistroAbierto;
 use App\Http\Middleware\ResolverMunicipalidad;
+use App\Http\Middleware\SinCache;
 use App\Http\Middleware\UsuarioActivo;
 use App\Http\Responses\PaginaDeError;
 use Illuminate\Foundation\Application;
@@ -42,6 +44,19 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->name('rrhh.')
                 ->group(base_path('routes/rrhh.php'));
 
+            // Postulación (R-82) y selección (R-90), antes del portal: su `/{municipalidad}/…`
+            // no debe quedar tapado por las rutas públicas. Sin caché y leyendo del Primary (R-93).
+            Route::middleware(['web', 'auth', 'verified', 'municipalidad', 'rol:postulante', 'sin.cache', 'leer.primary'])
+                ->prefix('{municipalidad}/convocatorias/{convocatoria}/postulacion')
+                ->where(['municipalidad' => '[a-z0-9-]{3,40}', 'convocatoria' => '[0-9]+'])
+                ->name('postulacion.')
+                ->group(base_path('routes/postulacion.php'));
+
+            Route::middleware(['web', 'auth', 'municipalidad', 'rol:rrhh,evaluador', 'sin.cache', 'leer.primary'])
+                ->prefix('{municipalidad:slug}/seleccion')
+                ->name('seleccion.')
+                ->group(base_path('routes/seleccion.php'));
+
             // Portal público (R-72): después de RRHH y sin el middleware `municipalidad` (R-70).
             Route::middleware('web')
                 ->name('portal.')
@@ -65,6 +80,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'contexto.global' => ContextoGlobalDeSuperAdmin::class,
             'contexto.acotado' => ContextoGlobal::class,
             'registro.abierto' => RegistroAbierto::class,
+            'leer.primary' => LeerDelPrimary::class,
+            'sin.cache' => SinCache::class,
         ]);
 
         $middleware->web(append: [

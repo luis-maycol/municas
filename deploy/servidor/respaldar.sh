@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Respaldo diario cifrado de la base de datos y de los archivos del servidor en Cloudflare R2
-# (spec 003: FR-030 a FR-033; research R-50 y R-51). Lo ejecuta el usuario de sistema respaldos desde /etc/cron.d/municas,
+# Respaldo diario cifrado de la base de datos, de los archivos del servidor y del bucket de
+# expedientes en Cloudflare R2 (spec 003: FR-030 a FR-033; research R-50 y R-51; spec 005: R-95). Lo ejecuta el usuario de sistema respaldos desde /etc/cron.d/municas,
 # a las 03:30 de Lima.
 #
 # mysqldump consistente (sin bloquear) → gzip → age con la llave PÚBLICA → archivo temporal →
@@ -8,13 +8,26 @@
 # no puede leer sus propios respaldos. Las reglas de ciclo de vida de R2 borran lo vencido.
 # En la misma corrida, shared/storage/app (los logos) va como tar | gzip | age a los mismos
 # prefijos (FR-030a); el tar corre como www-data gracias a sudoers-respaldos.
+# Al final copia el bucket municas-archivos (documentos y expedientes) con rclone copy
+# --immutable: solo sube lo nuevo y nunca borra en el destino. El destino, archivos-cifrados, es
+# un remoto crypt de rclone (cifra contenido y nombres) sobre r2:municas-respaldos/archivos. A
+# diferencia de age, crypt es simétrico: el servidor sí puede leer esa copia, igual que ya lee el
+# bucket original. Los objetos pasan en flujo por el servidor, sin escribirse en disco.
 # Si algo falla, avisa por correo el mismo día (FR-033).
 #
 # Configuración, fuera del repositorio:
 #   /etc/municas/respaldo.env (600, respaldos): AGE_RECIPIENT, AVISO_CORREO, AVISO_REMITENTE y
 #     RESEND_API_KEY_RESPALDOS (clave de Resend solo para estos avisos).
 #   /etc/municas/respaldo.cnf (600, respaldos): usuario de MySQL de solo lectura.
-#   ~respaldos/.config/rclone/rclone.conf: remoto r2 con un token limitado al bucket.
+#   ~respaldos/.config/rclone/rclone.conf (600, respaldos), tres remotos:
+#     r2: token de lectura y escritura SOLO en municas-respaldos.
+#     r2-archivos: token de SOLO LECTURA y SOLO en municas-archivos (origen de la copia).
+#     archivos-cifrados: remoto crypt sobre r2:municas-respaldos/archivos (destino).
+#     Las contraseñas del crypt viven solo en ese archivo, fuera del repositorio, y en una copia
+#     fuera del servidor junto a la llave privada de age: sin ellas no se puede restaurar.
+#     Creación y restauración: docs/operacion.md.
+#   MUNICAS_RESPALDO_ARCHIVOS_REMOTO: otro destino para la copia del bucket (por omisión,
+#     archivos-cifrados:).
 #   /etc/sudoers.d/municas-respaldos: el único tar que respaldos ejecuta como www-data.
 #
 # MUNICAS_RESPALDO_SIMULAR_FALLO=1 fuerza un fallo, sin tocar MySQL ni R2, para probar el aviso.
@@ -27,6 +40,7 @@ CONFIGURACION="${MUNICAS_RESPALDO_ENV:-/etc/municas/respaldo.env}"
 CREDENCIALES_MYSQL="${MUNICAS_RESPALDO_CNF:-/etc/municas/respaldo.cnf}"
 BASE_DE_DATOS="${MUNICAS_BD:-municas}"
 REMOTO="${MUNICAS_RESPALDO_REMOTO:-r2:municas-respaldos}"
+REMOTO_ARCHIVOS="${MUNICAS_RESPALDO_ARCHIVOS_REMOTO:-archivos-cifrados:}"
 SMTP='smtp://smtp.resend.com:587'
 # Debe coincidir exactamente con la regla de sudoers-respaldos.
 ALMACENAMIENTO='/var/www/municas/shared/storage'
@@ -63,7 +77,7 @@ avisar_fallo() {
         printf 'MIME-Version: 1.0\r\n'
         printf 'Content-Type: text/plain; charset=UTF-8\r\n'
         printf 'Content-Transfer-Encoding: 8bit\r\n\r\n'
-        printf 'El respaldo de hoy de la base de datos de MuniCAS falló.\r\n\r\n'
+        printf 'El respaldo de hoy de MuniCAS falló.\r\n\r\n'
         printf 'Servidor: %s\r\nPaso: %s\r\nCódigo de salida: %s\r\n\r\n' "$(hostname)" "${paso_actual}" "${estado}"
         printf 'Detalle en el servidor: journalctl -t municas-respaldo --since today\r\n'
     } > "${mensaje}"
@@ -176,5 +190,11 @@ if [[ $(TZ=America/Lima date +%u) == 7 ]]; then
     rclone copyto "${temporal_archivos}" "${REMOTO}/semanal/${nombre_archivos}"
     registrar "Subidos semanal/${nombre} y semanal/${nombre_archivos}."
 fi
+
+# Documentos y expedientes (R-95). Va al final: si falla, los volcados ya están en R2. copy
+# nunca borra en el destino, así que lo que la aplicación elimina se conserva en el respaldo.
+paso_actual="archivos del bucket"
+registrar "Copiando el bucket municas-archivos a ${REMOTO_ARCHIVOS}"
+rclone copy --immutable r2-archivos:municas-archivos "${REMOTO_ARCHIVOS}"
 
 registrar "Respaldo terminado."

@@ -3,6 +3,7 @@ import {
     Building2,
     CreditCard,
     FilePen,
+    Files,
     FileText,
     Gauge,
     History,
@@ -23,6 +24,7 @@ import { index as metricas } from '@/routes/admin/metricas';
 import { index as municipalidades } from '@/routes/admin/municipalidades';
 import { index as planes } from '@/routes/admin/planes';
 import { show as perfilDelPostulante } from '@/routes/postulante/perfil';
+import { index as misPostulaciones } from '@/routes/postulante/postulaciones';
 import { index as auditoria } from '@/routes/rrhh/auditoria';
 import { index as convocatorias } from '@/routes/rrhh/convocatorias';
 import { show as miPlan } from '@/routes/rrhh/plan';
@@ -117,6 +119,11 @@ export function seccionesDelMenu(
                         title: 'Mi perfil',
                         href: perfilDelPostulante(),
                         icon: UserRound,
+                    },
+                    {
+                        title: 'Mis postulaciones',
+                        href: misPostulaciones(),
+                        icon: Files,
                     },
                 ],
             },

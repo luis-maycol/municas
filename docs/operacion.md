@@ -150,6 +150,119 @@ unset CLAVE
 
 **Si se perdió el servidor**: prepara uno nuevo con el quickstart (fases 4 a 8) y, en el paso 3, envía el contenido a la base `municas` con un usuario con permisos sobre ella. Los archivos se recuperan descifrando en la PC (`age -d -i municas-respaldos.key municas-archivos-<fecha>.tar.gz.age > archivos.tar.gz`), copiando `archivos.tar.gz` con `scp` a `/tmp/` del servidor y, en una sesión SSH normal, con `sudo -u www-data tar -xzf /tmp/archivos.tar.gz -C /var/www/municas/shared/storage && rm /tmp/archivos.tar.gz`; después borra `archivos.tar.gz` de la PC. Se pierden como máximo los datos desde el último respaldo (SC-009).
 
+## Respaldo del bucket `municas-archivos`
+
+El mismo `respaldar.sh` de cada madrugada, después de subir los volcados, ejecuta `rclone copy --immutable r2-archivos:municas-archivos archivos-cifrados:` (spec 005, research R-95). Solo sube lo que falta en el destino y `rclone` nunca borra allí. Quien borra es una regla de ciclo de vida de R2 sobre el prefijo `archivos/`: cada copia vence a los 29 días y, si el archivo sigue vivo, el respaldo de esa madrugada lo vuelve a copiar ([regla de ciclo de vida](#regla-de-ciclo-de-vida-del-prefijo-archivos)). Si falla, llega el correo de siempre con el paso «archivos del bucket».
+
+Usa dos tokens de R2, creados desde el panel, y tres remotos en el `rclone.conf` del usuario `respaldos`:
+
+| Remoto              | Qué es                                           | Token y permiso                                       |
+| ------------------- | ------------------------------------------------ | ----------------------------------------------------- |
+| `r2`                | Destino de los volcados (ya existe desde la 003) | «Object Read & Write», **solo** `municas-respaldos`   |
+| `r2-archivos`       | Origen de la copia del bucket                    | «Object Read only», **solo** `municas-archivos`       |
+| `archivos-cifrados` | `crypt` sobre `r2:municas-respaldos/archivos`    | Sin token propio: escribe con el de `r2` y cifra todo |
+
+El `crypt` va sobre `r2` y no sobre `r2-archivos` porque es el destino: ahí se escribe lo cifrado. Ningún token del servidor puede escribir ni borrar en `municas-archivos`.
+
+### Preparación, una sola vez
+
+Hazla **antes** de que el `respaldar.sh` nuevo llegue al servidor; si no, el respaldo avisará un fallo cada noche (los volcados se suben igual).
+
+1. **Panel de Cloudflare**, R2 Object Storage → **Manage API tokens**. Comprueba el token que ya usa `r2` (creado en la fase 14 del quickstart de la 003): permiso **Object Read & Write** y, en los buckets, **solo** `municas-respaldos`. Si es así, no lo toques. Si cubre otro bucket o todos, crea uno nuevo con esos valores, ponlo en `[r2]` (paso 3) y borra el anterior después de la comprobación.
+2. En la misma pantalla, **Create API token**:
+    1. Nombre: `municas-respaldos-lectura-archivos`.
+    2. Permissions: **Object Read only**.
+    3. Specify bucket(s): **Apply to specific buckets only** → solo `municas-archivos`.
+    4. TTL: **Forever**. Sin filtro de IP.
+    5. **Create API token**. Deja abierta la pantalla: el **Access Key ID** y el **Secret Access Key** se muestran una sola vez. Se pegan directamente en el archivo del paso siguiente.
+3. **Servidor**, como administrador: abre la configuración con `sudo -u respaldos nano /home/respaldos/.config/rclone/rclone.conf` y agrega al final este remoto, sin tocar `[r2]`. El `endpoint` es el mismo de `[r2]`.
+
+    ```ini
+    [r2-archivos]
+    type = s3
+    provider = Cloudflare
+    access_key_id = <del token de solo lectura>
+    secret_access_key = <del token de solo lectura>
+    region = auto
+    endpoint = https://<ID_DE_CUENTA>.r2.cloudflarestorage.com
+    acl = private
+    no_check_bucket = true
+    ```
+
+4. **Servidor**: crea el remoto cifrado con `sudo -u respaldos -H rclone config` y estas respuestas:
+
+    | Pregunta de `rclone`         | Respuesta                                     |
+    | ---------------------------- | --------------------------------------------- |
+    | Menú inicial                 | `n` (New remote)                              |
+    | `name>`                      | `archivos-cifrados`                           |
+    | `Storage>`                   | `crypt`                                       |
+    | `remote>`                    | `r2:municas-respaldos/archivos`               |
+    | `filename_encryption>`       | `standard`                                    |
+    | `directory_name_encryption>` | `true`                                        |
+    | Password                     | `g` (generar), `128` bits, `y` para aceptarla |
+    | Password2 (sal)              | `g` (generar), `128` bits, `y` para aceptarla |
+    | `Edit advanced config?`      | `n`                                           |
+    | `Keep this remote?`          | `y`, y después `q` para salir                 |
+
+5. **Copia fuera del servidor**: guarda la sección `[archivos-cifrados]` completa junto a la llave privada de `age` (tu gestor de contraseñas). Léela del archivo con `sudo grep -A4 '^\[archivos-cifrados\]' /home/respaldos/.config/rclone/rclone.conf` (no uses `rclone config show`: tapa las contraseñas con `*** ENCRYPTED ***`). Es un secreto: no la pegues en el repositorio ni en un chat. **Sin ella el respaldo no se puede restaurar.**
+6. Comprueba que el archivo sigue siendo privado: `sudo stat -c '%a %U' /home/respaldos/.config/rclone/rclone.conf` (`600 respaldos`).
+7. **Comprueba los permisos** antes del primer respaldo. **Servidor**:
+
+    ```bash
+    sudo -u respaldos -H rclone lsf r2-archivos:municas-archivos    # lista (o vacío), sin error
+    sudo -u respaldos -H rclone lsf r2:municas-respaldos            # diario/ y semanal/
+    sudo -u respaldos -H rclone lsf r2-archivos:municas-respaldos   # debe fallar: AccessDenied
+    sudo -u respaldos -H rclone lsf r2:municas-archivos             # debe fallar: AccessDenied
+    echo x | sudo -u respaldos -H rclone rcat r2-archivos:municas-archivos/prueba-sin-permiso.txt   # debe fallar
+    ```
+
+    Si el último **no** falla, el token tiene escritura: borra ese objeto desde el panel y crea el token de nuevo con «Object Read only».
+
+8. Crea la [regla de ciclo de vida del prefijo `archivos/`](#regla-de-ciclo-de-vida-del-prefijo-archivos).
+
+### Regla de ciclo de vida del prefijo `archivos/`
+
+Lo que la aplicación borra (sustentos reemplazados o sin enviar, postulaciones de cuentas eliminadas) sale así del respaldo sin que nadie intervenga: **en un máximo de 30 días**, que es lo que prometen la política de privacidad, el consentimiento y el diálogo de eliminar la cuenta. La regla es de **29 días** porque R2 borra un objeto vencido normalmente dentro de las 24 horas siguientes ([documentación](https://developers.cloudflare.com/r2/buckets/object-lifecycles/)).
+
+En el panel de Cloudflare (los nombres de los campos pueden variar un poco):
+
+1. **R2 object storage** → bucket **`municas-respaldos`** → **Settings**.
+2. En **Object Lifecycle Rules**, **Add rule**.
+3. Nombre: `vencer-copias-de-archivos`.
+4. Alcance: solo el prefijo `archivos/`, con la barra final. **Nunca** el bucket entero.
+5. Acción: borrar los objetos **29 días** después de subidos.
+6. **Save changes**.
+7. Comprueba que en la lista siguen las reglas de `diario/` (7 días) y `semanal/` (28 días) sin cambios, y que ninguna regla se aplica al bucket `municas-archivos`: ahí están los expedientes vivos.
+
+La regla también alcanza a las copias que ya existían (pueden tardar algo más la primera vez).
+
+Ten presente:
+
+- Desde que una copia vence hasta el respaldo siguiente (menos de un día), ese archivo vivo no tiene copia.
+- Cada archivo vivo vuelve a pasar por el servidor para cifrarse una vez cada 29 días.
+- **Si el paso «archivos del bucket» falla, arréglalo pronto**: las copias siguen venciendo y a los 29 días no quedaría ninguna. Si no se puede arreglar a tiempo, desactiva la regla mientras tanto (y entonces el plazo de 30 días no se está cumpliendo).
+
+### Comprobación
+
+**Servidor**, al día siguiente del primer despliegue:
+
+```bash
+sudo journalctl -t municas-respaldo --since today              # termina en «Respaldo terminado.»
+sudo -u respaldos -H rclone ls archivos-cifrados:              # nombres legibles: tenants/…
+sudo -u respaldos -H rclone ls r2:municas-respaldos/archivos   # nombres cifrados
+sudo -u respaldos -H rclone cryptcheck r2-archivos:municas-archivos archivos-cifrados: --one-way
+```
+
+### Restauración
+
+Se hace desde tu PC, porque ningún token del servidor puede escribir en `municas-archivos`. En el panel crea un token temporal **Object Read & Write** limitado a `municas-archivos` y `municas-respaldos` (TTL de 24 horas), y arma en la PC un `rclone.conf` con el remoto `[r2]` (con ese token temporal) y la sección `[archivos-cifrados]` que guardaste. Luego:
+
+```bash
+rclone copy archivos-cifrados: r2:municas-archivos
+```
+
+La copia incluye objetos que la aplicación había borrado en los últimos 30 días (rechazados, reemplazados, sin enviar o de cuentas eliminadas): vuelven al bucket, pero la base de datos los sigue dando por borrados. Si además restauras un volcado anterior a la eliminación de una cuenta, esa cuenta reaparece: vuelve a aprobar las eliminaciones resueltas después de la fecha del volcado. Al terminar, revoca el token temporal y borra el `rclone.conf` de la PC.
+
 ## Abrir y volver a cerrar el registro de postulantes
 
 Producción no admite datos personales reales de postulantes hasta el acuerdo de tratamiento de datos: el registro está cerrado (FR-038). Para una demostración se abre de forma temporal y se vuelve a cerrar al terminar (FR-038b).
@@ -181,17 +294,18 @@ php artisan queue:retry all               # reintenta todos
 php artisan queue:forget <ID>             # descarta uno que ya no tiene sentido reintentar
 ```
 
-- Antes de reintentar, revisa la causa en `shared/storage/logs/` y en `/var/log/supervisor/municas-cola.log`. Reintentar sin corregir solo vuelve a fallar.
+- Antes de reintentar, revisa la causa en `shared/storage/logs/` y en `/var/log/supervisor/` (`municas-cola.log`, `municas-verificacion.log` y `municas-constancias.log`). Reintentar sin corregir solo vuelve a fallar.
 - Una invitación cuyo enlace ya venció no se reintenta: se envía otra desde el panel.
 - `php artisan queue:prune-failed --hours=720` borra los fallidos de más de 30 días. No uses `queue:flush` sin revisar antes la lista.
-- Para ver si los procesadores trabajan: `sudo supervisorctl status municas-cola:*` (todos `RUNNING`).
+- Para ver si los procesadores trabajan: `sudo supervisorctl status` (todos `RUNNING`). Hay tres grupos de dos procesos: `municas-cola` (cola `default`: correos y avisos), `municas-verificacion` (PDF subidos) y `municas-constancias` (constancias en PDF).
+- Si cambias `deploy/servidor/supervisor-municas.conf`, el despliegue no lo instala solo: cópialo a `/etc/supervisor/conf.d/municas.conf` y ejecuta `sudo supervisorctl reread && sudo supervisorctl update`.
 
 ## Reinicios por actualizaciones de seguridad
 
 `unattended-upgrades` instala solo las actualizaciones de seguridad de Ubuntu y nunca reinicia solo (research R-43). MySQL viene del repositorio de Oracle, que queda fuera, así que no se actualiza ni se reinicia sin aviso.
 
 1. **Servidor**, cada semana: `cat /var/run/reboot-required.pkgs 2>/dev/null` lista los paquetes que piden reinicio. `apt list --upgradable 2>/dev/null | grep -i mysql` muestra si hay versión nueva de MySQL.
-2. Elige un momento sin cierres de convocatoria (nunca cerca de las 23:59 de Lima) y fuera de las 03:00 a 04:00 de Lima (anonimización y respaldo).
+2. Elige un momento sin cierres de convocatoria (nunca cerca de las 23:59 de Lima) y fuera de las 03:00 a 04:30 de Lima (anonimización, respaldo y limpiezas).
 3. Para MySQL, actualiza con `sudo apt install --only-upgrade mysql-server` justo después de un respaldo correcto.
 4. Reinicia con `sudo reboot`. Al volver: `sudo supervisorctl status` (todo `RUNNING`), `systemctl is-active mysql redis-server php8.3-fpm nginx` y `curl -sI https://<DOMINIO>/up`.
 
@@ -262,7 +376,7 @@ El token es «Object Read & Write» limitado al bucket `municas-archivos`. Róta
 
 - **Nunca** se borra a mano un objeto de una convocatoria que salió de borrador: los documentos `verificado` son la versión pública y los reemplazos dejan el anterior (marcado `reemplazado_en`). La aplicación tampoco los borra.
 - La aplicación solo borra: los documentos `pendiente` de más de 24 h (tarea programada, abajo), los `rechazado` al verificarse y los de un borrador que se elimina o se quita.
-- El bucket **no** entra en los respaldos de la 003 (cubren MySQL y `storage/app`). Su respaldo se decide en la 005, con los expedientes; mientras tanto, la durabilidad de R2 y la regla anterior son la protección.
+- El bucket se respalda cada día aparte de los volcados: ver [Respaldo del bucket `municas-archivos`](#respaldo-del-bucket-municas-archivos).
 
 ## Tareas programadas de las convocatorias
 

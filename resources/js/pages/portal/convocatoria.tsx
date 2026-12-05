@@ -8,6 +8,7 @@ import Cronograma from '@/components/portal/cronograma';
 import CuentaRegresiva from '@/components/portal/cuenta-regresiva';
 import InsigniaEstado from '@/components/portal/insignia-estado';
 import ListaRequisitos from '@/components/portal/lista-requisitos';
+import { Button } from '@/components/ui/button';
 import {
     crearRelojDelServidor,
     seguirEstadoDelPlazo,
@@ -16,10 +17,13 @@ import type { CambioDeEstado } from '@/lib/cuenta-regresiva';
 import { finDePlazo, formatearFechaHoraLarga } from '@/lib/fecha';
 import { formatearRemuneracion } from '@/lib/moneda';
 import portal from '@/routes/portal';
+import { show as postulacion } from '@/routes/postulacion';
 import type { DetalleDeConvocatoria } from '@/types/portal';
 
 type Props = {
     convocatoria: DetalleDeConvocatoria;
+    /** Solo con un postulante en sesión que ya tiene postulación en esta convocatoria (005). */
+    mi_postulacion?: { estado: string } | null;
     hora_servidor: string;
 };
 
@@ -132,6 +136,7 @@ function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
  */
 export default function PortalConvocatoria({
     convocatoria,
+    mi_postulacion: miPostulacion = null,
     hora_servidor,
 }: Props) {
     const { estado, etiqueta, cuenta } = useEstadoEnVivo(
@@ -139,6 +144,15 @@ export default function PortalConvocatoria({
         hora_servidor,
     );
     const { bonificaciones } = convocatoria;
+    const rutaDePostulacion = postulacion([
+        convocatoria.municipalidad.slug,
+        convocatoria.id,
+    ]);
+    // «Postular» solo «En postulación» y con la municipalidad activa (FR-001); quien ya postuló
+    // siempre puede volver a su postulación.
+    const puedePostular =
+        estado === 'en_postulacion' &&
+        convocatoria.municipalidad.estado === 'activa';
 
     return (
         <>
@@ -190,6 +204,18 @@ export default function PortalConvocatoria({
                 <AvisoMunicipalidad
                     municipalidad={convocatoria.municipalidad}
                 />
+
+                {(miPostulacion !== null || puedePostular) && (
+                    <div>
+                        <Button asChild size="lg">
+                            <Link href={rutaDePostulacion}>
+                                {miPostulacion !== null
+                                    ? 'Ver mi postulación'
+                                    : 'Postular'}
+                            </Link>
+                        </Button>
+                    </div>
+                )}
             </header>
 
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">

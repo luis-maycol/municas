@@ -14,11 +14,14 @@ use App\Models\DocumentoConvocatoria;
 use App\Models\EtapaEvaluacion;
 use App\Models\Municipalidad;
 use App\Models\Plan;
+use App\Models\Postulacion;
 use App\Models\Postulante;
 use App\Models\Puesto;
 use App\Models\Requisito;
 use App\Models\SolicitudCambioPlan;
 use App\Models\User;
+use App\Models\VersionPostulacion;
+use App\Services\AceptacionDeclarada;
 use App\Services\MunicipalidadActual;
 use App\Services\RelojDeBaseDeDatos;
 use Carbon\CarbonImmutable;
@@ -599,4 +602,181 @@ function propsDelPortal(string $url): array
     app(MunicipalidadActual::class)->limpiar();
 
     return propsDeInertia(test()->get($url));
+}
+
+/*
+|--------------------------------------------------------------------------
+| Postulación (feature 005)
+|--------------------------------------------------------------------------
+*/
+
+/**
+ * Convocatoria «En postulación» según la hora de la BD: el inicio fue hace un día y el cierre es
+ * `$cierre` (por omisión, dentro de un día). Las pruebas de plazo fijan el cierre respecto de la
+ * hora de la BD, nunca con travelTo() (Principio II).
+ *
+ * @param  array<string, mixed>  $atributos
+ * @param  list<string>  $cargos
+ */
+function convocatoriaAbierta(Municipalidad $municipalidad, ?CarbonImmutable $cierre = null, array $atributos = [], array $cargos = ['Asistente administrativo']): Convocatoria
+{
+    $ahora = horaDeLaBd();
+
+    return convocatoriaDelPortal(
+        $municipalidad,
+        EstadoConvocatoria::EnPostulacion,
+        [...plazosDePostulacion($ahora->subDay(), $cierre ?? $ahora->addDay()), ...$atributos],
+        $cargos,
+    );
+}
+
+/**
+ * Primer puesto de la convocatoria (o el de ese orden).
+ */
+function puestoDe(Convocatoria $convocatoria, int $orden = 0): Puesto
+{
+    return enContextoGlobal(fn (): Puesto => $convocatoria->puestos()->orderBy('orden')->orderBy('id')->skip($orden)->firstOrFail());
+}
+
+/**
+ * URL de una ruta del grupo `postulacion.` de la convocatoria (R-82).
+ *
+ * @param  array<string, mixed>  $parametros
+ */
+function rutaDePostulacion(string $nombre, Convocatoria $convocatoria, array $parametros = []): string
+{
+    $slug = (string) convocatoriaFresca($convocatoria)?->municipalidad->slug;
+
+    return route("postulacion.{$nombre}", [$slug, $convocatoria->id, ...$parametros]);
+}
+
+/**
+ * Borrador completo del postulante para ese puesto (`completoPara`): listo para enviar.
+ */
+function borradorCompletoDe(Postulante $postulante, Puesto $puesto): Postulacion
+{
+    return enContextoGlobal(fn (): Postulacion => Postulacion::factory()->completoPara($puesto)->create(['postulante_id' => $postulante->id])->refresh());
+}
+
+/**
+ * Postulación del postulante en la convocatoria, leída sin aislamiento como al terminar la petición.
+ */
+function postulacionDe(Postulante $postulante, Convocatoria $convocatoria): ?Postulacion
+{
+    return consultarSinAislamiento(fn (): ?Postulacion => Postulacion::query()
+        ->where('convocatoria_id', $convocatoria->id)
+        ->where('postulante_id', $postulante->id)
+        ->first());
+}
+
+/**
+ * Versiones enviadas de la postulación, en orden de número.
+ *
+ * @return list<VersionPostulacion>
+ */
+function versionesDe(Postulacion $postulacion): array
+{
+    return consultarSinAislamiento(fn (): array => VersionPostulacion::query()->where('postulacion_id', $postulacion->id)->orderBy('numero')->get()->all());
+}
+
+/**
+ * Envía la postulación del postulante con esa revisión (R-84). Como el asistente, manda por
+ * omisión lo que el borrador tiene marcado como aceptado y el consentimiento (R-89).
+ *
+ * @param  array<string, mixed>  $datos
+ */
+function enviarPostulacion(Postulante $postulante, Convocatoria $convocatoria, int $revision, array $datos = []): TestResponse
+{
+    $marcadas = postulacionDe($postulante, $convocatoria)?->borrador['declaraciones'] ?? [];
+
+    app(MunicipalidadActual::class)->limpiar();
+
+    return test()->actingAs($postulante->user)->post(rutaDePostulacion('envios.store', $convocatoria), [
+        'revision' => $revision,
+        'aceptaciones' => $marcadas,
+        'consentimiento' => true,
+        ...$datos,
+    ]);
+}
+
+/**
+ * Lo marcado en el borrador como lo recibe ConfirmarPostulacion::ejecutar() (R-89).
+ *
+ * @return list<AceptacionDeclarada>
+ */
+function aceptacionesMarcadas(Postulacion $postulacion): array
+{
+    return array_map(AceptacionDeclarada::desde(...), $postulacion->borrador['declaraciones']);
+}
+
+/**
+ * Mensaje del rechazo por plazo: el último minuto admitido en hora de Lima, el anterior al fin
+ * guardado (FR-003).
+ */
+function mensajeDeCierre(CarbonImmutable $cierre): string
+{
+    $ultimoMinuto = $cierre->setTimezone('America/Lima')->subMinute();
+
+    return 'La postulación cerró a las '.$ultimoMinuto->format('H:i').':59 del '.$ultimoMinuto->format('d/m/Y').'.';
+}
+
+/**
+ * Requisito nuevo del puesto, al final de su orden.
+ */
+function agregarRequisito(Puesto $puesto, GrupoRequisito $grupo, string $descripcion): Requisito
+{
+    return enContextoGlobal(fn (): Requisito => Requisito::factory()->de($puesto)->create([
+        'grupo' => $grupo,
+        'descripcion' => $descripcion,
+        'orden' => (int) $puesto->requisitos()->max('orden') + 1,
+    ]));
+}
+
+/**
+ * Inicia la subida de un sustento del postulante (JSON, como useHttp).
+ *
+ * @param  array<string, mixed>  $datos
+ */
+function iniciarSubidaDeSustento(Postulante $postulante, Convocatoria $convocatoria, array $datos): TestResponse
+{
+    app(MunicipalidadActual::class)->limpiar();
+
+    return test()->actingAs($postulante->user)->postJson(rutaDePostulacion('sustentos.store', $convocatoria), [
+        'nombre' => 'titulo.pdf',
+        'tamano_bytes' => 1024,
+        'sha256' => str_repeat('a', 64),
+        ...$datos,
+    ]);
+}
+
+/**
+ * Bytes ocupados en el almacenamiento de la municipalidad por un documento verificado de una
+ * convocatoria en borrador (cuenta para el plan, no para las convocatorias activas, R-92).
+ */
+function ocuparAlmacenamiento(Municipalidad $municipalidad, int $bytes): void
+{
+    enContextoGlobal(function () use ($municipalidad, $bytes): void {
+        $convocatoria = Convocatoria::factory()->create(['tenant_id' => $municipalidad->id]);
+        // Sube el documento un RRHH que ya existe: uno nuevo cambiaría el conteo de usuarios.
+        $rrhh = User::query()->where('tenant_id', $municipalidad->id)->where('rol', Rol::Rrhh)->orderBy('id')->value('id');
+
+        DocumentoConvocatoria::factory()->de($convocatoria)->verificado()->create([
+            'tamano_bytes' => $bytes,
+            ...($rrhh === null ? [] : ['subido_por' => $rrhh]),
+        ]);
+    });
+}
+
+/**
+ * PDF mínimo con `$paginas` objetos `/Type /Page` (sin object streams), para el inspector.
+ */
+function pdfDeSustento(int $paginas = 2): string
+{
+    $objetos = '';
+
+    for ($pagina = 1; $pagina <= $paginas; $pagina++) {
+        $objetos .= ($pagina + 2)." 0 obj\n<< /Type /Page /Parent 2 0 R >>\nendobj\n";
+    }
+
+    return "%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Count {$paginas} >>\nendobj\n{$objetos}%%EOF\n";
 }

@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Concerns\BelongsToTenant;
 use App\Concerns\GuardaMicrosegundos;
 use App\Enums\EstadoConvocatoria;
+use App\Enums\EstadoDocumento;
+use App\Enums\TipoDocumento;
 use Carbon\CarbonImmutable;
 use Database\Factories\ConvocatoriaFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -59,6 +61,7 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, DocumentoConvocatoria> $documentos
  * @property-read Collection<int, Comunicado> $comunicados
  * @property-read Collection<int, Prorroga> $prorrogas
+ * @property-read Collection<int, Postulacion> $postulaciones
  */
 #[Table('convocatorias')]
 #[Fillable([
@@ -205,6 +208,21 @@ class Convocatoria extends Model
     }
 
     /**
+     * Formatos de declaración jurada verificados y no reemplazados: los que el postulante acepta
+     * uno por uno al enviar (FR-019, R-89), en el orden en que se subieron.
+     *
+     * @return HasMany<DocumentoConvocatoria, $this>
+     */
+    public function formatosVigentes(): HasMany
+    {
+        return $this->documentos()
+            ->where('tipo', TipoDocumento::FormatoDeclaracion)
+            ->where('estado', EstadoDocumento::Verificado)
+            ->whereNull('reemplazado_en')
+            ->orderBy('id');
+    }
+
+    /**
      * @return HasMany<Comunicado, $this>
      */
     public function comunicados(): HasMany
@@ -218,5 +236,15 @@ class Convocatoria extends Model
     public function prorrogas(): HasMany
     {
         return $this->hasMany(Prorroga::class)->orderBy('registrada_en')->orderBy('id');
+    }
+
+    /**
+     * Postulaciones de esta convocatoria, una por postulante (feature 005, R-83).
+     *
+     * @return HasMany<Postulacion, $this>
+     */
+    public function postulaciones(): HasMany
+    {
+        return $this->hasMany(Postulacion::class);
     }
 }

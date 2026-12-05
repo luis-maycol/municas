@@ -5,6 +5,7 @@ import {
     formatearDiaDeCalendario,
     formatearFecha,
     formatearFechaHora,
+    formatearFechaHoraConSegundos,
     formatearFechaHoraLarga,
     formatearFechaLarga,
     formatearMesDeCalendario,
@@ -54,5 +55,11 @@ test('un instante del cronograma se muestra con la fecha larga y la hora de Lima
     );
     expect(formatearFechaLarga('2026-12-11T04:59:59Z')).toBe(
         '10 de diciembre de 2026',
+    );
+});
+
+test('la hora de un envío se muestra en Lima con segundos', () => {
+    expect(formatearFechaHoraConSegundos('2026-12-16T04:59:58.123456Z')).toBe(
+        '15/12/2026 23:59:58',
     );
 });

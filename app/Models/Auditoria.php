@@ -69,6 +69,7 @@ class Auditoria extends Model
         'cuenta.eliminacion_solicitada' => 'Eliminación de cuenta solicitada',
         'cuenta.eliminacion_aprobada' => 'Eliminación de cuenta aprobada',
         'cuenta.eliminacion_rechazada' => 'Eliminación de cuenta rechazada',
+        'postulacion.datos_suprimidos' => 'Datos personales de la postulación eliminados',
     ];
 
     /**

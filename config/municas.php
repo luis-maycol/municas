@@ -45,7 +45,7 @@ return [
     | obliga a nadie a aceptar de nuevo: las cuentas conservan la versión que aceptaron.
     */
 
-    'politica_privacidad_version' => '2026-11',
+    'politica_privacidad_version' => '2026-12',
 
     'sesion_minutos_personal' => 60,
 
@@ -130,6 +130,55 @@ return [
     'descarga_minutos' => 5,
 
     'documentos_pendientes_horas' => 24,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Postulaciones y expedientes (feature 005)
+    |--------------------------------------------------------------------------
+    |
+    | Límites de los sustentos: por archivo, por expediente y cantidad de
+    | archivos (FR-016, R-87). Horas tras las que se borran los sustentos sin
+    | confirmar o quitados que ninguna versión usa, y días tras el cierre en que se borran los
+    | sustentos que nunca se enviaron y los que solo pertenecen a versiones reemplazadas
+    | (R-87). Minutos
+    | antes del cierre en que el asistente avisa que queda poco (FR-005).
+    | Porcentajes del límite del plan que muestran un aviso en el panel de RRHH
+    | y segundos que se guarda en caché el total de bytes de ese aviso (FR-017a,
+    | R-92). Colas propias de la verificación de archivos y de las constancias
+    | (R-94).
+    |
+    */
+
+    'sustento_max_bytes' => 10485760,
+
+    'expediente_max_bytes' => 52428800,
+
+    'expediente_max_archivos' => 40,
+
+    'sustentos_sin_uso_horas' => 24,
+
+    'sustentos_no_enviados_dias' => 7,
+
+    'sustentos_reemplazados_dias' => 7,
+
+    'aviso_cierre_minutos' => 15,
+
+    'aviso_almacenamiento' => [80, 100],
+
+    'aviso_almacenamiento_cache_segundos' => 600,
+
+    'cola_verificacion' => 'verificacion',
+
+    'cola_constancias' => 'constancias',
+
+    /*
+    | Años, contados desde el cierre de la postulación de la convocatoria, que se conservan
+    | bloqueadas las postulaciones enviadas de una cuenta eliminada antes de que
+    | `municas:suprimir-postulaciones` elimine su contenido personal (FR-040, R-98).
+    | Valor provisional: pendiente de confirmar con un especialista.
+    */
+
+    'postulaciones_retencion_anios' => 5,
 
     /*
     |--------------------------------------------------------------------------

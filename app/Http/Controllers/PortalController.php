@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Enums\EstadoConvocatoria;
+use App\Models\User;
 use App\Services\CatalogoDeConvocatorias;
+use App\Services\PostulacionesDelPostulante;
 use App\Services\RelojDeBaseDeDatos;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -56,16 +58,23 @@ class PortalController extends Controller
 
     /**
      * Un borrador, una convocatoria de otra municipalidad o un ID inexistente: el mismo 404.
+     * `mi_postulacion` (feature 005, R-93) se lee fuera de la caché del catálogo y solo con un
+     * postulante en sesión, para mostrar «Ver mi postulación» en lugar de «Postular».
      */
-    public function show(string $municipalidad, string $convocatoria, CatalogoDeConvocatorias $catalogo, RelojDeBaseDeDatos $reloj): Response
+    public function show(Request $request, string $municipalidad, string $convocatoria, CatalogoDeConvocatorias $catalogo, RelojDeBaseDeDatos $reloj, PostulacionesDelPostulante $postulaciones): Response
     {
         $ahora = $reloj->ahora();
         $detalle = $catalogo->detalle($municipalidad, (int) $convocatoria, $ahora);
 
         abort_if($detalle === null, 404);
 
+        $usuario = $request->user();
+        $postulante = $usuario instanceof User && $usuario->esPostulante() ? $usuario->postulante : null;
+        $estado = $postulante === null ? null : $postulaciones->estadoEn($detalle['id'], $postulante);
+
         return Inertia::render('portal/convocatoria', [
             'convocatoria' => $detalle,
+            'mi_postulacion' => $estado === null ? null : ['estado' => $estado->value],
             'hora_servidor' => $this->horaServidor($ahora),
         ]);
     }

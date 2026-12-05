@@ -11,10 +11,12 @@ use App\Models\Comunicado;
 use App\Models\Convocatoria;
 use App\Models\DocumentoConvocatoria;
 use App\Models\Municipalidad;
+use App\Models\Postulacion;
 use App\Models\Puesto;
 use App\Models\Requisito;
 use App\Models\User;
 use App\Services\MunicipalidadActual;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -245,4 +247,29 @@ test('un documento rechazado no aparece en el detalle', function () {
     ]));
 
     expect(array_column(propsDelDetalle($convocatoria)['convocatoria']['documentos'], 'nombre'))->toBe(['Bases de la convocatoria']);
+});
+
+test('con un postulante en sesión el detalle dice si ya tiene postulación, fuera de la caché del catálogo (T404, R-93)', function () {
+    config(['municas.cache_convocatorias' => true]);
+    $municipalidad = Municipalidad::factory()->create();
+    $convocatoria = convocatoriaAbierta($municipalidad);
+    $postulante = crearPostulante(datos: ['dni' => '12345678']);
+    $otro = crearPostulante();
+    $postulacion = enContextoGlobal(fn (): Postulacion => Postulacion::factory()->de(puestoDe($convocatoria))->create(['postulante_id' => $postulante->id]));
+    $url = route('portal.convocatorias.show', [$municipalidad->slug, $convocatoria->id]);
+
+    app(MunicipalidadActual::class)->limpiar();
+    $conPostulacion = propsDeInertia($this->actingAs($postulante->user)->get($url));
+    $sinPostulacion = propsDeInertia($this->actingAs($otro->user)->get($url));
+    auth()->logout();
+    $sinSesion = propsDelPortal($url);
+    $enCache = json_encode(Cache::get('portal-convocatorias:'.basename(base_path()).':detalle:'.$convocatoria->id));
+
+    expect($conPostulacion['mi_postulacion'])->toBe(['estado' => 'borrador'])
+        ->and($sinPostulacion['mi_postulacion'])->toBeNull()
+        ->and($sinSesion['mi_postulacion'])->toBeNull()
+        ->and($enCache)->not->toBe('null')
+        ->and($enCache)->not->toContain('mi_postulacion')
+        ->and($enCache)->not->toContain($postulacion->codigo)
+        ->and($enCache)->not->toContain('12345678');
 });

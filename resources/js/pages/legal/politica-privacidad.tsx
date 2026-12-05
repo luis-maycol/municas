@@ -110,9 +110,16 @@ export default function PoliticaPrivacidad({
                             Desde tu perfil puedes actualizar tu correo y tu
                             celular, pedir la corrección de tu DNI, nombres o
                             fecha de nacimiento y solicitar la eliminación de tu
-                            cuenta. Los datos de los procesos en los que ya
-                            postulaste se conservan por transparencia del
-                            concurso.
+                            cuenta.
+                        </p>
+                        <p className="mt-3">
+                            Cuando aprobamos la eliminación, los datos de tu
+                            perfil y tus borradores sin enviar se eliminan de la
+                            aplicación. Las postulaciones que ya enviaste, con
+                            sus declaraciones y documentos, se conservan
+                            bloqueadas: solo las ven quienes las necesitan para
+                            el concurso y la auditoría. La constancia sigue
+                            pudiendo verificarse, sin datos personales.
                         </p>
                     </section>
 
@@ -124,8 +131,20 @@ export default function PoliticaPrivacidad({
                             Cuánto tiempo los conservamos
                         </h2>
                         <p>
-                            [Plazo de conservación por definir con el área
-                            legal.]
+                            Las postulaciones enviadas de una cuenta eliminada
+                            se conservan por el plazo del proceso, contado desde
+                            el cierre de la postulación, y luego se eliminan sus
+                            datos personales y documentos.
+                        </p>
+                        <p className="mt-3">
+                            Las copias de respaldo cifradas de lo que eliminamos
+                            de la aplicación se eliminan automáticamente en un
+                            máximo de 30 días. Solo se usan para recuperar el
+                            servicio ante una pérdida.
+                        </p>
+                        <p className="mt-3">
+                            [Duración de los demás plazos por definir con el
+                            área legal.]
                         </p>
                     </section>
 
@@ -152,7 +171,9 @@ export default function PoliticaPrivacidad({
                             solicitud. Pasado ese plazo se anonimizan
                             automáticamente: se borran el nombre, el cargo, el
                             correo, el celular y el mensaje, y solo queda el
-                            nombre de la municipalidad y las fechas.
+                            nombre de la municipalidad y las fechas. Las copias
+                            de respaldo cifradas con los datos anteriores se
+                            eliminan automáticamente en un máximo de 30 días.
                         </p>
                         {correo_contacto && (
                             <p className="mt-3">

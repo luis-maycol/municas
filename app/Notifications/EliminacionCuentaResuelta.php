@@ -39,7 +39,9 @@ class EliminacionCuentaResuelta extends Notification implements ShouldDispatchAf
         if ($this->aprobada) {
             $mensaje->subject('Eliminamos tu cuenta de MuniCAS')
                 ->line('Atendimos tu solicitud: tu cuenta quedó anonimizada y ya no puedes iniciar sesión.')
-                ->line('Borramos tus datos personales, tu formación y tu experiencia. Los datos de procesos en los que ya postulaste se conservan por transparencia del concurso.');
+                ->line('Eliminamos de la aplicación los datos de tu perfil, tu formación, tu experiencia y tus borradores sin enviar.')
+                ->line('Las postulaciones que enviaste quedan bloqueadas: solo las ve quien las necesita para el concurso y la auditoría, y se eliminan al cumplir el plazo de conservación del proceso.')
+                ->line('Las copias de respaldo cifradas de lo eliminado se eliminan automáticamente en un máximo de 30 días.');
         } else {
             $mensaje->subject('Tu solicitud de eliminación de cuenta no procede')
                 ->line('Revisamos tu solicitud para eliminar tu cuenta y no procede por ahora. Tu cuenta sigue activa.');
