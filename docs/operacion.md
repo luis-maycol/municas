@@ -204,7 +204,7 @@ Hazla **antes** de que el `respaldar.sh` nuevo llegue al servidor; si no, el res
     | `Edit advanced config?`      | `n`                                           |
     | `Keep this remote?`          | `y`, y después `q` para salir                 |
 
-5. **Copia fuera del servidor**: guarda la sección `[archivos-cifrados]` completa junto a la llave privada de `age` (tu gestor de contraseñas). Se ve con `sudo -u respaldos -H rclone config show archivos-cifrados`. Es un secreto: no la pegues en el repositorio ni en un chat. **Sin ella el respaldo no se puede restaurar.**
+5. **Copia fuera del servidor**: guarda la sección `[archivos-cifrados]` completa junto a la llave privada de `age` (tu gestor de contraseñas). Léela del archivo con `sudo grep -A4 '^\[archivos-cifrados\]' /home/respaldos/.config/rclone/rclone.conf` (no uses `rclone config show`: tapa las contraseñas con `*** ENCRYPTED ***`). Es un secreto: no la pegues en el repositorio ni en un chat. **Sin ella el respaldo no se puede restaurar.**
 6. Comprueba que el archivo sigue siendo privado: `sudo stat -c '%a %U' /home/respaldos/.config/rclone/rclone.conf` (`600 respaldos`).
 7. **Comprueba los permisos** antes del primer respaldo. **Servidor**:
 
