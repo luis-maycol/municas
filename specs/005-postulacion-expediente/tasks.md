@@ -538,21 +538,21 @@ description: 'Lista de tareas de la feature 005: postulación y expediente del p
     - `app/Services/ExportadorDePostulaciones.php`: `fputcsv` con `separator: ';'`, conservando BOM, comillas y la neutralización de fórmulas.
     - Actualizar el texto que dice «coma» en FR-032 de `spec.md` y en R-90 de `research.md`.
 - [x] T443 Crear `specs/005-postulacion-expediente/checklists/verificacion-manual.md` con los escenarios 1 a 19 y los pasos 1 a 5 de «Infraestructura manual» de `quickstart.md`, más la aprobación de T374, con columnas Resultado, Evidencia y Fecha.
-- [ ] T444 🧑 USUARIO Recorrer en local los escenarios 1 a 18 de `quickstart.md` con las cuentas de prueba (las pantallas con sesión las revisa el usuario, Regla 11), con teclado, NVDA o Narrador y Lighthouse a 390, 768 y 1024 px. Revisar la constancia impresa (una página, legible, QR que abre la verificación) y registrar todo en `checklists/verificacion-manual.md` (SC-001, SC-010).
-- [ ] T445 🧑 USUARIO **Servidor**, antes de fusionar la 005 a `main`: instalar el `supervisor-municas.conf` nuevo, ejecutar `supervisorctl reread && supervisorctl update` y comprobar que las colas `verificacion` y `constancias` tienen procesos (paso 2 de «Infraestructura manual», R-94).
-- [ ] T446 🧑 USUARIO **Cloudflare y servidor**, respaldo de `municas-archivos` (paso 3 de «Infraestructura manual», R-95):
+- [x] T444 🧑 USUARIO Recorrer en local los escenarios 1 a 18 de `quickstart.md` con las cuentas de prueba (las pantallas con sesión las revisa el usuario, Regla 11), con teclado, NVDA o Narrador y Lighthouse a 390, 768 y 1024 px. Revisar la constancia impresa (una página, legible, QR que abre la verificación) y registrar todo en `checklists/verificacion-manual.md` (SC-001, SC-010).
+- [x] T445 🧑 USUARIO **Servidor**, antes de fusionar la 005 a `main`: instalar el `supervisor-municas.conf` nuevo, ejecutar `supervisorctl reread && supervisorctl update` y comprobar que las colas `verificacion` y `constancias` tienen procesos (paso 2 de «Infraestructura manual», R-94).
+- [x] T446 🧑 USUARIO **Cloudflare y servidor**, respaldo de `municas-archivos` (paso 3 de «Infraestructura manual», R-95):
     - En el panel de R2, comprobar que el token de `r2` solo escribe en `municas-respaldos` y crear otro de **solo lectura** limitado a `municas-archivos`, en un remoto nuevo `r2-archivos` (pasos en `docs/operacion.md`).
     - Como `respaldos`, crear con `rclone config` el remoto `crypt` `archivos-cifrados` sobre `r2:municas-respaldos/archivos`, con contraseñas generadas y cifrado de nombres `standard`.
     - Guardar una copia de las contraseñas fuera del servidor, junto a la llave privada de `age`.
     - Al día siguiente, comprobar que `rclone ls archivos-cifrados:` lista los objetos y que en R2 los nombres aparecen cifrados.
     - En `municas-respaldos`, crear la regla de ciclo de vida del prefijo `archivos/` a 29 días y comprobar que `diario/`, `semanal/` y el bucket `municas-archivos` no cambian (pasos en `docs/operacion.md`; R-95). Va **antes** de publicar los textos que prometen el máximo de 30 días.
-- [ ] T447 🧑 USUARIO **Producción**, tras fusionar la 005 a `main` (requiere T374, T445 y T446):
+- [x] T447 🧑 USUARIO **Producción**, tras fusionar la 005 a `main` (requiere T374, T445 y T446):
     - Comprobar `SELECT @@binlog_format` = `ROW`.
     - Con una postulación de prueba, comprobar `cf-cache-status: DYNAMIC` o `BYPASS` en el asistente, la lista y las redirecciones (pasos 4 y 5).
     - Comprobar que una subida real a R2 y la constancia funcionan.
     - Registrarlo en `checklists/verificacion-manual.md`.
-- [ ] T449 🧑 USUARIO Medir SC-009 (escenario 19 de `quickstart.md`), fuera de pico y con 2 procesos en la cola `verificacion`: subir al menos 20 sustentos válidos de hasta 10 MB y comprobar que el 95 % tiene `verificado_en - subido_en` menor de 2 minutos. Registrar la cifra en `checklists/verificacion-manual.md` (SC-009). Va antes de T448.
-- [ ] T448 Cerrar la feature (SC-001 a SC-011):
+- [x] T449 🧑 USUARIO Medir SC-009 (escenario 19 de `quickstart.md`), fuera de pico y con 2 procesos en la cola `verificacion`: subir al menos 20 sustentos válidos de hasta 10 MB y comprobar que el 95 % tiene `verificado_en - subido_en` menor de 2 minutos. Registrar la cifra en `checklists/verificacion-manual.md` (SC-009). Va antes de T448.
+- [x] T448 Cerrar la feature (SC-001 a SC-011):
     - Revisar que `checklists/verificacion-manual.md` esté completa.
     - Correr `composer check` y `npm run check`, con la salida de la suite en un archivo.
     - Resumir resultados y pendientes. Pendiente conocido: la ejecución de `tests/carga/postulacion.js` en la sesión de carga con la 006.
