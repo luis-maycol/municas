@@ -62,6 +62,10 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, Comunicado> $comunicados
  * @property-read Collection<int, Prorroga> $prorrogas
  * @property-read Collection<int, Postulacion> $postulaciones
+ * @property-read Collection<int, Evaluacion> $evaluaciones
+ * @property-read Collection<int, Acta> $actas
+ * @property-read Collection<int, Publicacion> $publicaciones
+ * @property-read Collection<int, Reclamo> $reclamos
  */
 #[Table('convocatorias')]
 #[Fillable([
@@ -246,5 +250,39 @@ class Convocatoria extends Model
     public function postulaciones(): HasMany
     {
         return $this->hasMany(Postulacion::class);
+    }
+
+    /**
+     * Evaluaciones de las postulaciones enviadas al cierre (feature 006).
+     *
+     * @return HasMany<Evaluacion, $this>
+     */
+    public function evaluaciones(): HasMany
+    {
+        return $this->hasMany(Evaluacion::class);
+    }
+
+    /**
+     * @return HasMany<Acta, $this>
+     */
+    public function actas(): HasMany
+    {
+        return $this->hasMany(Acta::class)->orderBy('etapa')->orderBy('numero');
+    }
+
+    /**
+     * @return HasMany<Publicacion, $this>
+     */
+    public function publicaciones(): HasMany
+    {
+        return $this->hasMany(Publicacion::class)->orderBy('etapa')->orderBy('numero');
+    }
+
+    /**
+     * @return HasMany<Reclamo, $this>
+     */
+    public function reclamos(): HasMany
+    {
+        return $this->hasMany(Reclamo::class)->orderBy('presentado_en')->orderBy('id');
     }
 }

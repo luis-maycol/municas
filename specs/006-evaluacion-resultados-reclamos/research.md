@@ -226,12 +226,12 @@ Decisiones de diseño de la feature 006. Continúa la numeración de la 005 (R-8
     3. **US2** (actas, escaneo, publicación, página pública y resultados en «Mis postulaciones»).
     4. **US3** (entrevista).
     5. **US4** (finales, conclusión y desierta).
-    6. **Punto de despliegue**: con las cinco fases anteriores el flujo cierra de punta a punta y se despliega.
-    7. **US5** (reclamos, P2).
+    6. **US5** (reclamos, P2).
+    7. **Punto de despliegue** (decisión del usuario del 2026-12-07): con las fases anteriores, hasta la US5, se despliega. Es el corte mínimo para producción.
     8. **US6** (publicación separada de la entrevista, P3, **opcional**).
     9. **Cierre**: accesibilidad, quickstart y despliegue final.
 
     La tabla `reclamos` se crea en la base aunque su interfaz llegue con la US5, para que las guardas de FR-033 («sin reclamos pendientes») ya existan y no cambien después. Todas las migraciones son aditivas y compatibles con la versión anterior (R-78 de la 004). No hay colas, servicios ni variables de entorno nuevos, salvo `acta_max_bytes` con su valor por defecto.
 
-- **Rationale**: es lo que pidió el usuario: si falta tiempo, se despliega sin la P2 ni la P3 y el flujo igual cierra.
+- **Rationale**: es lo que pidió el usuario: si falta tiempo, se omite la P3 (opcional) y se despliega con la P2. Solo si la P2 no llega se despliega con las fases hasta la US4, y los reclamos van por mesa de partes.
 - **Alternatives considered**: implementar los reclamos antes que la entrevista: retrasaría el primer flujo completo.

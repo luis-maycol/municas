@@ -780,3 +780,122 @@ function pdfDeSustento(int $paginas = 2): string
 
     return "%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Count {$paginas} >>\nendobj\n{$objetos}%%EOF\n";
 }
+
+/*
+|--------------------------------------------------------------------------
+| Evaluación, resultados y reclamos (feature 006)
+|--------------------------------------------------------------------------
+*/
+
+/**
+ * Convocatoria «En evaluación» según la hora de la BD: la postulación cerró hace un día, la
+ * evaluación curricular corre desde hace una hora hasta dentro de dos, y los reclamos, la
+ * entrevista y los finales vienen después. Cada puesto trae `$requisitos` requisitos de
+ * formación y las etapas con pesos 40/60 (curricular máximo 100, entrevista máximo 50 y mínimo
+ * 30). Las pruebas de ventana cambian las fechas respecto de la hora de la BD, nunca con
+ * travelTo() (Principio II).
+ *
+ * @param  array<string, mixed>  $atributos
+ * @param  list<int>  $plazas  una entrada por puesto, con sus plazas
+ */
+function convocatoriaEnEvaluacion(Municipalidad $municipalidad, array $atributos = [], array $plazas = [1], int $requisitos = 2): Convocatoria
+{
+    $ahora = horaDeLaBd();
+
+    return enContextoGlobal(function () use ($municipalidad, $atributos, $plazas, $requisitos, $ahora): Convocatoria {
+        $convocatoria = Convocatoria::factory()->create([
+            'tenant_id' => $municipalidad->id,
+            'estado' => EstadoConvocatoria::EnEvaluacion,
+            'publicada_en' => $ahora->subDays(40),
+            'difusion_inicio_en' => $ahora->subDays(40),
+            'difusion_fin_en' => $ahora->subDays(26),
+            'postulacion_inicio_en' => $ahora->subDays(25),
+            'postulacion_cierre_en' => $ahora->subDay(),
+            'curricular_inicio_en' => $ahora->subHour(),
+            'curricular_fin_en' => $ahora->addHours(2),
+            'resultados_curriculares_en' => $ahora->addHours(3),
+            'reclamos_inicio_en' => $ahora->addHours(3),
+            'reclamos_fin_en' => $ahora->addDay(),
+            'absolucion_inicio_en' => $ahora->addDay(),
+            'absolucion_fin_en' => $ahora->addDays(2),
+            'entrevista_inicio_en' => $ahora->addDays(3),
+            'entrevista_fin_en' => $ahora->addDays(4),
+            'resultados_finales_en' => $ahora->addDays(5),
+            ...$atributos,
+        ]);
+
+        EtapaEvaluacion::factory()->de($convocatoria)->create(['tipo' => TipoEtapaEvaluacion::Curricular, 'peso_porcentaje' => 40, 'puntaje_maximo' => '100.00', 'puntaje_minimo' => '60.00']);
+        EtapaEvaluacion::factory()->de($convocatoria)->create(['tipo' => TipoEtapaEvaluacion::Entrevista, 'peso_porcentaje' => 60, 'puntaje_maximo' => '50.00', 'puntaje_minimo' => '30.00']);
+
+        foreach ($plazas as $orden => $cantidad) {
+            $puesto = Puesto::factory()->de($convocatoria)->create(['cargo' => 'Puesto '.($orden + 1), 'plazas' => $cantidad, 'orden' => $orden]);
+
+            for ($numero = 1; $numero <= $requisitos; $numero++) {
+                Requisito::factory()->de($puesto)->create(['grupo' => GrupoRequisito::Formacion, 'descripcion' => "Requisito {$numero} del puesto ".($orden + 1), 'orden' => $numero]);
+            }
+        }
+
+        return $convocatoria->refresh();
+    });
+}
+
+/**
+ * Cambia fechas del cronograma de la convocatoria, que las pruebas fijan respecto de la BD.
+ *
+ * @param  array<string, CarbonImmutable|null>  $fechas
+ */
+function moverCronograma(Convocatoria $convocatoria, array $fechas): void
+{
+    $fechas = array_map(fn (?CarbonImmutable $fecha): ?string => $fecha?->format('Y-m-d H:i:s.u'), $fechas);
+
+    enContextoGlobal(fn () => Convocatoria::query()->whereKey($convocatoria->id)->update($fechas));
+}
+
+/**
+ * Miembro vigente (o reemplazado) del comité, con la cuenta del rol indicado.
+ */
+function miembroVigenteDelComite(Convocatoria $convocatoria, Rol $rol = Rol::Evaluador, CargoComite $cargo = CargoComite::Vocal, bool $reemplazado = false): User
+{
+    $municipalidad = $convocatoria->municipalidad()->firstOrFail();
+    $usuario = crearUsuarioGlobal($rol === Rol::Rrhh ? User::factory()->rrhh($municipalidad) : User::factory()->evaluador($municipalidad));
+
+    enContextoGlobal(fn () => ComiteMiembro::factory()->de($convocatoria)->create([
+        'user_id' => $usuario->id,
+        'cargo' => $cargo,
+        'reemplazado_en' => $reemplazado ? horaDeLaBd() : null,
+    ]));
+
+    return $usuario;
+}
+
+/**
+ * Postulación enviada (versión 1 vigente) en ese puesto, de un postulante nuevo con esos datos.
+ *
+ * @param  array<string, mixed>  $postulante
+ */
+function postulacionEnviadaEn(Puesto $puesto, array $postulante = []): Postulacion
+{
+    $cuenta = crearPostulante(datos: $postulante);
+
+    return enContextoGlobal(fn (): Postulacion => Postulacion::factory()->de($puesto)->enviada()->create(['postulante_id' => $cuenta->id])->refresh());
+}
+
+/**
+ * Puestos de la convocatoria en su orden.
+ *
+ * @return list<Puesto>
+ */
+function puestosDeLaConvocatoria(Convocatoria $convocatoria): array
+{
+    return enContextoGlobal(fn (): array => $convocatoria->puestos()->orderBy('orden')->orderBy('id')->get()->all());
+}
+
+/**
+ * Requisitos del puesto en su orden.
+ *
+ * @return list<Requisito>
+ */
+function requisitosDelPuesto(Puesto $puesto): array
+{
+    return enContextoGlobal(fn (): array => $puesto->requisitos()->orderBy('orden')->orderBy('id')->get()->all());
+}

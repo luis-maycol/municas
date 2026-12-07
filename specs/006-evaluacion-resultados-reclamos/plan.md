@@ -28,7 +28,7 @@ Enfoque técnico (reutilizar al máximo la 004 y la 005, sin dependencias nuevas
 - **Publicaciones congeladas** (`publicaciones` y `resultados_publicados`): la página pública, «Mis postulaciones» y los reclamos leen la misma foto. `puede_reclamar` sale de comparar con la publicación anterior (R-106).
 - **Reclamos** con `INSERT ... SELECT ... WHERE CURRENT_TIMESTAMP(6)` en `READ COMMITTED`, idempotentes por `UNIQUE` (R-108), como el envío de la 005. `RegistrarReclamo` ya es la excepción prevista en la Regla 1.
 - **Página pública** sin sesión con `noindex` doble (meta y `X-Robots-Tag`), `no-store` y sin caché compartida de datos personales (R-107).
-- **Fases**: base → US1 → US2 → US3 → US4 (punto de despliegue: el flujo P1 cierra de punta a punta) → US5 → US6 (opcional) → cierre (R-117).
+- **Fases**: base → US1 → US2 → US3 → US4 (el flujo P1 cierra de punta a punta) → US5 (**punto de despliegue**, decisión del 2026-12-07) → US6 (opcional) → cierre (R-117).
 
 ## Technical Context
 
@@ -103,7 +103,7 @@ _GATE: debe pasar antes de la Fase 0. Se reevaluó tras el diseño de la Fase 1.
 
 ## Riesgos
 
-- **Plazo del 10 de diciembre**: el trabajo es grande para tres días. La mitigación es el corte de R-117: si la US5 no llega, se despliega sin la interfaz de reclamos. En ese caso, durante el plazo de la curricular, los reclamos se presentarían por mesa de partes, fuera del sistema, y el comité no podría corregir una evaluación ya publicada (FR-003). Es aceptable para la presentación del 15, pero no para producción real.
+- **Plazo del 10 de diciembre**: el trabajo es grande para tres días. La mitigación es el corte de R-117: si la US5 no llega, se despliega con las fases hasta la US4, sin la interfaz de reclamos. En ese caso, durante el plazo de la curricular, los reclamos se presentarían por mesa de partes, fuera del sistema, y el comité no podría corregir una evaluación ya publicada (FR-003). Es aceptable para la presentación del 15, pero no para producción real.
 - **Acta de muchas páginas en dompdf**: con miles de filas, dompdf consume memoria (las tablas grandes son su punto débil). Como medida, el acta pagina por puesto y el job corre con el `memory_limit` de la cola. Si una prueba con 1 000 filas supera 256 MB, se parte el acta por puesto (un PDF por puesto), sin dependencia nueva.
 - **Nombres en una página pública**: el `noindex` lo respetan los buscadores, pero no impide que alguien copie la página. Es la decisión del usuario (Q2), coherente con la práctica de las publicaciones CAS.
 - **Empates persistentes**: si el comité no los resuelve, el acta de finales no se genera. La pantalla de finales debe señalarlos de forma visible para no trabar la publicación el día previsto.
@@ -192,9 +192,9 @@ tests/
 | 2    | US1: evaluación curricular (P1)                                                                                                                                                                                | —                                            |
 | 3    | US2: actas, escaneo, publicación, página pública y resultados del postulante (P1)                                                                                                                              | —                                            |
 | 4    | US3: entrevista (P1)                                                                                                                                                                                           | —                                            |
-| 5    | US4: finales, desempate, conclusión y desierta; prueba de punta a punta (P1)                                                                                                                                   | **Sí: corte mínimo para el 10 de diciembre** |
-| 6    | US5: reclamos, corrección y nueva publicación (P2)                                                                                                                                                             | Sí                                           |
-| 7    | US6: publicación separada de la entrevista (P3, **opcional**)                                                                                                                                                  | Sí                                           |
+| 5    | US4: finales, desempate, conclusión y desierta; prueba de punta a punta (P1)                                                                                                                                   | —                                            |
+| 6    | US5: reclamos, corrección y nueva publicación (P2)                                                                                                                                                             | **Sí: corte mínimo para el 10 de diciembre** |
+| 7    | US6: publicación separada de la entrevista (P3, **opcional**)                                                                                                                                                  | Sí, si se hace (opcional)                    |
 | 8    | Cierre: accesibilidad, k6, quickstart y despliegue                                                                                                                                                             | Sí                                           |
 
 ## Complexity Tracking

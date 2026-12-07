@@ -83,6 +83,6 @@ La suite completa la ejecuta el usuario y su salida se guarda en un archivo.
 
 ## Despliegue
 
-1. Con las fases de base y US1 a US4 terminadas, el flujo P1 cierra de punta a punta y se puede desplegar (R-117), aunque falten la US5 y la US6. El despliegue es el mismo de la 003: migraciones aditivas, sin colas ni variables de entorno nuevas (`acta_max_bytes` es un valor fijo de `config/municas.php`, como `documento_max_bytes`).
+1. Con las fases de base y US1 a US5 terminadas, el flujo cierra de punta a punta con reclamos y se puede desplegar (R-117, decisión del 2026-12-07), aunque falte la US6 (opcional). El despliegue es el mismo de la 003: migraciones aditivas, sin colas ni variables de entorno nuevas (`acta_max_bytes` es un valor fijo de `config/municas.php`, como `documento_max_bytes`).
 2. En producción, comprobar con `curl -I` la cabecera `X-Robots-Tag` de la página pública de resultados detrás de Cloudflare.
 3. Sesión de carga con k6: se agrega `tests/carga/resultados.js` (500 visitantes a la página de resultados, SC-008), junto a `portal.js`.

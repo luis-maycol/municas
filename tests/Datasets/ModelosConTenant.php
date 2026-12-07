@@ -5,19 +5,26 @@ use App\Enums\ClaveTextoLegal;
 use App\Enums\Rol;
 use App\Enums\TipoEtapaEvaluacion;
 use App\Models\Aceptacion;
+use App\Models\Acta;
 use App\Models\Auditoria;
 use App\Models\ComiteMiembro;
 use App\Models\Comunicado;
 use App\Models\Convocatoria;
 use App\Models\DocumentoConvocatoria;
 use App\Models\EtapaEvaluacion;
+use App\Models\Evaluacion;
 use App\Models\Invitacion;
+use App\Models\MarcaRequisito;
 use App\Models\Municipalidad;
 use App\Models\Postulacion;
 use App\Models\Postulante;
+use App\Models\ProcesoSeleccion;
 use App\Models\Prorroga;
+use App\Models\Publicacion;
 use App\Models\Puesto;
+use App\Models\Reclamo;
 use App\Models\Requisito;
+use App\Models\ResultadoPublicado;
 use App\Models\SolicitudCambioPlan;
 use App\Models\Sustento;
 use App\Models\User;
@@ -211,6 +218,111 @@ dataset('modelos_con_tenant', [
                 'postulante_id' => $anterior->postulante_id,
                 'sha256_contenido' => str_repeat('a', 64),
                 'aceptada_en' => $anterior->aceptada_en,
+            ]);
+        }),
+    ],
+    // Feature 006 (R-115). Cada nueva reutiliza al padre de la primera (crearlo aquí fallaría
+    // cerrado sin contexto) y varía lo que el UNIQUE obliga a variar; la del proceso usa otra
+    // convocatoria de esa municipalidad.
+    'ProcesoSeleccion' => [
+        ProcesoSeleccion::class,
+        fn (Municipalidad $municipalidad): ProcesoSeleccion => ProcesoSeleccion::factory()->create(['tenant_id' => $municipalidad->id]),
+        fn (): ProcesoSeleccion => app(MunicipalidadActual::class)->sinAislamiento(fn (): ProcesoSeleccion => ProcesoSeleccion::factory()->make([
+            'tenant_id' => null,
+            'convocatoria_id' => Convocatoria::factory()->create(['tenant_id' => primeraConvocatoriaDelDataset()->tenant_id])->id,
+        ])),
+    ],
+    // La nueva es la evaluación de otra postulación de la primera convocatoria (UNIQUE por postulación).
+    'Evaluacion' => [
+        Evaluacion::class,
+        fn (Municipalidad $municipalidad): Evaluacion => Evaluacion::factory()->create(['tenant_id' => $municipalidad->id]),
+        fn (): Evaluacion => app(MunicipalidadActual::class)->sinAislamiento(function (): Evaluacion {
+            $anterior = Evaluacion::query()->orderBy('id')->firstOrFail();
+            $otra = Postulacion::query()->whereKeyNot($anterior->postulacion_id)->where('convocatoria_id', $anterior->convocatoria_id)->first()
+                ?? Postulacion::factory()->de($anterior->puesto)->enviada()->create(['postulante_id' => Postulante::query()->whereKeyNot($anterior->postulacion->postulante_id)->orderByDesc('id')->value('id')]);
+
+            return Evaluacion::factory()->make([
+                'tenant_id' => null,
+                'convocatoria_id' => $anterior->convocatoria_id,
+                'postulacion_id' => $otra->id,
+                'version_postulacion_id' => $anterior->version_postulacion_id,
+                'puesto_id' => $anterior->puesto_id,
+            ]);
+        }),
+    ],
+    // La nueva marca otro requisito de la misma evaluación (UNIQUE por evaluación y requisito).
+    'MarcaRequisito' => [
+        MarcaRequisito::class,
+        fn (Municipalidad $municipalidad): MarcaRequisito => MarcaRequisito::factory()->create(['tenant_id' => $municipalidad->id]),
+        fn (): MarcaRequisito => app(MunicipalidadActual::class)->sinAislamiento(function (): MarcaRequisito {
+            $anterior = MarcaRequisito::query()->with('evaluacion')->orderBy('id')->firstOrFail();
+            $requisito = Requisito::factory()->create(['tenant_id' => $anterior->tenant_id, 'puesto_id' => $anterior->evaluacion->puesto_id]);
+
+            return MarcaRequisito::factory()->make([
+                'tenant_id' => null,
+                'evaluacion_id' => $anterior->evaluacion_id,
+                'requisito_id' => $requisito->id,
+                'marcado_por' => $anterior->marcado_por,
+            ]);
+        }),
+    ],
+    // La nueva es la acta número 2 de la etapa de la primera.
+    'Acta' => [
+        Acta::class,
+        fn (Municipalidad $municipalidad): Acta => Acta::factory()->create(['tenant_id' => $municipalidad->id]),
+        fn (): Acta => app(MunicipalidadActual::class)->sinAislamiento(function (): Acta {
+            $anterior = Acta::query()->orderBy('id')->firstOrFail();
+
+            return Acta::factory()->make(['tenant_id' => null, 'convocatoria_id' => $anterior->convocatoria_id, 'numero' => 2, 'generada_por' => $anterior->generada_por]);
+        }),
+    ],
+    // La nueva publica un acta número 2 de la primera convocatoria como la publicación número 2.
+    'Publicacion' => [
+        Publicacion::class,
+        fn (Municipalidad $municipalidad): Publicacion => Publicacion::factory()->create(['tenant_id' => $municipalidad->id]),
+        fn (): Publicacion => app(MunicipalidadActual::class)->sinAislamiento(function (): Publicacion {
+            $anterior = Publicacion::query()->orderBy('id')->firstOrFail();
+            $acta = Acta::factory()->create(['tenant_id' => $anterior->tenant_id, 'convocatoria_id' => $anterior->convocatoria_id, 'numero' => 2, 'generada_por' => $anterior->publicada_por]);
+
+            return Publicacion::factory()->make([
+                'tenant_id' => null,
+                'convocatoria_id' => $anterior->convocatoria_id,
+                'numero' => 2,
+                'acta_id' => $acta->id,
+                'publicada_por' => $anterior->publicada_por,
+            ]);
+        }),
+    ],
+    // La nueva es el resultado de otra postulación de la misma publicación.
+    'ResultadoPublicado' => [
+        ResultadoPublicado::class,
+        fn (Municipalidad $municipalidad): ResultadoPublicado => ResultadoPublicado::factory()->create(['tenant_id' => $municipalidad->id]),
+        fn (): ResultadoPublicado => app(MunicipalidadActual::class)->sinAislamiento(function (): ResultadoPublicado {
+            $anterior = ResultadoPublicado::query()->with('postulacion')->orderBy('id')->firstOrFail();
+            $otra = Postulacion::factory()->de($anterior->puesto)->enviada()->create(['postulante_id' => Postulante::query()->whereKeyNot($anterior->postulacion->postulante_id)->orderByDesc('id')->value('id')]);
+
+            return ResultadoPublicado::factory()->make([
+                'tenant_id' => null,
+                'publicacion_id' => $anterior->publicacion_id,
+                'postulacion_id' => $otra->id,
+                'puesto_id' => $anterior->puesto_id,
+                'codigo' => $otra->codigo,
+            ]);
+        }),
+    ],
+    // La nueva es el reclamo de otra postulación sobre la misma publicación.
+    'Reclamo' => [
+        Reclamo::class,
+        fn (Municipalidad $municipalidad): Reclamo => Reclamo::factory()->create(['tenant_id' => $municipalidad->id]),
+        fn (): Reclamo => app(MunicipalidadActual::class)->sinAislamiento(function (): Reclamo {
+            $anterior = Reclamo::query()->with('postulacion')->orderBy('id')->firstOrFail();
+            $otra = Postulacion::factory()->de($anterior->postulacion->puesto)->enviada()->create(['postulante_id' => Postulante::query()->whereKeyNot($anterior->postulacion->postulante_id)->orderByDesc('id')->value('id')]);
+
+            return Reclamo::factory()->make([
+                'tenant_id' => null,
+                'convocatoria_id' => $anterior->convocatoria_id,
+                'publicacion_id' => $anterior->publicacion_id,
+                'postulacion_id' => $otra->id,
             ]);
         }),
     ],

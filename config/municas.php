@@ -182,6 +182,26 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Evaluación, resultados y reclamos (feature 006)
+    |--------------------------------------------------------------------------
+    |
+    | Tamaño máximo del escaneo firmado del acta (FR-021, R-105), bajo el tope
+    | de plataforma de 50 MB; hora de inicio y de fin (último minuto incluido,
+    | hora de Lima) que se propone para el plazo de reclamos (FR-029); y
+    | resultados por página en la página pública (R-107).
+    |
+    */
+
+    'acta_max_bytes' => 20971520,
+
+    'reclamos_hora_inicio_defecto' => '08:00',
+
+    'reclamos_hora_fin_defecto' => '11:59',
+
+    'resultados_por_pagina' => 50,
+
+    /*
+    |--------------------------------------------------------------------------
     | Rangos de IP de Cloudflare
     |--------------------------------------------------------------------------
     |

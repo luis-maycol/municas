@@ -12,6 +12,7 @@ enum TipoDocumento: string
     case SustentoProrroga = 'sustento_prorroga';
     case SustentoCancelacion = 'sustento_cancelacion';
     case AdjuntoComunicado = 'adjunto_comunicado';
+    case ActaFirmada = 'acta_firmada';
 
     public function etiqueta(): string
     {
@@ -21,6 +22,7 @@ enum TipoDocumento: string
             self::SustentoProrroga => 'Sustento de prórroga',
             self::SustentoCancelacion => 'Sustento de cancelación',
             self::AdjuntoComunicado => 'Adjunto de comunicado',
+            self::ActaFirmada => 'Acta firmada',
         };
     }
 }
