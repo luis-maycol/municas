@@ -7,15 +7,18 @@ use App\Enums\PeriodoContratado;
 use App\Enums\Rol;
 use App\Enums\TipoDocumento;
 use App\Enums\TipoEtapaEvaluacion;
+use App\Models\Acta;
 use App\Models\Auditoria;
 use App\Models\ComiteMiembro;
 use App\Models\Convocatoria;
 use App\Models\DocumentoConvocatoria;
 use App\Models\EtapaEvaluacion;
+use App\Models\Evaluacion;
 use App\Models\Municipalidad;
 use App\Models\Plan;
 use App\Models\Postulacion;
 use App\Models\Postulante;
+use App\Models\Publicacion;
 use App\Models\Puesto;
 use App\Models\Requisito;
 use App\Models\SolicitudCambioPlan;
@@ -974,4 +977,106 @@ function marcasDelPuesto(Puesto $puesto, array $cambios = []): array
     }
 
     return $marcas;
+}
+
+/**
+ * Evalúa la postulación con la factory de evaluaciones: «apta» (todos cumplen) o «noApta».
+ */
+function evaluarPostulacionComo(Postulacion $postulacion, string $estado = 'apta'): Evaluacion
+{
+    return enContextoGlobal(fn (): Evaluacion => Evaluacion::factory()->de($postulacion)->{$estado}()->create());
+}
+
+/**
+ * Última acta de la etapa curricular de la convocatoria, leída sin aislamiento.
+ */
+function ultimaActaDe(Convocatoria $convocatoria): ?Acta
+{
+    return consultarSinAislamiento(fn (): ?Acta => Acta::query()->where('convocatoria_id', $convocatoria->id)->orderByDesc('numero')->first());
+}
+
+/**
+ * Pide generar el acta curricular como esa cuenta.
+ *
+ * @param  array<string, mixed>  $datos
+ */
+function generarActaComo(User $usuario, Convocatoria $convocatoria, array $datos = ['etapa' => 'curricular']): TestResponse
+{
+    $url = rutaDeEvaluacion('actas.store', $convocatoria);
+    app(MunicipalidadActual::class)->limpiar();
+
+    return test()->actingAs($usuario)->post($url, $datos);
+}
+
+/**
+ * Pide publicar una etapa como esa cuenta.
+ *
+ * @param  array<string, mixed>  $datos
+ */
+function publicarComo(User $usuario, Convocatoria $convocatoria, array $datos): TestResponse
+{
+    $url = rutaDeEvaluacion('publicaciones.store', $convocatoria);
+    app(MunicipalidadActual::class)->limpiar();
+
+    return test()->actingAs($usuario)->post($url, $datos);
+}
+
+/**
+ * Liga al acta un escaneo firmado ya verificado, con su objeto en el disco `archivos` (falso).
+ */
+function conEscaneoVerificado(Acta $acta): DocumentoConvocatoria
+{
+    $convocatoria = consultarSinAislamiento(fn (): Convocatoria => Convocatoria::query()->findOrFail($acta->convocatoria_id));
+    $documento = documentoVerificado($convocatoria, TipoDocumento::ActaFirmada, ['nombre' => 'Acta firmada']);
+
+    enContextoGlobal(fn () => Acta::query()->whereKey($acta->id)->update(['escaneo_documento_id' => $documento->id]));
+
+    return $documento;
+}
+
+/**
+ * La convocatoria con todas sus postulaciones evaluadas y el acta ya generada: lista para
+ * subir el escaneo y publicar. Requiere `Storage::fake('archivos')`.
+ *
+ * @return array{0: Acta, 1: list<Postulacion>}
+ */
+function convocatoriaConActa(Convocatoria $convocatoria, User $rrhh, int $postulaciones = 2): array
+{
+    $puesto = puestosDeLaConvocatoria($convocatoria)[0];
+    $enviadas = [];
+
+    for ($numero = 1; $numero <= $postulaciones; $numero++) {
+        $enviadas[] = $postulacion = postulacionEnviadaEn($puesto, ['nombres' => "Postulante {$numero}"]);
+        evaluarPostulacionComo($postulacion, $numero === 2 ? 'noApta' : 'apta');
+    }
+
+    generarActaComo($rrhh, $convocatoria)->assertSessionHasNoErrors();
+
+    return [ultimaActaDe($convocatoria), $enviadas];
+}
+
+/**
+ * Publica la etapa curricular con el acta ya generada: sube el escaneo verificado y publica como
+ * RRHH. Devuelve la publicación. Requiere `Storage::fake('archivos')`.
+ */
+function publicarCurricular(Convocatoria $convocatoria, User $rrhh, Acta $acta): Publicacion
+{
+    conEscaneoVerificado($acta);
+    publicarComo($rrhh, $convocatoria, ['etapa' => 'curricular', 'acta_id' => $acta->id])->assertSessionHasNoErrors();
+
+    return consultarSinAislamiento(fn (): Publicacion => Publicacion::query()->where('convocatoria_id', $convocatoria->id)->orderByDesc('numero')->firstOrFail());
+}
+
+/**
+ * Dos postulaciones evaluadas (la primera apta y la segunda no apta) con su acta ya generada, sin
+ * publicar. Devuelve el acta y los postulantes (con su cuenta cargada), en ese orden.
+ *
+ * @return array{0: Acta, 1: Postulante, 2: Postulante}
+ */
+function dosEvaluadasConActa(Convocatoria $convocatoria, User $rrhh): array
+{
+    [$acta, $postulaciones] = convocatoriaConActa($convocatoria, $rrhh);
+    $deLaPostulacion = fn (Postulacion $postulacion): Postulante => consultarSinAislamiento(fn (): Postulante => Postulante::query()->with('user')->findOrFail($postulacion->postulante_id));
+
+    return [$acta, $deLaPostulacion($postulaciones[0]), $deLaPostulacion($postulaciones[1])];
 }

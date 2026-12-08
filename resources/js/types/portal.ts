@@ -114,4 +114,58 @@ export type DetalleDeConvocatoria = {
     puestos: PuestoPublico[];
     comunicados: ComunicadoPublico[];
     documentos: DocumentoPublico[];
+    /** La convocatoria ya publicó resultados de alguna etapa (FR-025). */
+    tiene_resultados: boolean;
+};
+
+/** Props de `portal/resultados` (contracts/rutas-http.md de la 006, FR-025, FR-026). */
+export type EtapaPublicada = {
+    etapa: 'curricular' | 'entrevista' | 'finales';
+    etiqueta: string;
+    /** Número de la publicación vigente: 1 es la original. */
+    numero: number;
+    /** Fecha de la publicación original, en UTC. */
+    publicada_en: string;
+    /** Fecha de la última publicación, solo si hubo una nueva (FR-032). */
+    actualizada_en: string | null;
+    plazo_reclamos: { inicio: string | null; fin: string | null };
+};
+
+export type PuestoConResultados = {
+    id: number;
+    cargo: string;
+    plazas: number;
+    total: number;
+    desierto: boolean;
+};
+
+export type ResultadoPublico = {
+    codigo: string;
+    nombres: string | null;
+    dni_parcial: string;
+    resultado: string;
+    resultado_etiqueta: string;
+    publico: Record<string, unknown>;
+    orden_merito: number | null;
+};
+
+export type PaginaDeResultados = {
+    data: ResultadoPublico[];
+    pagina: number;
+    ultima_pagina: number;
+    total: number;
+    por_pagina: number;
+};
+
+export type PropsDeResultadosPublicos = {
+    municipalidad: Pick<
+        MunicipalidadPublica,
+        'slug' | 'razon_social' | 'logo_url'
+    >;
+    convocatoria: { id: number; codigo: string };
+    etapas: EtapaPublicada[];
+    etapa_actual: EtapaPublicada['etapa'];
+    puestos: PuestoConResultados[];
+    puesto_actual: number | null;
+    resultados: PaginaDeResultados | null;
 };

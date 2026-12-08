@@ -4,6 +4,7 @@ use App\Enums\CargoComite;
 use App\Enums\EstadoConvocatoria;
 use App\Enums\EstadoDocumento;
 use App\Enums\GrupoRequisito;
+use App\Enums\Rol;
 use App\Enums\TipoComunicado;
 use App\Enums\TipoDocumento;
 use App\Models\ComiteMiembro;
@@ -272,4 +273,30 @@ test('con un postulante en sesión el detalle dice si ya tiene postulación, fue
         ->and($enCache)->not->toContain('mi_postulacion')
         ->and($enCache)->not->toContain($postulacion->codigo)
         ->and($enCache)->not->toContain('12345678');
+});
+
+test('el detalle expone tiene_resultados y se invalida al publicar los resultados de la curricular (FR-025, R-106)', function () {
+    $municipalidad = Municipalidad::factory()->create();
+    $convocatoria = convocatoriaEnEvaluacion($municipalidad);
+    $rrhh = miembroDelPanel($convocatoria, Rol::Rrhh, CargoComite::Presidente);
+    [$acta] = convocatoriaConActa($convocatoria, $rrhh);
+
+    expect(propsDelDetalle($convocatoria)['convocatoria']['tiene_resultados'])->toBeFalse()
+        ->and(Cache::get('portal-convocatorias:'.basename(base_path()).':detalle:'.$convocatoria->id))->not->toBeNull();
+
+    publicarCurricular($convocatoria, $rrhh, $acta);
+
+    expect(propsDelDetalle($convocatoria)['convocatoria']['tiene_resultados'])->toBeTrue();
+});
+
+test('una convocatoria sin publicaciones no ofrece resultados y el escaneo del acta no es un documento del detalle', function () {
+    $municipalidad = Municipalidad::factory()->create();
+    $convocatoria = convocatoriaEnEvaluacion($municipalidad);
+    documentoVerificado($convocatoria, TipoDocumento::ActaFirmada, ['nombre' => 'Acta firmada']);
+    documentoVerificado($convocatoria, TipoDocumento::Bases, ['nombre' => 'Bases']);
+
+    $detalle = propsDelDetalle($convocatoria)['convocatoria'];
+
+    expect($detalle['tiene_resultados'])->toBeFalse()
+        ->and(collect($detalle['documentos'])->pluck('tipo')->all())->toBe(['bases']);
 });

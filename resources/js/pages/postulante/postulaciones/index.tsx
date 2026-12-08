@@ -9,8 +9,10 @@ import {
     textoParaLectores,
 } from '@/lib/cuenta-regresiva';
 import { finDePlazo, formatearFechaHoraConSegundos } from '@/lib/fecha';
+import { textoPuedesReclamar } from '@/lib/plazo-de-reclamos';
 import { show } from '@/routes/postulacion';
 import { show as constancia } from '@/routes/postulacion/constancias';
+import { show as resultados } from '@/routes/postulacion/resultados';
 import type {
     FilaDeMisPostulaciones,
     RutaDeLaConvocatoria,
@@ -182,6 +184,12 @@ function Fila({
                 />
             )}
 
+            {fila.resultado && (
+                <Aviso
+                    texto={`${fila.resultado.etapa_etiqueta}: ${fila.resultado.resultado_etiqueta}.${fila.resultado.plazo_abierto && fila.resultado.plazo_fin_en ? ` ${textoPuedesReclamar(fila.resultado.plazo_fin_en)}.` : ''}`}
+                />
+            )}
+
             <div className="flex flex-wrap gap-3">
                 <Button asChild variant={puedeSeguir ? 'default' : 'outline'}>
                     <Link href={show(ruta)}>
@@ -189,6 +197,14 @@ function Fila({
                         <span className="sr-only">: {fila.puesto}</span>
                     </Link>
                 </Button>
+                {fila.resultado && (
+                    <Button asChild variant="outline">
+                        <Link href={resultados(ruta)}>
+                            Ver mis resultados
+                            <span className="sr-only">: {fila.puesto}</span>
+                        </Link>
+                    </Button>
+                )}
                 {version && (
                     <Button asChild variant="outline">
                         <a href={constancia.url([...ruta, version.numero])}>

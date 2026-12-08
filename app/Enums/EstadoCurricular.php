@@ -25,6 +25,18 @@ enum EstadoCurricular: string
     }
 
     /**
+     * Cómo se lee en el acta y en los resultados públicos (FR-025): «Apto» o «No apto».
+     */
+    public function etiquetaPublica(): string
+    {
+        return match ($this) {
+            self::Apta => 'Apto',
+            self::NoApta => 'No apto',
+            default => $this->etiqueta(),
+        };
+    }
+
+    /**
      * Ya tiene resultado: no falta ninguna marca.
      */
     public function estaEvaluada(): bool

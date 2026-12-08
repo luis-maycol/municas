@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\Seleccion\ActaController;
 use App\Http\Controllers\Seleccion\ConvocatoriaController;
 use App\Http\Controllers\Seleccion\CurricularController;
+use App\Http\Controllers\Seleccion\EscaneoController;
 use App\Http\Controllers\Seleccion\EvaluacionController;
 use App\Http\Controllers\Seleccion\ExportacionController;
 use App\Http\Controllers\Seleccion\PostulacionController;
+use App\Http\Controllers\Seleccion\PublicacionController;
 use App\Http\Controllers\Seleccion\SustentoController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,7 +27,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [ConvocatoriaController::class, 'index'])->name('index');
 
-Route::scopeBindings()->whereNumber(['convocatoria', 'postulacion', 'sustento'])->group(function (): void {
+Route::scopeBindings()->whereNumber(['convocatoria', 'postulacion', 'sustento', 'acta', 'documento'])->group(function (): void {
     Route::get('convocatorias/{convocatoria}/postulaciones', [PostulacionController::class, 'index'])->name('postulaciones.index');
     Route::get('convocatorias/{convocatoria}/postulaciones/exportacion', [ExportacionController::class, 'show'])->name('postulaciones.exportar');
     Route::get('convocatorias/{convocatoria}/postulaciones/{postulacion}', [PostulacionController::class, 'show'])->name('postulaciones.show');
@@ -34,4 +37,12 @@ Route::scopeBindings()->whereNumber(['convocatoria', 'postulacion', 'sustento'])
     Route::get('convocatorias/{convocatoria}/evaluacion/curricular', [CurricularController::class, 'index'])->name('curricular.index');
     Route::get('convocatorias/{convocatoria}/evaluacion/curricular/{postulacion}', [CurricularController::class, 'show'])->name('curricular.show');
     Route::put('convocatorias/{convocatoria}/evaluacion/curricular/{postulacion}', [CurricularController::class, 'update'])->name('curricular.update');
+
+    Route::post('convocatorias/{convocatoria}/actas', [ActaController::class, 'store'])->name('actas.store');
+    Route::get('convocatorias/{convocatoria}/actas/{acta}', [ActaController::class, 'show'])->name('actas.show');
+    Route::post('convocatorias/{convocatoria}/actas/{acta}/escaneo', [EscaneoController::class, 'store'])->name('actas.escaneo.store');
+    Route::get('convocatorias/{convocatoria}/actas/{acta}/escaneo', [EscaneoController::class, 'show'])->name('actas.escaneo.show');
+    // `{documento}` no es hijo del acta: su pertenencia a la convocatoria la comprueba el controlador.
+    Route::post('convocatorias/{convocatoria}/actas/{acta}/escaneo/{documento}/confirmacion', [EscaneoController::class, 'confirmar'])->withoutScopedBindings()->name('actas.escaneo.confirmar');
+    Route::post('convocatorias/{convocatoria}/publicaciones', [PublicacionController::class, 'store'])->name('publicaciones.store');
 });

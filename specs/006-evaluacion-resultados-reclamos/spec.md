@@ -170,7 +170,7 @@ Si las bases de la convocatoria lo indican, RRHH publica los resultados de la en
 - **FR-005**: Por cada postulación, el comité MUST marcar cada requisito mínimo del puesto (ligado a su identidad, FR-011 de la 005) como «cumple» o «no cumple»; «no cumple» MUST llevar una observación (máximo 1 000 caracteres).
 - **FR-006**: La pantalla de evaluación MUST mostrar, por requisito, su grupo y texto, la declaración del postulante, las entradas de perfil copiadas y sus sustentos con su estado, que se abren con un enlace temporal (FR-031 de la 005).
 - **FR-007**: Por cada bonificación declarada y activa en la convocatoria, el comité MUST marcarla «aceptada» o «no aceptada»; «no aceptada» MUST llevar una observación. Una bonificación no activa en la convocatoria MUST ignorarse.
-- **FR-008**: Una postulación MUST quedar «Apta» si todos sus requisitos están marcados «cumple», «No apta» si alguno está marcado «no cumple», y «Sin evaluar» o «En curso» mientras falte alguna marca de requisito o de bonificación.
+- **FR-008**: Una postulación MUST quedar «Apta» si todos sus requisitos están marcados «cumple» y toda bonificación declarada y activa está decidida; «No apta» solo cuando todos los requisitos y bonificaciones están decididos y alguno es «no cumple»; «Sin evaluar» si no tiene ninguna marca; y «En curso» mientras falte alguna marca de requisito o de bonificación (aunque ya haya un «no cumple»).
 - **FR-009**: Una postulación apta MUST recibir automáticamente el puntaje máximo de la evaluación curricular de la convocatoria (FR-011 de la 004); el comité no lo ingresa ni lo cambia. Una postulación no apta MUST NOT tener puntaje y queda eliminada.
 
 **Entrevista personal**

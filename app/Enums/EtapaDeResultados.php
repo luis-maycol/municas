@@ -20,4 +20,16 @@ enum EtapaDeResultados: string
             self::Finales => 'Resultados finales',
         };
     }
+
+    /**
+     * Cómo se lee en pantalla el `resultado` guardado de esta etapa: «Apto» o «No apto» en la
+     * curricular; en las demás etapas, el valor con la primera letra en mayúscula.
+     */
+    public function etiquetaDelResultado(string $resultado): string
+    {
+        return match ($this) {
+            self::Curricular => (EstadoCurricular::tryFrom($resultado) ?? EstadoCurricular::SinEvaluar)->etiquetaPublica(),
+            default => ucfirst(str_replace('_', ' ', $resultado)),
+        };
+    }
 }

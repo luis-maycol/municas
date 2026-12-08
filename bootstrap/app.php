@@ -11,6 +11,7 @@ use App\Http\Middleware\ModoSoloLectura;
 use App\Http\Middleware\RegistroAbierto;
 use App\Http\Middleware\ResolverMunicipalidad;
 use App\Http\Middleware\SinCache;
+use App\Http\Middleware\SinIndexar;
 use App\Http\Middleware\UsuarioActivo;
 use App\Http\Responses\PaginaDeError;
 use Illuminate\Foundation\Application;
@@ -82,6 +83,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'registro.abierto' => RegistroAbierto::class,
             'leer.primary' => LeerDelPrimary::class,
             'sin.cache' => SinCache::class,
+            'sin.indexar' => SinIndexar::class,
         ]);
 
         $middleware->web(append: [

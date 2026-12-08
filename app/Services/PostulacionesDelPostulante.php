@@ -6,9 +6,13 @@ use App\Contracts\PostulacionesAbiertasDelPostulante;
 use App\Contracts\PostulacionesDelPeriodo;
 use App\Enums\EstadoConvocatoria;
 use App\Enums\EstadoPostulacion;
+use App\Enums\EstadoReclamo;
 use App\Enums\EstadoSustento;
+use App\Enums\EtapaDeResultados;
 use App\Models\Postulacion;
 use App\Models\Postulante;
+use App\Models\Reclamo;
+use App\Models\ResultadoPublicado;
 use App\Models\VersionPostulacion;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -54,6 +58,8 @@ class PostulacionesDelPostulante implements PostulacionesAbiertasDelPostulante, 
                 ->withCount(['sustentosVinculados as rechazados_count' => fn (Builder $sustentos) => $sustentos->where('estado', EstadoSustento::Rechazado)])
                 ->get(['id', 'tenant_id', 'convocatoria_id', 'puesto_id', 'puesto_vigente_id', 'version_vigente_id', 'codigo', 'estado', 'revision', 'revision_enviada', 'ultimo_envio_en']);
 
+            $resultados = $this->resultados(array_values($postulaciones->modelKeys()), $ahora);
+
             return array_values($postulaciones
                 ->sortBy(function (Postulacion $postulacion) use ($ahora): array {
                     $cierre = $postulacion->convocatoria->postulacion_cierre_en;
@@ -62,7 +68,7 @@ class PostulacionesDelPostulante implements PostulacionesAbiertasDelPostulante, 
 
                     return [$cerrada ? 1 : 0, $cerrada ? -$marca : $marca, $postulacion->id];
                 })
-                ->map(fn (Postulacion $postulacion): ResumenDePostulacion => $this->resumen($postulacion, $ahora))
+                ->map(fn (Postulacion $postulacion): ResumenDePostulacion => $this->resumen($postulacion, $ahora, $resultados[$postulacion->id] ?? null))
                 ->all());
         });
     }
@@ -132,7 +138,7 @@ class PostulacionesDelPostulante implements PostulacionesAbiertasDelPostulante, 
      * El puesto es el de la versión vigente y, si nunca se envió, el del borrador. Los rechazados
      * son los de la versión vigente (lo que se evalúa) o, sin versión, los del borrador (R-87).
      */
-    private function resumen(Postulacion $postulacion, CarbonImmutable $ahora): ResumenDePostulacion
+    private function resumen(Postulacion $postulacion, CarbonImmutable $ahora, ?ResultadoDeLaUltimaEtapa $resultado): ResumenDePostulacion
     {
         $version = $postulacion->versionVigente;
 
@@ -152,6 +158,63 @@ class PostulacionesDelPostulante implements PostulacionesAbiertasDelPostulante, 
             numeroVigente: $version?->numero,
             constanciaLista: $version instanceof VersionPostulacion && $version->constancia_clave !== null,
             sustentosRechazados: (int) ($version ?? $postulacion)->getAttribute('rechazados_count'),
+            resultado: $resultado,
         );
+    }
+
+    /**
+     * Resultado de la última etapa publicada de cada postulación (R-111): solo lo congelado en
+     * `resultados_publicados` y `publicaciones`, nunca las tablas de evaluación, así que no filtra
+     * nada que el comité aún no publicó. «Última» es la etapa más avanzada y, dentro de ella, la
+     * publicación de mayor número.
+     *
+     * @param  list<int|string>  $postulacionIds
+     * @return array<int, ResultadoDeLaUltimaEtapa>
+     */
+    private function resultados(array $postulacionIds, CarbonImmutable $ahora): array
+    {
+        if ($postulacionIds === []) {
+            return [];
+        }
+
+        $reclamosPendientes = array_flip(Reclamo::query()
+            ->useWritePdo()
+            ->whereIn('postulacion_id', $postulacionIds)
+            ->where('estado', EstadoReclamo::Presentado)
+            ->pluck('postulacion_id')
+            ->all());
+        $orden = array_flip(array_map(fn (EtapaDeResultados $etapa): string => $etapa->value, EtapaDeResultados::cases()));
+        $ultimos = [];
+
+        $filas = ResultadoPublicado::query()
+            ->useWritePdo()
+            ->whereIn('postulacion_id', $postulacionIds)
+            ->with('publicacion:id,etapa,numero,reclamos_inicio_en,reclamos_fin_en')
+            ->get(['id', 'tenant_id', 'publicacion_id', 'postulacion_id', 'resultado', 'puede_reclamar']);
+
+        foreach ($filas as $fila) {
+            $actual = $ultimos[$fila->postulacion_id] ?? null;
+            $publicacion = $fila->publicacion;
+            $clave = [$orden[$publicacion->etapa->value], $publicacion->numero];
+
+            if ($actual === null || $clave > $actual['clave']) {
+                $ultimos[$fila->postulacion_id] = ['clave' => $clave, 'fila' => $fila];
+            }
+        }
+
+        return array_map(function (array $ultimo) use ($ahora, $reclamosPendientes): ResultadoDeLaUltimaEtapa {
+            $fila = $ultimo['fila'];
+            $publicacion = $fila->publicacion;
+            $inicio = $publicacion->reclamos_inicio_en;
+            $fin = $publicacion->reclamos_fin_en;
+
+            return new ResultadoDeLaUltimaEtapa(
+                etapa: $publicacion->etapa,
+                resultado: $fila->resultado,
+                plazoAbierto: $fila->puede_reclamar && $inicio !== null && $fin !== null && $inicio <= $ahora && $ahora < $fin,
+                plazoFinEn: $fin,
+                reclamoPendiente: isset($reclamosPendientes[$fila->postulacion_id]),
+            );
+        }, $ultimos);
     }
 }

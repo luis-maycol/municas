@@ -1,6 +1,7 @@
 import { Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
 import EstadoDeLaConvocatoria from '@/components/convocatorias/estado-convocatoria';
 import AvancePorEtapa from '@/components/evaluacion/avance-por-etapa';
+import EtapaDeResultados from '@/components/evaluacion/etapa-de-resultados';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { finDePlazoCorto, formatearFechaHora } from '@/lib/fecha';
@@ -11,13 +12,15 @@ import type { PropsDelPanelDeEvaluacion as Props } from '@/types/evaluacion';
 
 /**
  * Panel de evaluación de una convocatoria (FR-001, FR-002): el avance de cada etapa y su ventana,
- * con la hora de Lima. Las acciones de acta, publicación y conclusión llegan con sus historias.
+ * con la hora de Lima. El acta, el escaneo firmado y la publicación de cada etapa; la conclusión llega con su historia.
  */
 export default function PanelDeEvaluacion({
     convocatoria,
     puestos,
     etapas,
     es_comite,
+    es_rrhh: esRrhh,
+    acta_max_bytes: actaMaxBytes,
 }: Props) {
     const slug = usePage().props.municipalidadSlug ?? '';
     const argumentos = { municipalidad: slug, convocatoria: convocatoria.id };
@@ -107,6 +110,13 @@ export default function PanelDeEvaluacion({
                                     : 'Ver postulaciones'}
                             </Link>
                         </Button>
+
+                        <EtapaDeResultados
+                            etapa={etapa}
+                            argumentos={argumentos}
+                            maximoBytes={actaMaxBytes}
+                            esRrhh={esRrhh}
+                        />
                     </section>
                 ))}
             </div>

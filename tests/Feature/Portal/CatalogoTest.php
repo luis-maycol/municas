@@ -4,6 +4,7 @@ use App\Enums\EstadoConvocatoria;
 use App\Models\Convocatoria;
 use App\Models\Municipalidad;
 use App\Models\User;
+use App\Services\CatalogoDeConvocatorias;
 use App\Services\MunicipalidadActual;
 use App\Services\RelojDeBaseDeDatos;
 use Carbon\CarbonImmutable;
@@ -244,3 +245,13 @@ test('un evaluador o un postulante también ven el catálogo', function (Closure
     'evaluador' => [fn () => crearUsuarioGlobal(User::factory()->evaluador(Municipalidad::factory()->create())->conDobleFactor())],
     'postulante' => [fn () => crearPostulante()->user],
 ]);
+
+test('el servicio del catálogo devuelve tiene_resultados en el detalle', function () {
+    $municipalidad = Municipalidad::factory()->create();
+    $convocatoria = convocatoriaEnEvaluacion($municipalidad);
+    $ahora = app(RelojDeBaseDeDatos::class)->ahora();
+
+    $detalle = app(CatalogoDeConvocatorias::class)->detalle($municipalidad->slug, $convocatoria->id, $ahora);
+
+    expect($detalle['tiene_resultados'])->toBeFalse();
+});

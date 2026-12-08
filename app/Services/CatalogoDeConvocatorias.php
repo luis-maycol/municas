@@ -83,6 +83,7 @@ use Throwable;
  *     puestos: list<PuestoPublico>,
  *     comunicados: list<ComunicadoPublico>,
  *     documentos: list<DocumentoPublico>,
+ *     tiene_resultados: bool,
  * }
  * @phpstan-type DetalleDeLaPagina array{
  *     id: int,
@@ -100,6 +101,7 @@ use Throwable;
  *     puestos: list<PuestoPublico>,
  *     comunicados: list<ComunicadoPublico>,
  *     documentos: list<DocumentoPublico>,
+ *     tiene_resultados: bool,
  * }
  */
 class CatalogoDeConvocatorias
@@ -487,6 +489,7 @@ class CatalogoDeConvocatorias
                         ],
                     ];
                 })->all()),
+                'tiene_resultados' => $convocatoria->publicaciones()->exists(),
                 'documentos' => array_values($verificados
                     ->filter(fn (DocumentoConvocatoria $documento): bool => in_array($documento->tipo, self::DOCUMENTOS_DEL_DETALLE, true))
                     ->sortBy(fn (DocumentoConvocatoria $documento): array => [$documento->tipo === TipoDocumento::Bases ? 0 : 1, $documento->id])

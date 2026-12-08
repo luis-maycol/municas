@@ -40,6 +40,30 @@ export type EtapaDelPanel = {
         subir_escaneo: boolean;
         publicar: boolean;
     };
+    /** Por qué no se puede dar cada paso; `null` cuando sí se puede. */
+    motivos: {
+        generar_acta: string | null;
+        subir_escaneo: string | null;
+        publicar: string | null;
+    };
+    acta: {
+        id: number;
+        numero: number;
+        vigente: boolean;
+        pdf_listo: boolean;
+        escaneo: {
+            id: number;
+            estado: string;
+            sha256: string | null;
+            motivo: string | null;
+        } | null;
+    } | null;
+    publicacion_vigente: {
+        numero: number;
+        publicada_en: string;
+        reclamos_inicio_en: string | null;
+        reclamos_fin_en: string | null;
+    } | null;
 };
 
 export type PropsDelPanelDeEvaluacion = {
@@ -56,6 +80,7 @@ export type PropsDelPanelDeEvaluacion = {
     hora_servidor: string;
     es_comite: boolean;
     es_rrhh: boolean;
+    acta_max_bytes: number;
 };
 
 export type FilaCurricular = {
