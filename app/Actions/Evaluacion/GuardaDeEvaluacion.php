@@ -49,18 +49,27 @@ class GuardaDeEvaluacion
      */
     public function comprobarVentana(Convocatoria $convocatoria, EtapaDeResultados $etapa): void
     {
-        $cronograma = Convocatoria::query()->whereKey($convocatoria->id)->useWritePdo()->firstOrFail();
-        $ahora = $this->reloj->ahora();
-
-        $motivo = match ($etapa) {
-            EtapaDeResultados::Curricular => $this->motivoCurricular($cronograma, $ahora),
-            EtapaDeResultados::Entrevista => $this->motivoDeVentana('La entrevista', $cronograma->entrevista_inicio_en, $cronograma->entrevista_fin_en, $ahora),
-            EtapaDeResultados::Finales => $this->motivoDeVentana('La entrevista', $cronograma->entrevista_inicio_en, null, $ahora),
-        };
+        $motivo = $this->motivoDeVentanaCerrada($convocatoria, $etapa);
 
         if ($motivo !== null) {
             throw ValidationException::withMessages(['plazo' => $motivo]);
         }
+    }
+
+    /**
+     * Por qué la etapa no admite escrituras ahora, o `null` si su ventana está abierta. Es lo que
+     * `comprobarVentana()` lanza como error y lo que las pantallas muestran como aviso.
+     */
+    public function motivoDeVentanaCerrada(Convocatoria $convocatoria, EtapaDeResultados $etapa): ?string
+    {
+        $cronograma = Convocatoria::query()->whereKey($convocatoria->id)->useWritePdo()->firstOrFail();
+        $ahora = $this->reloj->ahora();
+
+        return match ($etapa) {
+            EtapaDeResultados::Curricular => $this->motivoCurricular($cronograma, $ahora),
+            EtapaDeResultados::Entrevista => $this->motivoDeVentana('La entrevista', $cronograma->entrevista_inicio_en, $cronograma->entrevista_fin_en, $ahora),
+            EtapaDeResultados::Finales => $this->motivoDeVentana('La entrevista', $cronograma->entrevista_inicio_en, null, $ahora),
+        };
     }
 
     /**

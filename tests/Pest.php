@@ -899,3 +899,79 @@ function requisitosDelPuesto(Puesto $puesto): array
 {
     return enContextoGlobal(fn (): array => $puesto->requisitos()->orderBy('orden')->orderBy('id')->get()->all());
 }
+
+/**
+ * Miembro vigente del comité con la cuenta lista para entrar al panel (doble factor activo).
+ */
+function miembroDelPanel(Convocatoria $convocatoria, Rol $rol = Rol::Evaluador, CargoComite $cargo = CargoComite::Vocal): User
+{
+    $municipalidad = $convocatoria->municipalidad()->firstOrFail();
+    $usuario = crearUsuarioGlobal($rol === Rol::Rrhh ? User::factory()->rrhh($municipalidad)->conDobleFactor() : User::factory()->evaluador($municipalidad)->conDobleFactor());
+
+    enContextoGlobal(fn () => ComiteMiembro::factory()->de($convocatoria)->create(['user_id' => $usuario->id, 'cargo' => $cargo]));
+
+    return $usuario;
+}
+
+/**
+ * Declara una bonificación en la versión vigente de la postulación (columna de la versión).
+ */
+function declararBonificacion(Postulacion $postulacion, string $tipo): void
+{
+    enContextoGlobal(fn () => VersionPostulacion::query()->whereKey($postulacion->refresh()->version_vigente_id)->update(["bonificacion_{$tipo}" => true]));
+}
+
+/**
+ * Ruta de selección (feature 006) de la convocatoria, con la municipalidad como primer segmento.
+ *
+ * @param  list<mixed>  $parametros
+ */
+function rutaDeEvaluacion(string $nombre, Convocatoria $convocatoria, array $parametros = []): string
+{
+    $municipalidad = convocatoriaFresca($convocatoria)->municipalidad()->firstOrFail();
+
+    return route("seleccion.{$nombre}", [$municipalidad->slug, $convocatoria->id, ...$parametros]);
+}
+
+/**
+ * Pide una página de evaluación como esa cuenta.
+ *
+ * @param  list<mixed>  $parametros
+ */
+function verEvaluacionComo(User $usuario, string $nombre, Convocatoria $convocatoria, array $parametros = []): TestResponse
+{
+    $url = rutaDeEvaluacion($nombre, $convocatoria, $parametros);
+    app(MunicipalidadActual::class)->limpiar();
+
+    return test()->actingAs($usuario)->get($url);
+}
+
+/**
+ * Guarda la evaluación curricular de la postulación como esa cuenta.
+ *
+ * @param  array<string, mixed>  $datos
+ */
+function guardarCurricularComo(User $usuario, Convocatoria $convocatoria, Postulacion $postulacion, array $datos): TestResponse
+{
+    $url = rutaDeEvaluacion('curricular.update', $convocatoria, [$postulacion->id]);
+    app(MunicipalidadActual::class)->limpiar();
+
+    return test()->actingAs($usuario)->put($url, $datos);
+}
+
+/**
+ * Marcas «cumple» para todos los requisitos del puesto de la postulación, con ajustes por índice.
+ *
+ * @param  array<int, array<string, mixed>>  $cambios  índice del requisito => campos que reemplazan
+ * @return list<array<string, mixed>>
+ */
+function marcasDelPuesto(Puesto $puesto, array $cambios = []): array
+{
+    $marcas = [];
+
+    foreach (requisitosDelPuesto($puesto) as $indice => $requisito) {
+        $marcas[] = ['requisito_id' => $requisito->id, 'cumple' => true, 'observacion' => null, ...($cambios[$indice] ?? [])];
+    }
+
+    return $marcas;
+}

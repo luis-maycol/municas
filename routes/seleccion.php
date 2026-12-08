@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Seleccion\ConvocatoriaController;
+use App\Http\Controllers\Seleccion\CurricularController;
+use App\Http\Controllers\Seleccion\EvaluacionController;
 use App\Http\Controllers\Seleccion\ExportacionController;
 use App\Http\Controllers\Seleccion\PostulacionController;
 use App\Http\Controllers\Seleccion\SustentoController;
@@ -27,4 +29,9 @@ Route::scopeBindings()->whereNumber(['convocatoria', 'postulacion', 'sustento'])
     Route::get('convocatorias/{convocatoria}/postulaciones/exportacion', [ExportacionController::class, 'show'])->name('postulaciones.exportar');
     Route::get('convocatorias/{convocatoria}/postulaciones/{postulacion}', [PostulacionController::class, 'show'])->name('postulaciones.show');
     Route::get('convocatorias/{convocatoria}/postulaciones/{postulacion}/sustentos/{sustento}', [SustentoController::class, 'show'])->name('sustentos.show');
+
+    Route::get('convocatorias/{convocatoria}/evaluacion', [EvaluacionController::class, 'index'])->name('evaluacion.index');
+    Route::get('convocatorias/{convocatoria}/evaluacion/curricular', [CurricularController::class, 'index'])->name('curricular.index');
+    Route::get('convocatorias/{convocatoria}/evaluacion/curricular/{postulacion}', [CurricularController::class, 'show'])->name('curricular.show');
+    Route::put('convocatorias/{convocatoria}/evaluacion/curricular/{postulacion}', [CurricularController::class, 'update'])->name('curricular.update');
 });
