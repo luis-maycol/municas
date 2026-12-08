@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Seleccion;
 
+use App\Actions\Evaluacion\ConcluirConvocatoria;
 use App\Actions\Evaluacion\ConfirmarEscaneoDeActa;
+use App\Actions\Evaluacion\DeclararDesierta;
+use App\Actions\Evaluacion\GenerarActa;
 use App\Actions\Evaluacion\GuardaDeEvaluacion;
 use App\Enums\EtapaDeResultados;
 use App\Enums\Rol;
@@ -16,7 +19,9 @@ use App\Models\Municipalidad;
 use App\Models\Publicacion;
 use App\Models\Puesto;
 use App\Models\User;
+use App\Services\ArmadoDeCalculo;
 use App\Services\AvanceDeEtapa;
+use App\Services\CronogramaDeLima;
 use App\Services\EstadoEfectivo;
 use App\Services\RelojDeBaseDeDatos;
 use App\Services\ResultadosDeEtapa;
@@ -28,12 +33,13 @@ use Inertia\Response;
 
 /**
  * Panel de evaluación de una convocatoria (FR-001, FR-002, R-112): el avance de cada etapa y su
- * ventana, visibles para RRHH y el comité una vez cerrada la postulación. Por ahora solo la etapa
- * curricular; las actas, la publicación y las demás etapas llegan con sus historias.
+ * ventana, visibles para RRHH y el comité una vez cerrada la postulación: la curricular y los
+ * finales, cada una con su acta, su escaneo y su publicación; más la conclusión y la declaración de
+ * desierta de la convocatoria (solo RRHH).
  */
 class EvaluacionController extends Controller
 {
-    public function index(Request $request, Municipalidad $municipalidad, Convocatoria $convocatoria, ResultadosDeEtapa $resultados, GuardaDeEvaluacion $guarda, RelojDeBaseDeDatos $reloj): Response
+    public function index(Request $request, Municipalidad $municipalidad, Convocatoria $convocatoria, ResultadosDeEtapa $resultados, GuardaDeEvaluacion $guarda, RelojDeBaseDeDatos $reloj, ArmadoDeCalculo $armado, ConcluirConvocatoria $concluir, DeclararDesierta $declarar): Response
     {
         Gate::authorize('verAvance', [Evaluacion::class, $convocatoria]);
 
@@ -44,11 +50,14 @@ class EvaluacionController extends Controller
         $efectivo = EstadoEfectivo::de($convocatoria, $ahora);
         $esComite = Gate::allows('evaluar', [Evaluacion::class, $convocatoria]);
         $esRrhh = $usuario->rol === Rol::Rrhh && Gate::allows('gestionar', [Evaluacion::class, $convocatoria]);
+        $motivoDeConclusion = $esRrhh ? $concluir->motivoDeBloqueo($convocatoria) : 'Solo RRHH concluye la convocatoria.';
+        $motivoDeDesierta = $esRrhh ? $declarar->motivoDeBloqueo($convocatoria) : 'Solo RRHH declara desierta la convocatoria.';
 
         return Inertia::render('seleccion/evaluacion/index', [
             'convocatoria' => [
                 'id' => $convocatoria->id,
                 'codigo' => $convocatoria->codigo,
+                'version' => Convocatoria::query()->whereKey($convocatoria->id)->useWritePdo()->value('version'),
                 'estado_efectivo' => $efectivo->value,
                 'estado_etiqueta' => $efectivo->etiqueta(),
                 'postulacion_cierre_en' => $convocatoria->postulacion_cierre_en?->toIso8601String(),
@@ -56,9 +65,14 @@ class EvaluacionController extends Controller
             ],
             'puestos' => $convocatoria->puestos()->orderBy('orden')->orderBy('id')->get()
                 ->map(fn (Puesto $puesto): array => ['id' => $puesto->id, 'cargo' => $puesto->cargo, 'plazas' => $puesto->plazas])->all(),
-            'etapas' => [$this->curricular($convocatoria, $resultados, $guarda, $esComite, $esRrhh, $ahora)],
-            'puede_concluir' => false,
-            'puede_declarar_desierta' => false,
+            'etapas' => [
+                $this->etapa(EtapaDeResultados::Curricular, $convocatoria, $resultados, $guarda, $armado, $esComite, $esRrhh, $ahora),
+                $this->etapa(EtapaDeResultados::Finales, $convocatoria, $resultados, $guarda, $armado, $esComite, $esRrhh, $ahora),
+            ],
+            'puede_concluir' => $motivoDeConclusion === null,
+            'motivo_conclusion' => $motivoDeConclusion,
+            'puede_declarar_desierta' => $motivoDeDesierta === null,
+            'motivo_desierta' => $motivoDeDesierta,
             'hora_servidor' => $ahora->utc()->format('Y-m-d\TH:i:s.u\Z'),
             'es_comite' => $esComite,
             'es_rrhh' => $esRrhh,
@@ -69,19 +83,20 @@ class EvaluacionController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function curricular(Convocatoria $convocatoria, ResultadosDeEtapa $resultados, GuardaDeEvaluacion $guarda, bool $esComite, bool $esRrhh, CarbonImmutable $ahora): array
+    private function etapa(EtapaDeResultados $etapa, Convocatoria $convocatoria, ResultadosDeEtapa $resultados, GuardaDeEvaluacion $guarda, ArmadoDeCalculo $armado, bool $esComite, bool $esRrhh, CarbonImmutable $ahora): array
     {
-        $etapa = EtapaDeResultados::Curricular;
+        $finales = $etapa === EtapaDeResultados::Finales;
         $avance = $resultados->completa($convocatoria, $etapa);
         $motivo = $guarda->motivoDeVentanaCerrada($convocatoria, $etapa);
         $publicacion = Publicacion::query()->where('convocatoria_id', $convocatoria->id)->where('etapa', $etapa)->orderByDesc('numero')->useWritePdo()->first();
         $ultimaActa = Acta::query()->with('escaneo')->where('convocatoria_id', $convocatoria->id)->where('etapa', $etapa)->orderByDesc('numero')->useWritePdo()->first();
         $vigente = $ultimaActa !== null && $resultados->actaVigente($convocatoria, $etapa)?->id === $ultimaActa->id;
+        $empate = $finales && $avance->completa() && $armado->calcular($convocatoria)->hayEmpateQueCruzaElLimite();
         $escaneoListo = $vigente && $ultimaActa->escaneo?->estaVigente() === true;
         $motivos = [
-            'generar_acta' => $this->motivoDeActa($esRrhh, $avance, $publicacion),
+            'generar_acta' => $this->motivoDeActa($esRrhh, $avance, $publicacion, $finales, $empate),
             'subir_escaneo' => $this->motivoDeEscaneo($esRrhh, $ultimaActa, $vigente, $publicacion),
-            'publicar' => $this->motivoDePublicacion($esRrhh, $ultimaActa, $vigente, $escaneoListo, $publicacion, $convocatoria, $ahora),
+            'publicar' => $this->motivoDePublicacion($esRrhh, $ultimaActa, $vigente, $escaneoListo, $publicacion, $convocatoria, $ahora, $finales),
         ];
 
         return [
@@ -97,8 +112,8 @@ class EvaluacionController extends Controller
                 ),
             ],
             'ventana' => [
-                'inicio' => $convocatoria->curricular_inicio_en?->utc()->format('Y-m-d\TH:i:s.u\Z'),
-                'fin' => $convocatoria->curricular_fin_en?->utc()->format('Y-m-d\TH:i:s.u\Z'),
+                'inicio' => ($finales ? $convocatoria->entrevista_inicio_en : $convocatoria->curricular_inicio_en)?->utc()->format('Y-m-d\TH:i:s.u\Z'),
+                'fin' => ($finales ? null : $convocatoria->curricular_fin_en)?->utc()->format('Y-m-d\TH:i:s.u\Z'),
                 'abierta' => $motivo === null,
                 'motivo' => $motivo,
             ],
@@ -116,6 +131,7 @@ class EvaluacionController extends Controller
                 'reclamos_fin_en' => $publicacion->reclamos_fin_en?->utc()->format('Y-m-d\TH:i:s.u\Z'),
             ],
             'reclamos' => ['presentados' => 0, 'fundados_sin_publicar' => 0],
+            'plazo_sugerido' => $finales ? $this->plazoSugerido($ahora) : null,
             'puede' => [
                 'evaluar' => $esComite && $motivo === null,
                 'generar_acta' => $motivos['generar_acta'] === null,
@@ -139,13 +155,29 @@ class EvaluacionController extends Controller
         ];
     }
 
-    private function motivoDeActa(bool $esRrhh, AvanceDeEtapa $avance, ?Publicacion $publicacion): ?string
+    /**
+     * Propuesta de plazo de reclamos de los finales: el día siguiente de 08:00 a 11:59, en hora de Lima.
+     *
+     * @return array{inicio: string, fin: string}
+     */
+    private function plazoSugerido(CarbonImmutable $ahora): array
+    {
+        $manana = $ahora->setTimezone('America/Lima')->addDay();
+
+        return [
+            'inicio' => $manana->setTime(8, 0)->format(CronogramaDeLima::FORMATO),
+            'fin' => $manana->setTime(11, 59)->format(CronogramaDeLima::FORMATO),
+        ];
+    }
+
+    private function motivoDeActa(bool $esRrhh, AvanceDeEtapa $avance, ?Publicacion $publicacion, bool $finales, bool $empate): ?string
     {
         return match (true) {
             ! $esRrhh => 'Solo RRHH genera el acta.',
             $publicacion !== null => 'Esta etapa ya se publicó.',
-            $avance->total === 0 => 'No hay postulaciones enviadas que evaluar.',
+            $avance->total === 0 => $finales ? GenerarActa::SIN_APTAS : 'No hay postulaciones enviadas que evaluar.',
             ! $avance->completa() => $avance->mensajeDeFaltantes(),
+            $empate => GenerarActa::EMPATE_SIN_RESOLVER,
             default => null,
         };
     }
@@ -161,7 +193,7 @@ class EvaluacionController extends Controller
         };
     }
 
-    private function motivoDePublicacion(bool $esRrhh, ?Acta $acta, bool $vigente, bool $escaneoListo, ?Publicacion $publicacion, Convocatoria $convocatoria, CarbonImmutable $ahora): ?string
+    private function motivoDePublicacion(bool $esRrhh, ?Acta $acta, bool $vigente, bool $escaneoListo, ?Publicacion $publicacion, Convocatoria $convocatoria, CarbonImmutable $ahora, bool $finales): ?string
     {
         $cronograma = Convocatoria::query()->whereKey($convocatoria->id)->useWritePdo()->firstOrFail();
 
@@ -171,7 +203,7 @@ class EvaluacionController extends Controller
             $acta === null => 'Primero genera el acta.',
             ! $vigente => ConfirmarEscaneoDeActa::ACTA_NO_VIGENTE,
             ! $escaneoListo => 'Falta el acta firmada: sube el escaneo y espera a que se verifique.',
-            $cronograma->reclamos_inicio_en === null || $cronograma->reclamos_inicio_en <= $ahora => 'Primero mueve las fechas de reclamos en el cronograma.',
+            ! $finales && ($cronograma->reclamos_inicio_en === null || $cronograma->reclamos_inicio_en <= $ahora) => 'Primero mueve las fechas de reclamos en el cronograma.',
             default => null,
         };
     }

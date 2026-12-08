@@ -7,6 +7,7 @@ use App\Jobs\GenerarActa as GenerarPdfDelActa;
 use App\Models\Acta;
 use App\Models\Convocatoria;
 use App\Models\User;
+use App\Services\ArmadoDeCalculo;
 use App\Services\Auditor;
 use App\Services\RelojDeBaseDeDatos;
 use App\Services\ResultadosDeEtapa;
@@ -14,7 +15,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Genera el acta de una etapa (FR-020, FR-022, R-103). Dentro del candado de `procesos_seleccion`
+ * Genera el acta de una etapa (FR-020, FR-022, R-103). En los finales, un empate sin resolver que
+ * cruza el límite de ganadores o de accesitarios la impide (FR-017). Dentro del candado de `procesos_seleccion`
  * comprueba que todas las postulaciones estén evaluadas, congela la instantánea de los resultados
  * con el comité vigente y, si la última acta ya tiene esa misma huella, la devuelve (idempotente);
  * si no, inserta la siguiente con la hora de la BD. El PDF lo genera el job en cola. Las actas
@@ -22,11 +24,16 @@ use Illuminate\Validation\ValidationException;
  */
 class GenerarActa
 {
+    public const string SIN_APTAS = 'No hay postulaciones aptas: si ninguna lo es, declara la convocatoria desierta.';
+
+    public const string EMPATE_SIN_RESOLVER = 'Hay un empate sin resolver entre ganadores, accesitarios o aprobados: el comité debe desempatar antes de generar el acta.';
+
     public function __construct(
         private readonly GuardaDeEvaluacion $guarda,
         private readonly ResultadosDeEtapa $resultados,
         private readonly RelojDeBaseDeDatos $reloj,
         private readonly Auditor $auditor,
+        private readonly ArmadoDeCalculo $armado,
     ) {}
 
     /**
@@ -40,11 +47,15 @@ class GenerarActa
             $avance = $this->resultados->completa($convocatoria, $etapa);
 
             if ($avance->total === 0) {
-                throw ValidationException::withMessages(['etapa' => 'No hay postulaciones enviadas que evaluar.']);
+                throw ValidationException::withMessages(['etapa' => $etapa === EtapaDeResultados::Finales ? self::SIN_APTAS : 'No hay postulaciones enviadas que evaluar.']);
             }
 
             if (! $avance->completa()) {
                 throw ValidationException::withMessages(['etapa' => $avance->mensajeDeFaltantes()]);
+            }
+
+            if ($etapa === EtapaDeResultados::Finales && $this->armado->calcular($convocatoria)->hayEmpateQueCruzaElLimite()) {
+                throw ValidationException::withMessages(['etapa' => self::EMPATE_SIN_RESOLVER]);
             }
 
             $instantanea = $this->resultados->instantanea($convocatoria, $etapa);

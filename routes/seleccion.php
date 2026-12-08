@@ -1,12 +1,16 @@
 <?php
 
 use App\Http\Controllers\Seleccion\ActaController;
+use App\Http\Controllers\Seleccion\ConclusionController;
 use App\Http\Controllers\Seleccion\ConvocatoriaController;
 use App\Http\Controllers\Seleccion\CurricularController;
+use App\Http\Controllers\Seleccion\DesempateController;
+use App\Http\Controllers\Seleccion\DesiertaController;
 use App\Http\Controllers\Seleccion\EntrevistaController;
 use App\Http\Controllers\Seleccion\EscaneoController;
 use App\Http\Controllers\Seleccion\EvaluacionController;
 use App\Http\Controllers\Seleccion\ExportacionController;
+use App\Http\Controllers\Seleccion\FinalesController;
 use App\Http\Controllers\Seleccion\PostulacionController;
 use App\Http\Controllers\Seleccion\PublicacionController;
 use App\Http\Controllers\Seleccion\SustentoController;
@@ -40,6 +44,8 @@ Route::scopeBindings()->whereNumber(['convocatoria', 'postulacion', 'sustento', 
     Route::put('convocatorias/{convocatoria}/evaluacion/curricular/{postulacion}', [CurricularController::class, 'update'])->name('curricular.update');
     Route::get('convocatorias/{convocatoria}/evaluacion/entrevista', [EntrevistaController::class, 'index'])->name('entrevista.index');
     Route::put('convocatorias/{convocatoria}/evaluacion/entrevista/{postulacion}', [EntrevistaController::class, 'update'])->name('entrevista.update');
+    Route::get('convocatorias/{convocatoria}/evaluacion/finales', [FinalesController::class, 'index'])->name('finales.index');
+    Route::put('convocatorias/{convocatoria}/evaluacion/finales/desempates', [DesempateController::class, 'update'])->name('desempates.update');
 
     Route::post('convocatorias/{convocatoria}/actas', [ActaController::class, 'store'])->name('actas.store');
     Route::get('convocatorias/{convocatoria}/actas/{acta}', [ActaController::class, 'show'])->name('actas.show');
@@ -48,4 +54,6 @@ Route::scopeBindings()->whereNumber(['convocatoria', 'postulacion', 'sustento', 
     // `{documento}` no es hijo del acta: su pertenencia a la convocatoria la comprueba el controlador.
     Route::post('convocatorias/{convocatoria}/actas/{acta}/escaneo/{documento}/confirmacion', [EscaneoController::class, 'confirmar'])->withoutScopedBindings()->name('actas.escaneo.confirmar');
     Route::post('convocatorias/{convocatoria}/publicaciones', [PublicacionController::class, 'store'])->name('publicaciones.store');
+    Route::post('convocatorias/{convocatoria}/conclusion', [ConclusionController::class, 'store'])->name('conclusion.store');
+    Route::post('convocatorias/{convocatoria}/desierta', [DesiertaController::class, 'store'])->name('desierta.store');
 });

@@ -64,12 +64,15 @@ export type EtapaDelPanel = {
         reclamos_inicio_en: string | null;
         reclamos_fin_en: string | null;
     } | null;
+    /** Plazo de reclamos propuesto para los finales (`AAAA-MM-DDTHH:MM`, hora de Lima); `null` en la curricular. */
+    plazo_sugerido: { inicio: string; fin: string } | null;
 };
 
 export type PropsDelPanelDeEvaluacion = {
     convocatoria: {
         id: number;
         codigo: string;
+        version: number;
         estado_efectivo: EstadoConvocatoria;
         estado_etiqueta: string;
         postulacion_cierre_en: string | null;
@@ -77,6 +80,11 @@ export type PropsDelPanelDeEvaluacion = {
     };
     puestos: { id: number; cargo: string; plazas: number }[];
     etapas: EtapaDelPanel[];
+    puede_concluir: boolean;
+    /** Por qué todavía no se puede concluir; `null` cuando sí se puede. */
+    motivo_conclusion: string | null;
+    puede_declarar_desierta: boolean;
+    motivo_desierta: string | null;
     hora_servidor: string;
     es_comite: boolean;
     es_rrhh: boolean;
@@ -168,4 +176,60 @@ export type PropsDeLaEntrevista = {
     puestos: { id: number; cargo: string; aptos: AptoParaEntrevista[] }[];
     bloqueo: string | null;
     puede_evaluar: boolean;
+};
+
+export type CondicionFinal =
+    | 'ganador'
+    | 'accesitario'
+    | 'aprobado_no_seleccionado'
+    | 'desaprobado'
+    | 'no_se_presento'
+    | 'no_apto';
+
+/** Un resultado final; los puntajes van en centésimas y son nulos si no aprobó la entrevista. */
+export type ResultadoFinal = {
+    postulacion_id: number;
+    codigo: string;
+    nombres: string;
+    condicion: CondicionFinal;
+    condicion_etiqueta: string;
+    orden_merito: number | null;
+    entrevista: number | null;
+    total: number | null;
+    /** Puntos de cada bonificación aplicada, por tipo. */
+    bonificaciones: Partial<Record<Bonificacion, number>>;
+    final: number | null;
+    empatado: boolean;
+    justificacion_desempate: string | null;
+};
+
+export type EmpateSinResolver = {
+    puesto_id: number;
+    /** Cruza el límite de ganadores o de accesitarios: impide generar el acta. */
+    cruza_limite: boolean;
+    postulaciones: { id: number; codigo: string }[];
+};
+
+export type PropsDeLosFinales = {
+    convocatoria: {
+        id: number;
+        codigo: string;
+        version: number;
+        estado_efectivo: string;
+    };
+    avance: { registradas: number; total: number };
+    puestos: {
+        id: number;
+        cargo: string;
+        plazas: number;
+        desierto: boolean;
+        resultados: ResultadoFinal[];
+    }[];
+    empates: EmpateSinResolver[];
+    desierto: boolean;
+    /** Cuántas entrevistas faltan, o por qué no se calcula; `null` si ya se calculó. */
+    bloqueo: string | null;
+    puede_desempatar: boolean;
+    conclusion: { puede: boolean; motivo: string | null };
+    es_rrhh: boolean;
 };

@@ -10,8 +10,8 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Pedido de generar el acta de una etapa (FR-020): solo RRHH de la municipalidad. Por ahora solo
- * la etapa curricular; las demás llegan con sus historias.
+ * Pedido de generar el acta de una etapa (FR-020): solo RRHH de la municipalidad. La etapa curricular y los
+ * finales; la entrevista sola llega con su historia.
  */
 class GenerarActaRequest extends FormRequest
 {
@@ -29,7 +29,7 @@ class GenerarActaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'etapa' => ['required', 'in:'.EtapaDeResultados::Curricular->value],
+            'etapa' => ['required', 'in:'.EtapaDeResultados::Curricular->value.','.EtapaDeResultados::Finales->value],
         ];
     }
 

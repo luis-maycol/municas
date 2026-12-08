@@ -25,19 +25,23 @@ use LogicException;
  * las bonificaciones, más el comité vigente. Un acta es vigente mientras su huella coincide con
  * la de los resultados actuales (FR-022). Todo se lee del Primary.
  *
- * La instantánea es por ahora solo de la etapa curricular; la de la entrevista y los finales
- * llegan con sus historias. El avance sí cubre la entrevista (todas las aptas registradas).
+ * La instantánea es de la etapa curricular y de los finales (lo que devuelve la calculadora, más
+ * la justificación de cada desempate); la de la entrevista llega con su historia. El avance de
+ * los finales es el de la entrevista: todas las aptas registradas.
  */
 class ResultadosDeEtapa
 {
+    public function __construct(private readonly ArmadoDeCalculo $armado) {}
+
     /**
      * @return array<string, mixed>
      */
     public function instantanea(Convocatoria $convocatoria, EtapaDeResultados $etapa): array
     {
-        $this->exigirCurricular($etapa);
+        $this->exigirDisponible($etapa);
 
         $postulaciones = $this->postulaciones($convocatoria)->groupBy('puesto_vigente_id');
+        $calculo = $etapa === EtapaDeResultados::Finales ? $this->armado->calcular($convocatoria) : null;
 
         return [
             'etapa' => $etapa->value,
@@ -47,7 +51,9 @@ class ResultadosDeEtapa
                 'id' => $puesto->id,
                 'cargo' => $puesto->cargo,
                 'plazas' => $puesto->plazas,
-                'resultados' => $this->resultadosDelPuesto($puesto, array_values($postulaciones->get($puesto->id, collect())->all())),
+                ...($calculo === null
+                    ? ['resultados' => $this->resultadosDelPuesto($puesto, array_values($postulaciones->get($puesto->id, collect())->all()))]
+                    : ['desierto' => in_array($puesto->id, $calculo->desiertos, true), 'resultados' => $this->resultadosFinales(array_values($postulaciones->get($puesto->id, collect())->all()), $calculo)]),
             ])->values()->all(),
         ];
     }
@@ -85,11 +91,7 @@ class ResultadosDeEtapa
      */
     public function completa(Convocatoria $convocatoria, EtapaDeResultados $etapa): AvanceDeEtapa
     {
-        if ($etapa === EtapaDeResultados::Finales) {
-            $this->exigirCurricular($etapa);
-        }
-
-        $esEntrevista = $etapa === EtapaDeResultados::Entrevista;
+        $esEntrevista = $etapa !== EtapaDeResultados::Curricular;
         $totales = [];
         $evaluadasPor = [];
 
@@ -137,16 +139,16 @@ class ResultadosDeEtapa
             ->useWritePdo()
             ->first();
 
-        if ($ultima === null) {
+        if ($ultima === null || ($etapa === EtapaDeResultados::Finales && ! $this->completa($convocatoria, $etapa)->completa())) {
             return null;
         }
 
         return hash_equals($ultima->huella_resultados, $this->huella($this->instantanea($convocatoria, $etapa))) ? $ultima : null;
     }
 
-    private function exigirCurricular(EtapaDeResultados $etapa): void
+    private function exigirDisponible(EtapaDeResultados $etapa): void
     {
-        if ($etapa !== EtapaDeResultados::Curricular) {
+        if ($etapa === EtapaDeResultados::Entrevista) {
             throw new LogicException("Los resultados de la etapa {$etapa->value} todavía no están disponibles.");
         }
     }
@@ -190,6 +192,45 @@ class ResultadosDeEtapa
                 'bonificaciones' => $this->bonificaciones($evaluacion),
             ];
         }, $postulaciones);
+    }
+
+    /**
+     * Resultado de cada postulación de los finales, con las que tienen orden de mérito primero y
+     * las demás por código. Todo en centésimas enteras; las bonificaciones, por tipo, solo las
+     * aplicadas. La justificación del desempate va solo si el comité fijó una prioridad.
+     *
+     * @param  list<Postulacion>  $postulaciones
+     * @return list<array<string, mixed>>
+     */
+    private function resultadosFinales(array $postulaciones, ResultadosCalculados $calculo): array
+    {
+        $filas = array_map(function (Postulacion $postulacion) use ($calculo): array {
+            $identidad = (array) data_get($postulacion->versionVigente?->contenido, 'identidad', []);
+            $resultado = $calculo->resultado($postulacion->id);
+            $evaluacion = $postulacion->evaluacion;
+            $prioridad = $evaluacion?->prioridad_desempate;
+
+            return [
+                'postulacion_id' => $postulacion->id,
+                'codigo' => $postulacion->codigo,
+                'nombres' => (string) ($identidad['nombres'] ?? ''),
+                'dni_parcial' => '****'.substr((string) ($identidad['dni'] ?? ''), -4),
+                'resultado' => $resultado->condicion->value,
+                'orden_merito' => $resultado->ordenMerito,
+                'curricular' => $resultado->curricular,
+                'entrevista' => $resultado->entrevista,
+                'total' => $resultado->total,
+                'bonificaciones' => $resultado->bonificaciones,
+                'final' => $resultado->final,
+                'empatado' => $resultado->empatado,
+                'prioridad_desempate' => $prioridad,
+                'justificacion_desempate' => $prioridad === null ? null : $evaluacion->justificacion_desempate,
+            ];
+        }, $postulaciones);
+
+        usort($filas, fn (array $a, array $b): int => [$a['orden_merito'] ?? PHP_INT_MAX, $a['codigo']] <=> [$b['orden_merito'] ?? PHP_INT_MAX, $b['codigo']]);
+
+        return $filas;
     }
 
     /**

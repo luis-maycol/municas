@@ -28,7 +28,7 @@ class PublicacionController extends Controller
             ? null
             : Acta::query()->where('convocatoria_id', $convocatoria->id)->useWritePdo()->find($request->actaId());
 
-        $publicar->ejecutar($convocatoria, $request->etapa(), $acta, $actor);
+        $publicar->ejecutar($convocatoria, $request->etapa(), $acta, $actor, $request->reclamosInicio(), $request->reclamosFin());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Resultados publicados. Ya los puede ver cualquier persona.']);
 

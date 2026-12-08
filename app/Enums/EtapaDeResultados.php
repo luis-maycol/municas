@@ -23,12 +23,14 @@ enum EtapaDeResultados: string
 
     /**
      * Cómo se lee en pantalla el `resultado` guardado de esta etapa: «Apto» o «No apto» en la
-     * curricular; en las demás etapas, el valor con la primera letra en mayúscula.
+     * curricular; en los finales, la condición («Ganador», «Accesitario»…); en las demás etapas, el
+     * valor con la primera letra en mayúscula.
      */
     public function etiquetaDelResultado(string $resultado): string
     {
         return match ($this) {
             self::Curricular => (EstadoCurricular::tryFrom($resultado) ?? EstadoCurricular::SinEvaluar)->etiquetaPublica(),
+            self::Finales => CondicionFinal::tryFrom($resultado)?->etiqueta() ?? ucfirst(str_replace('_', ' ', $resultado)),
             default => ucfirst(str_replace('_', ' ', $resultado)),
         };
     }

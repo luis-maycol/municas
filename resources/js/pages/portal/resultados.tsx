@@ -5,10 +5,41 @@ import LogoMunicipalidad from '@/components/logo-municipalidad';
 import { Button } from '@/components/ui/button';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { formatearFechaLarga } from '@/lib/fecha';
+import { formatearPuntaje } from '@/lib/puntajes-de-entrevista';
 import { descripcionDelPlazo } from '@/lib/plazo-de-reclamos';
 import { cn } from '@/lib/utils';
 import portal from '@/routes/portal';
-import type { EtapaPublicada, PropsDeResultadosPublicos } from '@/types/portal';
+import type {
+    EtapaPublicada,
+    PropsDeResultadosPublicos,
+    ResultadoPublico,
+} from '@/types/portal';
+
+const ETIQUETAS_DE_BONIFICACION: Record<string, string> = {
+    discapacidad: 'Persona con discapacidad',
+    ffaa: 'Licenciado de las Fuerzas Armadas',
+};
+
+/** Un puntaje público en centésimas, o «—» si la postulación no lo tiene. */
+function puntajePublico(valor: unknown): string {
+    return typeof valor === 'number' ? formatearPuntaje(valor) : '—';
+}
+
+/** Las bonificaciones aplicadas de un resultado final, con sus puntos. */
+function bonificacionesPublicas(fila: ResultadoPublico): string {
+    const aplicadas = Object.entries(
+        (fila.publico.bonificaciones ?? {}) as Record<string, number>,
+    );
+
+    return aplicadas.length === 0
+        ? '—'
+        : aplicadas
+              .map(
+                  ([tipo, puntos]) =>
+                      `${ETIQUETAS_DE_BONIFICACION[tipo] ?? tipo} +${formatearPuntaje(puntos)}`,
+              )
+              .join('; ');
+}
 
 /**
  * Resultados publicados de una convocatoria, sin sesión (FR-025, FR-026, FR-028). Muestra apellidos
@@ -26,6 +57,7 @@ export default function PortalResultados({
     resultados,
 }: PropsDeResultadosPublicos) {
     const etapa = etapas.find((candidata) => candidata.etapa === etapaActual);
+    const esFinal = etapaActual === 'finales';
     const puesto = puestos.find((candidato) => candidato.id === puestoActual);
     const argumentos = {
         municipalidad: municipalidad.slug,
@@ -132,6 +164,12 @@ export default function PortalResultados({
                             ? 'postulación'
                             : 'postulaciones'}
                     </p>
+                    {puesto.desierto && (
+                        <p role="status" className="font-semibold">
+                            Puesto desierto: ninguna postulación resultó
+                            ganadora.
+                        </p>
+                    )}
 
                     <div className="overflow-x-auto rounded-xl border border-border bg-card">
                         <table className="w-full text-left text-cuerpo">
@@ -142,6 +180,11 @@ export default function PortalResultados({
                             </caption>
                             <thead className="bg-muted text-etiqueta">
                                 <tr>
+                                    {esFinal && (
+                                        <th scope="col" className="p-3">
+                                            Orden
+                                        </th>
+                                    )}
                                     <th scope="col" className="p-3">
                                         Apellidos y nombres
                                     </th>
@@ -151,6 +194,19 @@ export default function PortalResultados({
                                     <th scope="col" className="p-3">
                                         Resultado
                                     </th>
+                                    {esFinal && (
+                                        <>
+                                            <th scope="col" className="p-3">
+                                                Puntaje total
+                                            </th>
+                                            <th scope="col" className="p-3">
+                                                Bonificaciones
+                                            </th>
+                                            <th scope="col" className="p-3">
+                                                Puntaje final
+                                            </th>
+                                        </>
+                                    )}
                                 </tr>
                             </thead>
                             <tbody>
@@ -159,6 +215,11 @@ export default function PortalResultados({
                                         key={fila.codigo}
                                         className="border-t border-border align-top"
                                     >
+                                        {esFinal && (
+                                            <td className="p-3 font-semibold">
+                                                {fila.orden_merito ?? '—'}
+                                            </td>
+                                        )}
                                         <td className="p-3 break-words">
                                             {fila.nombres}
                                             <span className="block font-mono text-ayuda text-muted-foreground">
@@ -171,6 +232,25 @@ export default function PortalResultados({
                                         <td className="p-3 font-semibold whitespace-nowrap">
                                             {fila.resultado_etiqueta}
                                         </td>
+                                        {esFinal && (
+                                            <>
+                                                <td className="p-3 whitespace-nowrap">
+                                                    {puntajePublico(
+                                                        fila.publico.total,
+                                                    )}
+                                                </td>
+                                                <td className="p-3">
+                                                    {bonificacionesPublicas(
+                                                        fila,
+                                                    )}
+                                                </td>
+                                                <td className="p-3 font-semibold whitespace-nowrap">
+                                                    {puntajePublico(
+                                                        fila.publico.final,
+                                                    )}
+                                                </td>
+                                            </>
+                                        )}
                                     </tr>
                                 ))}
                             </tbody>

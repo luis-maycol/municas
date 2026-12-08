@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\CondicionFinal;
 use App\Enums\EstadoConvocatoria;
 use App\Enums\EtapaDeResultados;
 use App\Models\Convocatoria;
@@ -49,6 +50,9 @@ class ResultadosPublicosController extends Controller
             ->selectRaw('puesto_id, count(*) as total')
             ->groupBy('puesto_id')
             ->pluck('total', 'puesto_id');
+        $conGanador = $vigente->etapa === EtapaDeResultados::Finales
+            ? ResultadoPublicado::query()->where('publicacion_id', $vigente->id)->where('resultado', CondicionFinal::Ganador->value)->distinct()->pluck('puesto_id')->all()
+            : null;
         $puestos = $convocatoria->puestos()->whereIn('id', $totales->keys())->orderBy('orden')->orderBy('id')->get();
         $elegido = $puestos->firstWhere('id', $request->integer('puesto')) ?? $puestos->first();
 
@@ -68,7 +72,7 @@ class ResultadosPublicosController extends Controller
                 'cargo' => $puesto->cargo,
                 'plazas' => $puesto->plazas,
                 'total' => (int) $totales[$puesto->id],
-                'desierto' => false,
+                'desierto' => $conGanador !== null && ! in_array($puesto->id, $conGanador, true),
             ])->values()->all(),
             'puesto_actual' => $elegido?->id,
             'resultados' => $elegido === null ? null : $this->pagina($vigente, $elegido, max(1, $request->integer('page', 1))),

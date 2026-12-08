@@ -1,6 +1,10 @@
 import { Head, Link, setLayoutProps, usePage } from '@inertiajs/react';
 import EstadoDeLaConvocatoria from '@/components/convocatorias/estado-convocatoria';
 import AvancePorEtapa from '@/components/evaluacion/avance-por-etapa';
+import {
+    Concluir,
+    DeclararDesierta,
+} from '@/components/evaluacion/conclusion-de-la-convocatoria';
 import EtapaDeResultados from '@/components/evaluacion/etapa-de-resultados';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -9,11 +13,80 @@ import { index as seleccion } from '@/routes/seleccion';
 import { index as curricular } from '@/routes/seleccion/curricular';
 import { index as entrevista } from '@/routes/seleccion/entrevista';
 import { index } from '@/routes/seleccion/evaluacion';
+import { index as finales } from '@/routes/seleccion/finales';
 import type { PropsDelPanelDeEvaluacion as Props } from '@/types/evaluacion';
+
+function TarjetaDeEtapa({
+    etapa,
+    argumentos,
+    esRrhh,
+    actaMaxBytes,
+}: {
+    etapa: Props['etapas'][number];
+    argumentos: { municipalidad: string; convocatoria: number };
+    esRrhh: boolean;
+    actaMaxBytes: number;
+}) {
+    return (
+        <section
+            aria-labelledby={`etapa-${etapa.etapa}`}
+            className="grid gap-4 rounded-xl border border-border bg-card p-5"
+        >
+            <h2
+                id={`etapa-${etapa.etapa}`}
+                className="text-titulo-tarjeta font-semibold"
+            >
+                {etapa.etiqueta}
+            </h2>
+
+            {etapa.ventana.inicio && etapa.ventana.fin && (
+                <p className="text-ayuda text-muted-foreground">
+                    Ventana (hora de Lima):{' '}
+                    {formatearFechaHora(etapa.ventana.inicio)} a{' '}
+                    {finDePlazoCorto(etapa.ventana.fin)}
+                </p>
+            )}
+
+            {etapa.ventana.abierta ? (
+                <p className="font-semibold">La ventana está abierta.</p>
+            ) : (
+                <Alert variant="warning" role="note">
+                    <AlertDescription>{etapa.ventana.motivo}</AlertDescription>
+                </Alert>
+            )}
+
+            <AvancePorEtapa titulo={etapa.etiqueta} avance={etapa.avance} />
+
+            <Button asChild className="w-fit">
+                {etapa.etapa === 'finales' ? (
+                    <Link href={finales(argumentos)}>
+                        {etapa.puede.evaluar
+                            ? 'Ver resultados y desempatar'
+                            : 'Ver resultados finales'}
+                    </Link>
+                ) : (
+                    <Link href={curricular(argumentos)}>
+                        {etapa.puede.evaluar
+                            ? 'Evaluar postulaciones'
+                            : 'Ver postulaciones'}
+                    </Link>
+                )}
+            </Button>
+
+            <EtapaDeResultados
+                etapa={etapa}
+                argumentos={argumentos}
+                maximoBytes={actaMaxBytes}
+                esRrhh={esRrhh}
+            />
+        </section>
+    );
+}
 
 /**
  * Panel de evaluación de una convocatoria (FR-001, FR-002): el avance de cada etapa y su ventana,
- * con la hora de Lima. El acta, el escaneo firmado y la publicación de cada etapa; la conclusión llega con su historia.
+ * con la hora de Lima. El acta, el escaneo firmado y la publicación de cada etapa; y, para RRHH, la
+ * conclusión de la convocatoria o su declaración de desierta (FR-035, FR-036).
  */
 export default function PanelDeEvaluacion({
     convocatoria,
@@ -22,6 +95,10 @@ export default function PanelDeEvaluacion({
     es_comite,
     es_rrhh: esRrhh,
     acta_max_bytes: actaMaxBytes,
+    puede_concluir: puedeConcluir,
+    motivo_conclusion: motivoConclusion,
+    puede_declarar_desierta: puedeDeclararDesierta,
+    motivo_desierta: motivoDesierta,
 }: Props) {
     const slug = usePage().props.municipalidadSlug ?? '';
     const argumentos = { municipalidad: slug, convocatoria: convocatoria.id };
@@ -66,60 +143,17 @@ export default function PanelDeEvaluacion({
                     </p>
                 </header>
 
-                {etapas.map((etapa) => (
-                    <section
-                        key={etapa.etapa}
-                        aria-labelledby={`etapa-${etapa.etapa}`}
-                        className="grid gap-4 rounded-xl border border-border bg-card p-5"
-                    >
-                        <h2
-                            id={`etapa-${etapa.etapa}`}
-                            className="text-titulo-tarjeta font-semibold"
-                        >
-                            {etapa.etiqueta}
-                        </h2>
-
-                        {etapa.ventana.inicio && etapa.ventana.fin && (
-                            <p className="text-ayuda text-muted-foreground">
-                                Ventana (hora de Lima):{' '}
-                                {formatearFechaHora(etapa.ventana.inicio)} a{' '}
-                                {finDePlazoCorto(etapa.ventana.fin)}
-                            </p>
-                        )}
-
-                        {etapa.ventana.abierta ? (
-                            <p className="font-semibold">
-                                La ventana está abierta.
-                            </p>
-                        ) : (
-                            <Alert variant="warning" role="note">
-                                <AlertDescription>
-                                    {etapa.ventana.motivo}
-                                </AlertDescription>
-                            </Alert>
-                        )}
-
-                        <AvancePorEtapa
-                            titulo={etapa.etiqueta}
-                            avance={etapa.avance}
-                        />
-
-                        <Button asChild className="w-fit">
-                            <Link href={curricular(argumentos)}>
-                                {etapa.puede.evaluar
-                                    ? 'Evaluar postulaciones'
-                                    : 'Ver postulaciones'}
-                            </Link>
-                        </Button>
-
-                        <EtapaDeResultados
+                {etapas
+                    .filter((etapa) => etapa.etapa === 'curricular')
+                    .map((etapa) => (
+                        <TarjetaDeEtapa
+                            key={etapa.etapa}
                             etapa={etapa}
                             argumentos={argumentos}
-                            maximoBytes={actaMaxBytes}
                             esRrhh={esRrhh}
+                            actaMaxBytes={actaMaxBytes}
                         />
-                    </section>
-                ))}
+                    ))}
 
                 <section
                     aria-labelledby="etapa-entrevista"
@@ -144,6 +178,53 @@ export default function PanelDeEvaluacion({
                         </Link>
                     </Button>
                 </section>
+                {etapas
+                    .filter((etapa) => etapa.etapa === 'finales')
+                    .map((etapa) => (
+                        <TarjetaDeEtapa
+                            key={etapa.etapa}
+                            etapa={etapa}
+                            argumentos={argumentos}
+                            esRrhh={esRrhh}
+                            actaMaxBytes={actaMaxBytes}
+                        />
+                    ))}
+
+                {esRrhh && (
+                    <section
+                        aria-labelledby="conclusion"
+                        className="grid gap-4 rounded-xl border border-border bg-card p-5"
+                    >
+                        <h2
+                            id="conclusion"
+                            className="text-titulo-tarjeta font-semibold"
+                        >
+                            Conclusión de la convocatoria
+                        </h2>
+                        <p className="text-ayuda text-muted-foreground">
+                            Con los resultados finales publicados y su plazo de
+                            reclamos vencido, la convocatoria queda finalizada,
+                            o desierta si ningún puesto tiene ganador.
+                        </p>
+                        <Concluir
+                            argumentos={argumentos}
+                            version={convocatoria.version}
+                            puede={puedeConcluir}
+                            motivo={motivoConclusion}
+                        />
+                        <div className="grid gap-3 border-t border-border pt-4">
+                            <h3 className="text-etiqueta font-semibold">
+                                Declarar desierta
+                            </h3>
+                            <DeclararDesierta
+                                argumentos={argumentos}
+                                version={convocatoria.version}
+                                puede={puedeDeclararDesierta}
+                                motivo={motivoDesierta}
+                            />
+                        </div>
+                    </section>
+                )}
             </div>
         </>
     );

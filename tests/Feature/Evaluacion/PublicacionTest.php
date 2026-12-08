@@ -181,7 +181,7 @@ test('solo RRHH publica y con la municipalidad suspendida el personal no publica
 });
 
 test('una etapa que todavía no se publica o un acta de otra convocatoria se rechazan', function () {
-    publicarComo($this->rrhh, $this->convocatoria, ['etapa' => 'finales', 'acta_id' => $this->acta->id])->assertSessionHasErrors('etapa');
+    publicarComo($this->rrhh, $this->convocatoria, ['etapa' => 'entrevista', 'acta_id' => $this->acta->id])->assertSessionHasErrors('etapa');
 
     $otra = convocatoriaEnEvaluacion($this->municipalidad);
     $actaAjena = enContextoGlobal(fn () => Acta::factory()->de($otra)->create());

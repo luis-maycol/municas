@@ -42,7 +42,7 @@
     <p class="municipalidad">{{ $municipalidad }}</p>
 
     <h1>Acta de {{ $etapa }}</h1>
-    <p class="intro">Resultados de la etapa tal como los registró el comité al generar esta acta. Se firma en papel y se sube escaneada para poder publicarlos.</p>
+    <p class="intro">{{ $finales ? 'Puntajes, bonificaciones de ley, orden de mérito y condición de cada postulación, tal como los calculó MuniCAS al generar esta acta.' : 'Resultados de la etapa tal como los registró el comité al generar esta acta.' }} Se firma en papel y se sube escaneada para poder publicarlos.</p>
 
     <table class="datos">
         <tr><th>Convocatoria</th><td>{{ $convocatoria }}</td></tr>
@@ -55,6 +55,43 @@
         <h2>{{ $puesto['cargo'] }} · {{ $puesto['plazas'] }} {{ $puesto['plazas'] === 1 ? 'plaza' : 'plazas' }}</h2>
         @if (count($puesto['filas']) === 0)
             <p class="vacio">Sin postulaciones enviadas.</p>
+        @elseif ($finales)
+            @if ($puesto['desierto'])
+                <p class="vacio">Puesto desierto: ninguna postulación resultó ganadora.</p>
+            @endif
+            <table class="resultados">
+                <thead>
+                    <tr>
+                        <th style="width: 6%">Orden</th>
+                        <th style="width: 12%">Código</th>
+                        <th style="width: 22%">Apellidos y nombres</th>
+                        <th style="width: 9%">DNI</th>
+                        <th style="width: 8%">Entrevista</th>
+                        <th style="width: 8%">Total</th>
+                        <th>Bonificaciones</th>
+                        <th style="width: 8%">Final</th>
+                        <th style="width: 14%">Condición</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($puesto['filas'] as $fila)
+                        <tr>
+                            <td>{{ $fila['orden'] }}</td>
+                            <td class="codigo">{{ $fila['codigo'] }}</td>
+                            <td>{{ $fila['nombres'] }}</td>
+                            <td>{{ $fila['dni_parcial'] }}</td>
+                            <td>{{ $fila['entrevista'] }}</td>
+                            <td>{{ $fila['total'] }}</td>
+                            <td>{{ $fila['bonificaciones'] }}</td>
+                            <td><strong>{{ $fila['final'] }}</strong></td>
+                            <td><strong>{{ $fila['condicion'] }}</strong></td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+            @foreach ($puesto['desempates'] as $desempate)
+                <p class="observacion"><strong>Desempate</strong> ({{ $desempate['codigos'] }}): {{ $desempate['justificacion'] }}</p>
+            @endforeach
         @else
             <table class="resultados">
                 <thead>

@@ -28,6 +28,7 @@ const BASE: EtapaDelPanel = {
     },
     acta: null,
     publicacion_vigente: null,
+    plazo_sugerido: null,
 };
 
 function dibujar(etapa: EtapaDelPanel, esRrhh = true): string {
@@ -165,4 +166,21 @@ test('tras publicar, el paso de reclamos muestra el plazo en hora de Lima', () =
     expect(pasos[4].detalle).toBe(
         'desde el 11/12/2026 08:00 hasta las 11:59:59 del 11/12/2026',
     );
+});
+
+test('los finales piden el plazo de reclamos en hora de Lima con la propuesta del día siguiente; la curricular no', () => {
+    const finales = dibujar({
+        ...BASE,
+        etapa: 'finales',
+        etiqueta: 'Resultados finales',
+        plazo_sugerido: { inicio: '2026-12-09T08:00', fin: '2026-12-09T11:59' },
+    });
+
+    expect(finales).toContain('Plazo de reclamos (hora de Lima)');
+    expect(finales).toContain('type="datetime-local"');
+    expect(finales).toContain('name="reclamos_inicio"');
+    expect(finales).toContain('value="2026-12-09T08:00"');
+    expect(finales).toContain('value="2026-12-09T11:59"');
+    expect(finales).toContain('<label');
+    expect(dibujar(BASE)).not.toContain('datetime-local');
 });

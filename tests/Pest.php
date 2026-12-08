@@ -2,6 +2,8 @@
 
 use App\Enums\CargoComite;
 use App\Enums\EstadoConvocatoria;
+use App\Enums\EstadoEntrevista;
+use App\Enums\EtapaDeResultados;
 use App\Enums\GrupoRequisito;
 use App\Enums\PeriodoContratado;
 use App\Enums\Rol;
@@ -1079,4 +1081,131 @@ function dosEvaluadasConActa(Convocatoria $convocatoria, User $rrhh): array
     $deLaPostulacion = fn (Postulacion $postulacion): Postulante => consultarSinAislamiento(fn (): Postulante => Postulante::query()->with('user')->findOrFail($postulacion->postulante_id));
 
     return [$acta, $deLaPostulacion($postulaciones[0]), $deLaPostulacion($postulaciones[1])];
+}
+
+/**
+ * Lleva el cronograma hasta la entrevista: la curricular y sus reclamos ya pasaron y la ventana de
+ * la entrevista está abierta desde hace una hora. Las fechas salen de la hora de la BD.
+ */
+function moverElCronogramaALaEntrevista(Convocatoria $convocatoria): void
+{
+    $ahora = horaDeLaBd();
+
+    moverCronograma($convocatoria, [
+        'postulacion_cierre_en' => $ahora->subDays(10),
+        'curricular_inicio_en' => $ahora->subDays(9),
+        'curricular_fin_en' => $ahora->subDays(8),
+        'resultados_curriculares_en' => $ahora->subDays(7),
+        'reclamos_inicio_en' => $ahora->subDays(7),
+        'reclamos_fin_en' => $ahora->subDays(6),
+        'absolucion_inicio_en' => $ahora->subDays(6),
+        'absolucion_fin_en' => $ahora->subDays(5),
+        'entrevista_inicio_en' => $ahora->subHour(),
+        'entrevista_fin_en' => $ahora->addHours(2),
+    ]);
+}
+
+/**
+ * Convocatoria lista para los finales (T527 a T531): la entrevista ya empezó y la curricular está
+ * publicada con su plazo de reclamos vencido. Las fechas salen de la hora de la BD, nunca de travelTo().
+ */
+function abrirLosFinales(Convocatoria $convocatoria): void
+{
+    moverElCronogramaALaEntrevista($convocatoria);
+
+    $ahora = horaDeLaBd();
+    enContextoGlobal(fn () => Publicacion::factory()->de($convocatoria)->conPlazo($ahora->subDay(), $ahora->subHour())->create(['etapa' => EtapaDeResultados::Curricular]));
+}
+
+/**
+ * Reparte una suma de centésimas entre los cuatro criterios de la entrevista (máximo 12,50 cada uno).
+ *
+ * @return array<string, int>
+ */
+function criteriosQueSuman(int $suma): array
+{
+    $criterios = [];
+
+    foreach (['entrevista_experiencia', 'entrevista_conocimiento', 'entrevista_cultura', 'entrevista_razonamiento'] as $columna) {
+        $criterios[$columna] = min(1250, $suma);
+        $suma -= $criterios[$columna];
+    }
+
+    return $criterios;
+}
+
+/**
+ * Evalúa la postulación como apta y con su entrevista registrada: aprobada desde 30,00 y
+ * desaprobada por debajo, con la suma en centésimas.
+ *
+ * @param  array<string, mixed>  $cambios
+ */
+function evaluarConEntrevista(Postulacion $postulacion, int $suma, array $cambios = []): Evaluacion
+{
+    return enContextoGlobal(fn (): Evaluacion => Evaluacion::factory()->de($postulacion)->apta()->create([
+        ...criteriosQueSuman($suma),
+        'estado_entrevista' => $suma >= 3000 ? EstadoEntrevista::Aprobada : EstadoEntrevista::Desaprobada,
+        ...$cambios,
+    ]));
+}
+
+/**
+ * Evalúa la postulación como apta que no se presentó a la entrevista.
+ */
+function evaluarSinPresentarse(Postulacion $postulacion): Evaluacion
+{
+    return enContextoGlobal(fn (): Evaluacion => Evaluacion::factory()->de($postulacion)->apta()->create(['estado_entrevista' => EstadoEntrevista::NoSePresento]));
+}
+
+/**
+ * Última acta de la etapa indicada, leída sin aislamiento.
+ */
+function ultimaActaDeEtapa(Convocatoria $convocatoria, string $etapa): ?Acta
+{
+    return consultarSinAislamiento(fn (): ?Acta => Acta::query()->where('convocatoria_id', $convocatoria->id)->where('etapa', $etapa)->orderByDesc('numero')->first());
+}
+
+/**
+ * Plazo de reclamos de los finales en hora de Lima, en el formato del formulario: desde dentro de
+ * `$inicioEnHoras` horas y durante dos horas más.
+ *
+ * @return array{reclamos_inicio: string, reclamos_fin: string}
+ */
+function plazoDeFinales(int $inicioEnHoras = 1): array
+{
+    $inicio = horaDeLaBd()->setTimezone('America/Lima')->addHours($inicioEnHoras);
+
+    return [
+        'reclamos_inicio' => $inicio->format('Y-m-d\TH:i'),
+        'reclamos_fin' => $inicio->addHours(2)->format('Y-m-d\TH:i'),
+    ];
+}
+
+/**
+ * Genera el acta de los finales, le liga el escaneo verificado y publica como RRHH. Devuelve la
+ * publicación. Requiere `Storage::fake('archivos')`.
+ *
+ * @param  array<string, string>|null  $plazo
+ */
+function publicarLosFinales(Convocatoria $convocatoria, User $rrhh, ?array $plazo = null): Publicacion
+{
+    generarActaComo($rrhh, $convocatoria, ['etapa' => 'finales'])->assertSessionHasNoErrors();
+    $acta = ultimaActaDeEtapa($convocatoria, 'finales');
+    conEscaneoVerificado($acta);
+    publicarComo($rrhh, $convocatoria, ['etapa' => 'finales', 'acta_id' => $acta->id, ...($plazo ?? plazoDeFinales())])->assertSessionHasNoErrors();
+
+    return consultarSinAislamiento(fn (): Publicacion => Publicacion::query()->where('convocatoria_id', $convocatoria->id)->where('etapa', 'finales')->orderByDesc('numero')->firstOrFail());
+}
+
+/**
+ * Deja vencido el plazo de reclamos de la publicación: empezó hace dos horas y terminó hace una.
+ */
+function vencerElPlazoDe(Publicacion $publicacion): void
+{
+    $ahora = horaDeLaBd();
+
+    enContextoGlobal(fn () => Publicacion::query()->whereKey($publicacion->id)->update([
+        'reclamos_inicio_en' => $ahora->subHours(2)->format('Y-m-d H:i:s.u'),
+        'reclamos_fin_en' => $ahora->subHour()->format('Y-m-d H:i:s.u'),
+    ]));
 }

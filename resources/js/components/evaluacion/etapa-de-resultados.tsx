@@ -399,13 +399,29 @@ function Publicar({
     argumentos: Argumentos;
 }) {
     const id = useId();
-    const formulario = useForm({
+    const sugerido = etapa.plazo_sugerido;
+    const formulario = useForm<{
+        etapa: string;
+        acta_id: number | null;
+        reclamos_inicio?: string;
+        reclamos_fin?: string;
+    }>({
         etapa: etapa.etapa,
         acta_id: etapa.acta?.id ?? null,
+        ...(sugerido
+            ? {
+                  reclamos_inicio: sugerido.inicio,
+                  reclamos_fin: sugerido.fin,
+              }
+            : {}),
     });
-    const errores = Object.values(formulario.errors).filter(
-        (mensaje): mensaje is string => Boolean(mensaje),
-    );
+    const errores = Object.entries(formulario.errors)
+        .filter(([campo, mensaje]) => {
+            return Boolean(mensaje) && !campo.startsWith('reclamos_');
+        })
+        .map(([, mensaje]) => mensaje as string);
+    const erroresDelPlazo: Record<string, string | undefined> =
+        formulario.errors;
 
     function enviar(evento: FormEvent) {
         evento.preventDefault();
@@ -414,6 +430,51 @@ function Publicar({
 
     return (
         <form onSubmit={enviar} noValidate className="grid gap-2">
+            {sugerido && (
+                <fieldset className="grid gap-3 sm:grid-cols-2">
+                    <legend className="mb-1 text-etiqueta font-semibold">
+                        Plazo de reclamos (hora de Lima)
+                    </legend>
+                    {(
+                        [
+                            ['reclamos_inicio', 'Empieza'],
+                            [
+                                'reclamos_fin',
+                                'Termina (último minuto incluido)',
+                            ],
+                        ] as const
+                    ).map(([campo, etiqueta]) => (
+                        <div key={campo} className="grid gap-1">
+                            <Label htmlFor={`${id}-${campo}`}>{etiqueta}</Label>
+                            <input
+                                id={`${id}-${campo}`}
+                                type="datetime-local"
+                                name={campo}
+                                step={60}
+                                required
+                                value={formulario.data[campo] ?? ''}
+                                onChange={(e) =>
+                                    formulario.setData(campo, e.target.value)
+                                }
+                                aria-invalid={
+                                    erroresDelPlazo[campo] ? true : undefined
+                                }
+                                aria-describedby={`${id}-${campo}-error`}
+                                className="min-h-11 rounded-lg border border-input bg-background px-3 py-2 text-cuerpo"
+                            />
+                            <InputError
+                                id={`${id}-${campo}-error`}
+                                role="alert"
+                                message={erroresDelPlazo[campo]}
+                            />
+                        </div>
+                    ))}
+                    <p className="text-ayuda text-muted-foreground sm:col-span-2">
+                        Propuesta: el día siguiente, de 08:00 a 11:59. Puedes
+                        cambiarla; debe empezar después de este momento.
+                    </p>
+                </fieldset>
+            )}
             <Button
                 type="submit"
                 disabled={!etapa.puede.publicar || formulario.processing}

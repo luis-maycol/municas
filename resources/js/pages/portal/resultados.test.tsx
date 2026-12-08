@@ -148,3 +148,49 @@ test('un portal sin puestos con resultados avisa en lugar de dibujar una tabla v
     expect(html).not.toContain('<table');
     expect(html).toContain('Todavía no hay resultados publicados');
 });
+
+test('en los finales muestra el orden de mérito, el puntaje total, las bonificaciones y el final', () => {
+    const html = renderToStaticMarkup(
+        <PortalResultados
+            {...PROPS}
+            etapas={[
+                {
+                    ...PROPS.etapas[0],
+                    etapa: 'finales',
+                    etiqueta: 'Resultados finales',
+                    numero: 1,
+                    actualizada_en: null,
+                },
+            ]}
+            etapa_actual="finales"
+            puestos={[{ ...PROPS.puestos[0], desierto: true }]}
+            resultados={{
+                ...PROPS.resultados!,
+                total: 1,
+                data: [
+                    {
+                        codigo: 'ABCDE12345',
+                        nombres: 'Quispe Huamán, María',
+                        dni_parcial: '****5678',
+                        resultado: 'ganador',
+                        resultado_etiqueta: 'Ganador',
+                        publico: {
+                            total: 7720,
+                            bonificaciones: { discapacidad: 1158 },
+                            final: 8878,
+                        },
+                        orden_merito: 1,
+                    },
+                ],
+            }}
+        />,
+    );
+
+    expect(html).toContain('Orden');
+    expect(html).toContain('Puntaje total');
+    expect(html).toContain('77,20');
+    expect(html).toContain('Persona con discapacidad +11,58');
+    expect(html).toContain('88,78');
+    expect(html).toContain('Ganador');
+    expect(html).toContain('Puesto desierto');
+});

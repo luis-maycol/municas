@@ -2,6 +2,7 @@
 
 namespace App\Actions\Evaluacion;
 
+use App\Enums\CondicionFinal;
 use App\Enums\EtapaDeResultados;
 use App\Models\Acta;
 use App\Models\Convocatoria;
@@ -12,14 +13,16 @@ use App\Services\Auditor;
 use App\Services\CatalogoDeConvocatorias;
 use App\Services\RelojDeBaseDeDatos;
 use App\Services\ResultadosDeEtapa;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Primera publicación de una etapa (FR-024, FR-025, FR-029, R-106), por ahora la curricular.
- * Dentro del candado de `procesos_seleccion` comprueba que la etapa esté completa, que el acta
- * sea la vigente con su escaneo firmado ya verificado y que el plazo de reclamos del cronograma
- * todavía no haya empezado; inserta la publicación con la hora de la BD y una fila congelada por
+ * Primera publicación de una etapa (FR-024, FR-025, FR-029, R-106): la curricular y los finales.
+ * Dentro del candado de `procesos_seleccion` comprueba que la etapa esté completa (en los finales,
+ * la entrevista de todas las aptas), que el acta sea la vigente con su escaneo firmado ya
+ * verificado y el plazo de reclamos: el del cronograma, que todavía no debe haber empezado, en la
+ * curricular; el que ingresa RRHH, con inicio posterior a la hora de la BD, en los finales; inserta la publicación con la hora de la BD y una fila congelada por
  * postulación, armada desde la misma instantánea del acta. Corregir una marca después no cambia
  * lo publicado. Pedirla otra vez con la misma acta devuelve la publicación existente.
  */
@@ -37,15 +40,18 @@ class PublicarEtapa
     ) {}
 
     /**
-     * @throws ValidationException con el motivo en `etapa`, `acta` o `plazo`
+     * @param  CarbonImmutable|null  $reclamosInicio  inicio del plazo ingresado por RRHH, en UTC (solo los finales)
+     * @param  CarbonImmutable|null  $reclamosFin  fin del plazo (el minuto siguiente al último incluido), en UTC
+     *
+     * @throws ValidationException con el motivo en `etapa`, `acta`, `plazo`, `reclamos_inicio` o `reclamos_fin`
      */
-    public function ejecutar(Convocatoria $convocatoria, EtapaDeResultados $etapa, ?Acta $acta, User $actor): Publicacion
+    public function ejecutar(Convocatoria $convocatoria, EtapaDeResultados $etapa, ?Acta $acta, User $actor, ?CarbonImmutable $reclamosInicio = null, ?CarbonImmutable $reclamosFin = null): Publicacion
     {
-        if ($etapa !== EtapaDeResultados::Curricular) {
+        if ($etapa === EtapaDeResultados::Entrevista) {
             throw ValidationException::withMessages(['etapa' => 'Esta etapa todavía no se puede publicar.']);
         }
 
-        return DB::transaction(function () use ($convocatoria, $etapa, $acta, $actor): Publicacion {
+        return DB::transaction(function () use ($convocatoria, $etapa, $acta, $actor, $reclamosInicio, $reclamosFin): Publicacion {
             $this->guarda->bloquear($convocatoria);
 
             $existente = $this->publicacionExistente($convocatoria, $etapa, $acta);
@@ -57,15 +63,13 @@ class PublicarEtapa
             $avance = $this->resultados->completa($convocatoria, $etapa);
 
             if (! $avance->completa()) {
-                throw ValidationException::withMessages(['etapa' => $avance->total === 0 ? 'No hay postulaciones enviadas que publicar.' : $avance->mensajeDeFaltantes()]);
+                throw ValidationException::withMessages(['etapa' => $avance->total === 0
+                    ? ($etapa === EtapaDeResultados::Finales ? GenerarActa::SIN_APTAS : 'No hay postulaciones enviadas que publicar.')
+                    : $avance->mensajeDeFaltantes()]);
             }
 
             $acta = $this->actaListaParaPublicar($convocatoria, $etapa, $acta);
-            $cronograma = Convocatoria::query()->whereKey($convocatoria->id)->useWritePdo()->firstOrFail();
-
-            if ($cronograma->reclamos_inicio_en === null || $cronograma->reclamos_fin_en === null || $cronograma->reclamos_inicio_en <= $this->reloj->ahora()) {
-                throw ValidationException::withMessages(['plazo' => 'Primero mueve las fechas de reclamos en el cronograma.']);
-            }
+            [$inicio, $fin] = $this->plazoDeReclamos($convocatoria, $etapa, $reclamosInicio, $reclamosFin);
 
             $id = Publicacion::query()->insertGetId([
                 'tenant_id' => $convocatoria->tenant_id,
@@ -75,12 +79,12 @@ class PublicarEtapa
                 'acta_id' => $acta->id,
                 'publicada_por' => $actor->id,
                 'publicada_en' => $this->reloj->expresionAhora(),
-                'reclamos_inicio_en' => $cronograma->reclamos_inicio_en->format('Y-m-d H:i:s.u'),
-                'reclamos_fin_en' => $cronograma->reclamos_fin_en->format('Y-m-d H:i:s.u'),
+                'reclamos_inicio_en' => $inicio->format('Y-m-d H:i:s.u'),
+                'reclamos_fin_en' => $fin->format('Y-m-d H:i:s.u'),
                 'created_at' => $this->reloj->expresionAhora(),
             ]);
 
-            $this->insertarResultados($convocatoria, $id, $acta);
+            $this->insertarResultados($convocatoria, $id, $acta, $etapa);
 
             $publicacion = Publicacion::query()->useWritePdo()->findOrFail($id);
 
@@ -96,6 +100,48 @@ class PublicarEtapa
 
             return $publicacion;
         });
+    }
+
+    /**
+     * El plazo de reclamos en UTC: el del cronograma en la curricular y el ingresado por RRHH en
+     * los finales, que debe empezar después de este momento (hora de la BD) y terminar después de
+     * empezar.
+     *
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable}
+     *
+     * @throws ValidationException
+     */
+    private function plazoDeReclamos(Convocatoria $convocatoria, EtapaDeResultados $etapa, ?CarbonImmutable $inicio, ?CarbonImmutable $fin): array
+    {
+        $ahora = $this->reloj->ahora();
+
+        if ($etapa === EtapaDeResultados::Curricular) {
+            $cronograma = Convocatoria::query()->whereKey($convocatoria->id)->useWritePdo()->firstOrFail();
+
+            if ($cronograma->reclamos_inicio_en === null || $cronograma->reclamos_fin_en === null || $cronograma->reclamos_inicio_en <= $ahora) {
+                throw ValidationException::withMessages(['plazo' => 'Primero mueve las fechas de reclamos en el cronograma.']);
+            }
+
+            return [$cronograma->reclamos_inicio_en, $cronograma->reclamos_fin_en];
+        }
+
+        if ($inicio === null) {
+            throw ValidationException::withMessages(['reclamos_inicio' => 'Indica cuándo empieza el plazo de reclamos.']);
+        }
+
+        if ($fin === null) {
+            throw ValidationException::withMessages(['reclamos_fin' => 'Indica cuándo termina el plazo de reclamos.']);
+        }
+
+        if ($inicio <= $ahora) {
+            throw ValidationException::withMessages(['reclamos_inicio' => 'El plazo de reclamos debe empezar después de este momento.']);
+        }
+
+        if ($fin <= $inicio) {
+            throw ValidationException::withMessages(['reclamos_fin' => 'El plazo de reclamos debe terminar después de empezar.']);
+        }
+
+        return [$inicio, $fin];
     }
 
     /**
@@ -148,8 +194,9 @@ class PublicarEtapa
      * `publico`; lo privado (observaciones, decisión de bonificaciones) en `detalle`. En la
      * primera publicación todos pueden reclamar.
      */
-    private function insertarResultados(Convocatoria $convocatoria, int $publicacionId, Acta $acta): void
+    private function insertarResultados(Convocatoria $convocatoria, int $publicacionId, Acta $acta, EtapaDeResultados $etapa): void
     {
+        $finales = $etapa === EtapaDeResultados::Finales;
         $filas = [];
 
         foreach ((array) $acta->resultados['puestos'] as $puesto) {
@@ -164,13 +211,12 @@ class PublicarEtapa
                     'nombres' => $resultado['nombres'],
                     'dni_parcial' => $resultado['dni_parcial'],
                     'resultado' => $resultado['resultado'],
-                    'orden_merito' => null,
-                    'publico' => json_encode((object) [], JSON_THROW_ON_ERROR),
-                    'detalle' => json_encode([
-                        'requisitos' => $resultado['requisitos'],
-                        'bonificaciones' => $resultado['bonificaciones'],
-                    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
-                    'puede_reclamar' => true,
+                    'orden_merito' => $finales ? $resultado['orden_merito'] : null,
+                    'publico' => json_encode($finales ? $this->publicoDeFinales($resultado) : (object) [], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                    'detalle' => json_encode($finales
+                        ? ['justificacion_desempate' => $resultado['justificacion_desempate']]
+                        : ['requisitos' => $resultado['requisitos'], 'bonificaciones' => $resultado['bonificaciones']], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+                    'puede_reclamar' => ! $finales || $resultado['resultado'] !== CondicionFinal::NoApto->value,
                     'created_at' => $this->reloj->expresionAhora(),
                 ];
             }
@@ -179,5 +225,23 @@ class PublicarEtapa
         foreach (array_chunk($filas, self::LOTE) as $lote) {
             ResultadoPublicado::query()->insert($lote);
         }
+    }
+
+    /**
+     * Lo que ve cualquiera de un resultado final, en centésimas: nunca la justificación del
+     * desempate ni la decisión sobre lo declarado (eso va en `detalle`).
+     *
+     * @param  array<string, mixed>  $resultado
+     * @return array<string, mixed>
+     */
+    private function publicoDeFinales(array $resultado): array
+    {
+        return [
+            'curricular' => $resultado['curricular'],
+            'entrevista' => $resultado['entrevista'],
+            'total' => $resultado['total'],
+            'bonificaciones' => (object) $resultado['bonificaciones'],
+            'final' => $resultado['final'],
+        ];
     }
 }
