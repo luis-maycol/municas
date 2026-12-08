@@ -7,14 +7,18 @@ import type { PropsDeLaEvaluacionDeUnaPostulacion } from '@/types/evaluacion';
 // versión cambiada.
 
 const ERROR_DE_VERSION =
-    'Otro miembro del comité cambió esta evaluación. Recarga la página para ver la versión actual.';
+    'Otro miembro del comité guardó cambios en esta evaluación mientras la tenías abierta. Recargamos la ficha con lo último guardado; revisa y vuelve a marcar si hace falta.';
 let errores: Record<string, string> = {};
+// Errores de la página: sobreviven al remonte del formulario que provoca la recarga (FR-039).
+let erroresDePagina: Record<string, string> = {};
 
 vi.mock('@inertiajs/react', async (original) => ({
     ...(await original<typeof import('@inertiajs/react')>()),
     Head: () => null,
     setLayoutProps: () => undefined,
-    usePage: () => ({ props: { municipalidadSlug: 'huamanga' } }),
+    usePage: () => ({
+        props: { municipalidadSlug: 'huamanga', errors: erroresDePagina },
+    }),
     useForm: (datos: unknown) => ({
         data: datos,
         setData: () => undefined,
@@ -73,6 +77,7 @@ const POSTULACION: PropsDeLaEvaluacionDeUnaPostulacion = {
 
 test('la pantalla de evaluación guarda por postulación, una tarjeta por requisito, con Anterior y Siguiente', () => {
     errores = {};
+    erroresDePagina = {};
     const html = renderToStaticMarkup(
         <EvaluacionDeLaPostulacion {...POSTULACION} />,
     );
@@ -88,14 +93,17 @@ test('la pantalla de evaluación guarda por postulación, una tarjeta por requis
     expect(html).not.toContain(ERROR_DE_VERSION);
 });
 
-test('avisa cuando otro miembro cambió la versión y ofrece recargar', () => {
-    errores = { version: ERROR_DE_VERSION };
+test('avisa de forma persistente cuando otro miembro guardó antes, aunque el formulario se haya rearmado', () => {
+    // La recarga cambia la `key` del formulario: sus errores se pierden, los de la página no.
+    errores = {};
+    erroresDePagina = { version: ERROR_DE_VERSION };
     const html = renderToStaticMarkup(
         <EvaluacionDeLaPostulacion {...POSTULACION} />,
     );
+    erroresDePagina = {};
 
     expect(html).toContain(ERROR_DE_VERSION);
-    expect(html).toContain('Recargar la página');
+    expect(html).toContain('La evaluación cambió mientras la tenías abierta');
     expect(html).toContain('role="alert"');
 });
 
@@ -107,4 +115,16 @@ test('sin permiso para evaluar no hay botón «Guardar» y se avisa que es solo 
 
     expect(html).not.toContain('type="submit"');
     expect(html).toContain('Solo lectura');
+});
+
+test('sin nada que evaluar el botón «Guardar» queda inactivo y se explica', () => {
+    errores = {};
+    const vacia = {
+        ...POSTULACION,
+        expediente: { ...POSTULACION.expediente, requisitos: [] },
+    };
+    const html = renderToStaticMarkup(<EvaluacionDeLaPostulacion {...vacia} />);
+
+    expect(html).toMatch(/<button[^>]*type="submit"[^>]*disabled/);
+    expect(html).toContain('No hay requisitos ni bonificaciones que evaluar');
 });

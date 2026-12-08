@@ -23,7 +23,7 @@ test('el segundo miembro que guarda con la misma versión recibe 422 y no se pie
         ->assertSessionHasNoErrors();
 
     guardarCurricularComo($secretario, $convocatoria, $postulacion, ['version' => $cargada, 'marcas' => [['requisito_id' => $requisitos[2]->id, 'cumple' => false, 'observacion' => 'Distinto.']]])
-        ->assertSessionHasErrors(['version' => 'Otro miembro del comité cambió esta evaluación. Recarga la página para ver la versión actual.']);
+        ->assertSessionHasErrors(['version' => 'Otro miembro del comité guardó cambios en esta evaluación mientras la tenías abierta. Recargamos la ficha con lo último guardado; revisa y vuelve a marcar si hace falta.']);
 
     $evaluacion = consultarSinAislamiento(fn (): Evaluacion => Evaluacion::query()->with('marcas')->where('postulacion_id', $postulacion->id)->firstOrFail());
 

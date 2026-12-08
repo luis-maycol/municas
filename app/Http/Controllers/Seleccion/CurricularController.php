@@ -18,6 +18,7 @@ use App\Models\Postulacion;
 use App\Models\Puesto;
 use App\Models\Requisito;
 use App\Models\User;
+use App\Models\VersionPostulacion;
 use App\Services\Auditor;
 use App\Services\EstadoEfectivo;
 use App\Services\ExpedienteEnviado;
@@ -89,7 +90,7 @@ class CurricularController extends Controller
         return Inertia::render('seleccion/evaluacion/postulacion', [
             'convocatoria' => ['id' => $convocatoria->id, 'codigo' => $convocatoria->codigo],
             'postulacion' => ['id' => $postulacion->id, 'codigo' => $postulacion->codigoVisible()],
-            'expediente' => $expediente->de($vigente),
+            'expediente' => $this->conTodosLosRequisitos($expediente->de($vigente), $vigente),
             'evaluacion' => $evaluacion === null ? null : $this->evaluacion($evaluacion),
             'bonificaciones_activas' => array_map(fn (TipoBonificacion $tipo): string => $tipo->value, TipoBonificacion::activasEn($convocatoria)),
             'reclamo_fundado' => null,
@@ -111,6 +112,33 @@ class CurricularController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Guardamos la evaluación de la postulación '.$postulacion->codigoVisible().'.']);
 
         return back();
+    }
+
+    /**
+     * Todo requisito del puesto aparece y se puede marcar, aunque la versión enviada no traiga su
+     * declaración: sin ella se muestra «Sin declaración del postulante» (FR-005). El orden es el
+     * del puesto.
+     *
+     * @param  array<string, mixed>  $expediente
+     * @return array<string, mixed>
+     */
+    private function conTodosLosRequisitos(array $expediente, VersionPostulacion $vigente): array
+    {
+        $declarados = collect((array) $expediente['requisitos'])->keyBy('id');
+
+        $expediente['requisitos'] = Requisito::query()->where('puesto_id', $vigente->puesto_id)->useWritePdo()
+            ->orderBy('orden')->orderBy('id')->get()
+            ->map(fn (Requisito $requisito): array => $declarados->get($requisito->id) ?? [
+                'id' => $requisito->id,
+                'grupo_etiqueta' => $requisito->grupo->etiqueta(),
+                'texto' => $requisito->descripcion,
+                'declaracion' => 'Sin declaración del postulante',
+                'formaciones' => [],
+                'experiencias' => [],
+                'sustentos' => [],
+            ])->values()->all();
+
+        return $expediente;
     }
 
     /**

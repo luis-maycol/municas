@@ -1,12 +1,7 @@
-import {
-    Head,
-    router,
-    setLayoutProps,
-    useForm,
-    usePage,
-} from '@inertiajs/react';
+import { Head, setLayoutProps, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useId } from 'react';
+import AvisoDeVersionCambiada from '@/components/evaluacion/aviso-de-version-cambiada';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -108,21 +103,6 @@ function TarjetaDeApto({
                     <p className="font-semibold break-words">{apto.nombres}</p>
                 </div>
 
-                {errores.version && (
-                    <Alert variant="destructive" role="alert">
-                        <AlertTitle>La entrevista cambió</AlertTitle>
-                        <AlertDescription className="grid justify-items-start gap-3">
-                            <span>{errores.version}</span>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => router.reload()}
-                            >
-                                Recargar la página
-                            </Button>
-                        </AlertDescription>
-                    </Alert>
-                )}
                 {(errores.plazo ?? errores.bloqueo) && (
                     <Alert variant="warning" role="alert">
                         <AlertTitle>No se puede registrar ahora</AlertTitle>
@@ -283,6 +263,8 @@ export default function Entrevista({
                         mínimo de {formatearPuntaje(minimo)} puntos.
                     </p>
                 </header>
+
+                <AvisoDeVersionCambiada titulo="La entrevista cambió mientras la tenías abierta" />
 
                 {bloqueo && (
                     <Alert variant="warning" role="note">

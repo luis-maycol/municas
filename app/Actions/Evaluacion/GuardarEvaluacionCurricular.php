@@ -27,7 +27,7 @@ use Illuminate\Validation\ValidationException;
  */
 class GuardarEvaluacionCurricular
 {
-    public const string VERSION_CAMBIADA = 'Otro miembro del comité cambió esta evaluación. Recarga la página para ver la versión actual.';
+    public const string VERSION_CAMBIADA = 'Otro miembro del comité guardó cambios en esta evaluación mientras la tenías abierta. Recargamos la ficha con lo último guardado; revisa y vuelve a marcar si hace falta.';
 
     public function __construct(
         private readonly GuardaDeEvaluacion $guarda,

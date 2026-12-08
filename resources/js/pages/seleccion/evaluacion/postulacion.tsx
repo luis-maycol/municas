@@ -1,13 +1,7 @@
-import {
-    Head,
-    Link,
-    router,
-    setLayoutProps,
-    useForm,
-    usePage,
-} from '@inertiajs/react';
+import { Head, Link, setLayoutProps, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useId } from 'react';
+import AvisoDeVersionCambiada from '@/components/evaluacion/aviso-de-version-cambiada';
 import TarjetaDeRequisito from '@/components/evaluacion/tarjeta-de-requisito';
 import { CLASE_AREA_DE_TEXTO } from '@/components/municipalidad-formulario';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -174,6 +168,10 @@ function Formulario(props: Props) {
         ([, decision]) => decision.aceptada !== null,
     ) as [Bonificacion, DecisionDeBonificacion][];
 
+    const nadaQueEvaluar =
+        expediente.requisitos.length === 0 &&
+        Object.keys(data.bonificaciones).length === 0;
+
     transform((datos) => ({
         version: datos.version,
         marcas: marcadas.map((requisito) => ({
@@ -239,21 +237,7 @@ function Formulario(props: Props) {
                 )}
             </header>
 
-            {errores.version && (
-                <Alert variant="destructive" role="alert">
-                    <AlertTitle>La evaluación cambió</AlertTitle>
-                    <AlertDescription className="grid justify-items-start gap-3">
-                        <span>{errores.version}</span>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => router.reload()}
-                        >
-                            Recargar la página
-                        </Button>
-                    </AlertDescription>
-                </Alert>
-            )}
+            <AvisoDeVersionCambiada titulo="La evaluación cambió mientras la tenías abierta" />
 
             {errores.plazo && (
                 <Alert variant="warning" role="alert">
@@ -279,6 +263,12 @@ function Formulario(props: Props) {
                 >
                     Requisitos del puesto
                 </h2>
+                {nadaQueEvaluar && (
+                    <p className="text-ayuda text-muted-foreground">
+                        No hay requisitos ni bonificaciones que evaluar en esta
+                        postulación.
+                    </p>
+                )}
                 <ul className="grid gap-4">
                     {expediente.requisitos.map((requisito) => (
                         <TarjetaDeRequisito
@@ -359,7 +349,7 @@ function Formulario(props: Props) {
                     <Button
                         type="submit"
                         className="h-11"
-                        disabled={processing}
+                        disabled={processing || nadaQueEvaluar}
                     >
                         {processing ? 'Guardando…' : 'Guardar'}
                     </Button>

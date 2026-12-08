@@ -6,11 +6,16 @@ import type { PropsDeLaEntrevista } from '@/types/evaluacion';
 // R-116, FR-040: tarjetas de aptos con cuatro campos y su máximo visible, suma y estado, el
 // bloqueo que deshabilita el guardado y la casilla «No se presentó».
 
+// Errores de la página: sobreviven al remonte de la tarjeta que provoca la recarga (FR-039).
+let erroresDePagina: Record<string, string> = {};
+
 vi.mock('@inertiajs/react', async (original) => ({
     ...(await original<typeof import('@inertiajs/react')>()),
     Head: () => null,
     setLayoutProps: () => undefined,
-    usePage: () => ({ props: { municipalidadSlug: 'huamanga' } }),
+    usePage: () => ({
+        props: { municipalidadSlug: 'huamanga', errors: erroresDePagina },
+    }),
 }));
 
 const BASE: PropsDeLaEntrevista = {
@@ -136,4 +141,22 @@ test('trae la casilla «No se presentó» y la marca si ya se registró así', (
     expect(html).toContain('name="no_se_presento"');
     expect(html).toContain('No se presentó');
     expect(html).toMatch(/name="no_se_presento"[^>]*checked=""/);
+});
+
+test('avisa de forma persistente cuando otro miembro guardó antes la entrevista', () => {
+    const mensaje =
+        'Otro miembro del comité guardó cambios en esta evaluación mientras la tenías abierta. Recargamos la ficha con lo último guardado; revisa y vuelve a marcar si hace falta.';
+
+    erroresDePagina = {};
+    expect(renderToStaticMarkup(<Entrevista {...BASE} />)).not.toContain(
+        'La entrevista cambió',
+    );
+
+    erroresDePagina = { version: mensaje };
+    const html = renderToStaticMarkup(<Entrevista {...BASE} />);
+    erroresDePagina = {};
+
+    expect(html).toContain(mensaje);
+    expect(html).toContain('La entrevista cambió mientras la tenías abierta');
+    expect(html).toContain('role="alert"');
 });

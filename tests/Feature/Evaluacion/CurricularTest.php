@@ -10,6 +10,7 @@ use App\Services\CalculadoraDeResultados;
 use App\Services\ConfiguracionDeCalculo;
 use App\Services\EntradaDeCalculo;
 use App\Services\MunicipalidadActual;
+use Illuminate\Support\Facades\DB;
 
 // Rojo esperado hasta T490 y T491: evaluación curricular por requisito (FR-002 a FR-009, FR-038).
 // La ventana se fija respecto de `SELECT CURRENT_TIMESTAMP(6)`, nunca con travelTo().
@@ -190,6 +191,35 @@ test('una postulación apta recibe el máximo de la etapa y una no apta no tiene
 
     expect($resultados->resultado($this->postulacion->id)->curricular)->toBe(10000)
         ->and($resultados->resultado($noApta->id)->curricular)->toBeNull();
+});
+
+test('una versión sin la declaración de los requisitos igual los muestra, con «Sin declaración del postulante», y se pueden marcar', function () {
+    $version = $this->postulacion->refresh()->version_vigente_id;
+    $contenido = json_decode((string) DB::table('versiones_postulacion')->where('id', $version)->value('contenido'), true, 512, JSON_THROW_ON_ERROR);
+    $requisitos = requisitosDelPuesto($this->puesto);
+    $contenido['requisitos'] = [[
+        'id' => $requisitos[0]->id,
+        'grupo' => $requisitos[0]->grupo->value,
+        'texto' => $requisitos[0]->descripcion,
+        'declaracion' => 'Cuento con el título.',
+        'formaciones' => [],
+        'experiencias' => [],
+        'sustentos' => [],
+    ]];
+    DB::table('versiones_postulacion')->where('id', $version)->update(['contenido' => json_encode($contenido, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);
+
+    $props = propsDeInertia(verEvaluacionComo($this->vocal, 'curricular.show', $this->convocatoria, [$this->postulacion->id]));
+    $mostrados = collect($props['expediente']['requisitos']);
+
+    expect($mostrados->pluck('id')->all())->toBe(collect($requisitos)->pluck('id')->all())
+        ->and($mostrados->pluck('texto')->all())->toBe(collect($requisitos)->pluck('descripcion')->all())
+        ->and($mostrados->slice(1)->pluck('declaracion')->unique()->all())->toBe(['Sin declaración del postulante'])
+        ->and($mostrados->first()['declaracion'])->not->toBe('Sin declaración del postulante');
+
+    guardarCurricularComo($this->vocal, $this->convocatoria, $this->postulacion, ['version' => null, 'marcas' => marcasDelPuesto($this->puesto)])
+        ->assertSessionHasNoErrors();
+
+    expect(evaluacionDe($this->postulacion)->marcas)->toHaveCount(3);
 });
 
 test('abrir una postulación audita expediente.abierto como en la 005', function () {
