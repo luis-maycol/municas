@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\EstadoCurricular;
 use App\Enums\EstadoPostulacion;
 use App\Enums\EtapaDeResultados;
+use App\Enums\TipoEtapaEvaluacion;
 use App\Models\Acta;
 use App\Models\Convocatoria;
 use App\Models\Evaluacion;
@@ -24,7 +25,8 @@ use LogicException;
  * las bonificaciones, más el comité vigente. Un acta es vigente mientras su huella coincide con
  * la de los resultados actuales (FR-022). Todo se lee del Primary.
  *
- * Por ahora solo la etapa curricular; la entrevista y los finales llegan con sus historias.
+ * La instantánea es por ahora solo de la etapa curricular; la de la entrevista y los finales
+ * llegan con sus historias. El avance sí cubre la entrevista (todas las aptas registradas).
  */
 class ResultadosDeEtapa
 {
@@ -62,18 +64,50 @@ class ResultadosDeEtapa
         return hash('sha256', (string) json_encode($this->canonica($instantanea), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
     }
 
+    /**
+     * Máximo y mínimo aprobatorio de la entrevista de la convocatoria, en centésimas (FR-011).
+     *
+     * @return array{maximo: int, minimo: int}
+     */
+    public function limitesDeEntrevista(Convocatoria $convocatoria): array
+    {
+        $entrevista = $convocatoria->etapasEvaluacion()->where('tipo', TipoEtapaEvaluacion::Entrevista)->useWritePdo()->firstOrFail();
+
+        return [
+            'maximo' => PuntajesDeEntrevista::desdeDecimal((string) $entrevista->puntaje_maximo),
+            'minimo' => PuntajesDeEntrevista::desdeDecimal((string) $entrevista->puntaje_minimo),
+        ];
+    }
+
+    /**
+     * Avance de la etapa: en la curricular cuentan todas las postulaciones enviadas; en la
+     * entrevista, solo las aptas, y está registrada cuando ya no está pendiente (FR-014).
+     */
     public function completa(Convocatoria $convocatoria, EtapaDeResultados $etapa): AvanceDeEtapa
     {
-        $this->exigirCurricular($etapa);
+        if ($etapa === EtapaDeResultados::Finales) {
+            $this->exigirCurricular($etapa);
+        }
 
+        $esEntrevista = $etapa === EtapaDeResultados::Entrevista;
         $totales = [];
         $evaluadasPor = [];
 
         foreach ($this->postulaciones($convocatoria) as $postulacion) {
+            $evaluacion = $postulacion->evaluacion;
+
+            if ($esEntrevista && ($evaluacion === null || $evaluacion->estado_curricular !== EstadoCurricular::Apta)) {
+                continue;
+            }
+
             $puestoId = (int) $postulacion->puesto_vigente_id;
             $totales[$puestoId] = ($totales[$puestoId] ?? 0) + 1;
 
-            if ($postulacion->evaluacion !== null && $postulacion->evaluacion->estado_curricular->estaEvaluada()) {
+            $evaluada = $evaluacion !== null && ($esEntrevista
+                ? $evaluacion->estado_entrevista->estaRegistrada()
+                : $evaluacion->estado_curricular->estaEvaluada());
+
+            if ($evaluada) {
                 $evaluadasPor[$puestoId] = ($evaluadasPor[$puestoId] ?? 0) + 1;
             }
         }

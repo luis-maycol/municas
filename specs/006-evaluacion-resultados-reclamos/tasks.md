@@ -221,23 +221,23 @@ description: 'Lista de tareas de la feature 006: evaluación, resultados y recla
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T519 [P] [US3] Prueba `tests/Feature/Evaluacion/EntrevistaTest.php` (rojo hasta T523 y T524) (FR-002, FR-010 a FR-013, FR-033, FR-038):
+- [x] T519 [P] [US3] Prueba `tests/Feature/Evaluacion/EntrevistaTest.php` (rojo hasta T523 y T524) (FR-002, FR-010 a FR-013, FR-033, FR-038):
     - La lista trae solo las aptas, con los cuatro criterios, su máximo (`maximos[]`), la suma, el estado y la `version`; un no apto no aparece y su ruta da 404.
     - Un puntaje negativo, con más de dos decimales o mayor que el máximo da 422 en el criterio; 10, 8, 7 y 6 → 31 «Aprobada»; 5, 5, 5 y 5 → 20 «Desaprobada»; el mínimo exacto aprueba y una centésima menos desaprueba.
     - «No se presentó» deja «Desaprobada» sin puntajes.
     - Se rechaza, con el motivo en `plazo` o `bloqueo`, si la hora de la BD está fuera de [inicio, fin) de la entrevista, si los resultados curriculares no están publicados, si el plazo de su publicación sigue abierto, o si hay reclamos `presentado` (con la factory de `Reclamo`: «Hay N reclamos sin resolver de la evaluación curricular»).
     - Una versión cambiada da 422 en `version`; un evaluador fuera del comité, 403; otra municipalidad, 404.
     - Cada puntaje se audita con el miembro, el código, el criterio y los valores anterior y nuevo.
-- [ ] T520 [P] [US3] Prueba Vitest `resources/js/lib/puntajes-de-entrevista.test.ts` (rojo hasta T525) (FR-011, FR-012): convierte texto como `12,5` o `12.5` a 1250 centésimas, rechaza más de dos decimales y negativos, suma los cuatro criterios y decide aprobada o desaprobada contra el mínimo, sin usar `float`.
-- [ ] T521 [P] [US3] Prueba Vitest `resources/js/pages/seleccion/evaluacion/entrevista.test.tsx` (rojo hasta T526) (R-116, FR-040): tabla de aptos con cuatro campos y su máximo visible, que en el celular pasa a tarjetas; muestra la suma y el estado al escribir; el `bloqueo` deshabilita el guardado con su motivo; casilla «No se presentó».
+- [x] T520 [P] [US3] Prueba Vitest `resources/js/lib/puntajes-de-entrevista.test.ts` (rojo hasta T525) (FR-011, FR-012): convierte texto como `12,5` o `12.5` a 1250 centésimas, rechaza más de dos decimales y negativos, suma los cuatro criterios y decide aprobada o desaprobada contra el mínimo, sin usar `float`.
+- [x] T521 [P] [US3] Prueba Vitest `resources/js/pages/seleccion/evaluacion/entrevista.test.tsx` (rojo hasta T526) (R-116, FR-040): tabla de aptos con cuatro campos y su máximo visible, que en el celular pasa a tarjetas; muestra la suma y el estado al escribir; el `bloqueo` deshabilita el guardado con su motivo; casilla «No se presentó».
 
 ### Implementation for User Story 3
 
-- [ ] T522 [US3] Crear `PuntajesDeEntrevista` (conversión texto → centésimas, a lo sumo dos decimales) y `app/Http/Requests/Evaluacion/GuardarEntrevistaRequest.php`: `version`, `no_se_presento`, `criterios` {`experiencia`, `conocimiento`, `cultura`, `razonamiento`} y `reclamo_id?`, con el máximo de `CalculadoraDeResultados::maximosDeCriterio()` por criterio.
-- [ ] T523 [US3] Crear `app/Actions/Evaluacion/GuardarEntrevista.php` (R-101, FR-012, FR-013): bloquea; guarda de tiempo y de etapa (curricular publicada, plazo vencido, sin reclamos `presentado`); solo aptas; `UPDATE` condicional sobre `version`; estado `aprobada` o `desaprobada` según el mínimo; audita `evaluacion.entrevista_registrada`. Deja en verde T519 junto con T524.
-- [ ] T524 [US3] Crear `EntrevistaController` (`index`, `update`) y las rutas `seleccion.entrevista.index|update`; ampliar `ResultadosDeEtapa::completa()` para la etapa de entrevista (todas las aptas registradas, FR-014) y para el `bloqueo` de la pantalla. Deja en verde T519.
-- [ ] T525 [P] [US3] Crear `resources/js/lib/puntajes-de-entrevista.ts`. Deja en verde T520.
-- [ ] T526 [US3] Crear `resources/js/pages/seleccion/evaluacion/entrevista.tsx` y el enlace desde el panel de evaluación. Deja en verde T521.
+- [x] T522 [US3] Crear `PuntajesDeEntrevista` (conversión texto → centésimas, a lo sumo dos decimales) y `app/Http/Requests/Evaluacion/GuardarEntrevistaRequest.php`: `version`, `no_se_presento`, `criterios` {`experiencia`, `conocimiento`, `cultura`, `razonamiento`} y `reclamo_id?`, con el máximo de `CalculadoraDeResultados::maximosDeCriterio()` por criterio.
+- [x] T523 [US3] Crear `app/Actions/Evaluacion/GuardarEntrevista.php` (R-101, FR-012, FR-013): bloquea; guarda de tiempo y de etapa (curricular publicada, plazo vencido, sin reclamos `presentado`); solo aptas; `UPDATE` condicional sobre `version`; estado `aprobada` o `desaprobada` según el mínimo; audita `evaluacion.entrevista_registrada`. Deja en verde T519 junto con T524.
+- [x] T524 [US3] Crear `EntrevistaController` (`index`, `update`) y las rutas `seleccion.entrevista.index|update`; ampliar `ResultadosDeEtapa::completa()` para la etapa de entrevista (todas las aptas registradas, FR-014) y para el `bloqueo` de la pantalla. Deja en verde T519.
+- [x] T525 [P] [US3] Crear `resources/js/lib/puntajes-de-entrevista.ts`. Deja en verde T520.
+- [x] T526 [US3] Crear `resources/js/pages/seleccion/evaluacion/entrevista.tsx` y el enlace desde el panel de evaluación. Deja en verde T521.
 
 **Checkpoint**: la entrevista se registra para todos los aptos. Probar con los escenarios 15 y 16.
 

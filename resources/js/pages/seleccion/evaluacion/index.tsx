@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { finDePlazoCorto, formatearFechaHora } from '@/lib/fecha';
 import { index as seleccion } from '@/routes/seleccion';
 import { index as curricular } from '@/routes/seleccion/curricular';
+import { index as entrevista } from '@/routes/seleccion/entrevista';
 import { index } from '@/routes/seleccion/evaluacion';
 import type { PropsDelPanelDeEvaluacion as Props } from '@/types/evaluacion';
 
@@ -119,6 +120,30 @@ export default function PanelDeEvaluacion({
                         />
                     </section>
                 ))}
+
+                <section
+                    aria-labelledby="etapa-entrevista"
+                    className="grid gap-4 rounded-xl border border-border bg-card p-5"
+                >
+                    <h2
+                        id="etapa-entrevista"
+                        className="text-titulo-tarjeta font-semibold"
+                    >
+                        Entrevista personal
+                    </h2>
+                    <p className="text-ayuda text-muted-foreground">
+                        Se registra para las postulaciones aptas, después de
+                        publicar los resultados curriculares y de cerrar su
+                        plazo de reclamos.
+                    </p>
+                    <Button asChild className="w-fit">
+                        <Link href={entrevista(argumentos)}>
+                            {es_comite
+                                ? 'Registrar entrevistas'
+                                : 'Ver entrevistas'}
+                        </Link>
+                    </Button>
+                </section>
             </div>
         </>
     );

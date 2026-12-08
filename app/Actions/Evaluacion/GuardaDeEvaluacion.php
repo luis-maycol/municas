@@ -2,10 +2,12 @@
 
 namespace App\Actions\Evaluacion;
 
+use App\Enums\EstadoReclamo;
 use App\Enums\EtapaDeResultados;
 use App\Models\Convocatoria;
 use App\Models\Postulacion;
 use App\Models\ProcesoSeleccion;
+use App\Models\Publicacion;
 use App\Models\Reclamo;
 use App\Models\User;
 use App\Services\RelojDeBaseDeDatos;
@@ -70,6 +72,62 @@ class GuardaDeEvaluacion
             EtapaDeResultados::Entrevista => $this->motivoDeVentana('La entrevista', $cronograma->entrevista_inicio_en, $cronograma->entrevista_fin_en, $ahora),
             EtapaDeResultados::Finales => $this->motivoDeVentana('La entrevista', $cronograma->entrevista_inicio_en, null, $ahora),
         };
+    }
+
+    /**
+     * Comprueba lo que la entrevista exige de la etapa anterior, aunque su ventana esté abierta.
+     *
+     * @throws ValidationException con el motivo en `bloqueo`
+     */
+    public function comprobarBloqueoDeEntrevista(Convocatoria $convocatoria): void
+    {
+        $motivo = $this->motivoDeEntrevistaBloqueada($convocatoria);
+
+        if ($motivo !== null) {
+            throw ValidationException::withMessages(['bloqueo' => $motivo]);
+        }
+    }
+
+    /**
+     * Por qué la entrevista no se puede registrar aunque su ventana esté abierta (FR-033): los
+     * resultados curriculares tienen que estar publicados, su plazo de reclamos vencido y no
+     * puede quedar un reclamo sin resolver. `null` si nada lo impide.
+     */
+    public function motivoDeEntrevistaBloqueada(Convocatoria $convocatoria): ?string
+    {
+        $publicacion = Publicacion::query()
+            ->where('convocatoria_id', $convocatoria->id)
+            ->where('etapa', EtapaDeResultados::Curricular)
+            ->orderByDesc('numero')
+            ->useWritePdo()
+            ->first();
+
+        if ($publicacion === null) {
+            return 'Primero se publican los resultados de la evaluación curricular.';
+        }
+
+        $fin = $publicacion->reclamos_fin_en;
+
+        if ($fin !== null && $this->reloj->ahora() < $fin) {
+            $ultimo = $fin->setTimezone('America/Lima')->subMinute();
+
+            return "El plazo de reclamos de la evaluación curricular sigue abierto hasta las {$ultimo->format('H:i')}:59 del {$ultimo->format('d/m/Y')}.";
+        }
+
+        $sinResolver = Reclamo::query()
+            ->where('convocatoria_id', $convocatoria->id)
+            ->where('estado', EstadoReclamo::Presentado)
+            ->whereHas('publicacion', fn ($consulta) => $consulta->where('etapa', EtapaDeResultados::Curricular))
+            ->useWritePdo()
+            ->count();
+
+        if ($sinResolver > 0) {
+            return $sinResolver === 1
+                ? 'Hay 1 reclamo sin resolver de la evaluación curricular.'
+                : "Hay {$sinResolver} reclamos sin resolver de la evaluación curricular.";
+        }
+
+        return null;
     }
 
     /**

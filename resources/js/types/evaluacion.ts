@@ -133,3 +133,39 @@ export type PropsDeLaEvaluacionDeUnaPostulacion = {
     siguiente: number | null;
     puede_evaluar: boolean;
 };
+
+export type EstadoDeEntrevista =
+    | 'pendiente'
+    | 'aprobada'
+    | 'desaprobada'
+    | 'no_se_presento';
+
+export type AptoParaEntrevista = {
+    id: number;
+    codigo: string;
+    nombres: string;
+    version: number;
+    estado_entrevista: EstadoDeEntrevista;
+    estado_etiqueta: string;
+    /** Centésimas por criterio; nulo mientras no se registra. */
+    criterios: Record<
+        'experiencia' | 'conocimiento' | 'cultura' | 'razonamiento',
+        number | null
+    >;
+    suma: number | null;
+};
+
+export type PropsDeLaEntrevista = {
+    convocatoria: { id: number; codigo: string; estado_efectivo: string };
+    /** Máximo y mínimo aprobatorio de la entrevista, en centésimas. */
+    maximo: number;
+    minimo: number;
+    maximos: Record<
+        'experiencia' | 'conocimiento' | 'cultura' | 'razonamiento',
+        number
+    >;
+    avance: { registradas: number; total: number };
+    puestos: { id: number; cargo: string; aptos: AptoParaEntrevista[] }[];
+    bloqueo: string | null;
+    puede_evaluar: boolean;
+};

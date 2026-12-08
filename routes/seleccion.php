@@ -3,6 +3,7 @@
 use App\Http\Controllers\Seleccion\ActaController;
 use App\Http\Controllers\Seleccion\ConvocatoriaController;
 use App\Http\Controllers\Seleccion\CurricularController;
+use App\Http\Controllers\Seleccion\EntrevistaController;
 use App\Http\Controllers\Seleccion\EscaneoController;
 use App\Http\Controllers\Seleccion\EvaluacionController;
 use App\Http\Controllers\Seleccion\ExportacionController;
@@ -37,6 +38,8 @@ Route::scopeBindings()->whereNumber(['convocatoria', 'postulacion', 'sustento', 
     Route::get('convocatorias/{convocatoria}/evaluacion/curricular', [CurricularController::class, 'index'])->name('curricular.index');
     Route::get('convocatorias/{convocatoria}/evaluacion/curricular/{postulacion}', [CurricularController::class, 'show'])->name('curricular.show');
     Route::put('convocatorias/{convocatoria}/evaluacion/curricular/{postulacion}', [CurricularController::class, 'update'])->name('curricular.update');
+    Route::get('convocatorias/{convocatoria}/evaluacion/entrevista', [EntrevistaController::class, 'index'])->name('entrevista.index');
+    Route::put('convocatorias/{convocatoria}/evaluacion/entrevista/{postulacion}', [EntrevistaController::class, 'update'])->name('entrevista.update');
 
     Route::post('convocatorias/{convocatoria}/actas', [ActaController::class, 'store'])->name('actas.store');
     Route::get('convocatorias/{convocatoria}/actas/{acta}', [ActaController::class, 'show'])->name('actas.show');
