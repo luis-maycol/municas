@@ -6,6 +6,8 @@ Marca cada escenario con **OK**, **Falla** o **N/A**, y anota la evidencia (capt
 
 Los escenarios 1 a 25 los recorre el usuario en local (T562), con teclado y a 390 px. El 26 es opcional (US6).
 
+**T562 (revisión visual local), 09/12/2026:** hecha antes de fusionar el PR #13. Los defectos hallados se corrigieron con pruebas: aviso persistente (FR-039), SSR de `resultados.tsx`, republicación (FR-032) y trato neutro (`TextosEnEspanolTest`). Suite final: 1858 pruebas PHP y 235 JS en verde. No se registró escenario por escenario; las columnas de las tablas 1 a 3 quedan sin llenar salvo lo indicado.
+
 | #   | Escenario                                                                                                                                            | Resultado esperado                                                                                                                                                                  | Requisito                 | Resultado | Evidencia | Fecha |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- | --------- | --------- | ----- |
 | 1   | Como vocal, a 390 px, abrir «Evaluación → Curricular» del puesto A                                                                                   | Lista de postulaciones enviadas (sin la retirada) con «Sin evaluar»                                                                                                                 | US1, FR-004, 008          |           |           |       |
@@ -69,14 +71,36 @@ Recorrer «Mis resultados», la página pública de resultados, la bandeja de re
 
 Con T558 a T562 hechas y la 006 fusionada a `main`.
 
-| Paso                                                                                                   | Resultado | Evidencia | Fecha |
-| ------------------------------------------------------------------------------------------------------ | --------- | --------- | ----- |
-| `deploy/desplegar.sh`: migraciones aditivas de las 7 tablas, sin colas ni variables de entorno nuevas  |           |           |       |
-| `supervisorctl status` muestra procesos en las colas `verificacion` y `constancias`                    |           |           |       |
-| `curl -I` sobre la URL pública de resultados (detrás de Cloudflare): `X-Robots-Tag: noindex, nofollow` |           |           |       |
-| `curl -I`: `Cache-Control: no-store, private`                                                          |           |           |       |
-| `curl -I`: `cf-cache-status: DYNAMIC` o `BYPASS` (nunca `HIT`)                                         |           |           |       |
-| El detalle del portal muestra «Ver resultados»                                                         |           |           |       |
-| Un acta se genera en la cola y su escaneo se sube directo a R2                                         |           |           |       |
-| El escaneo no se puede abrir sin sesión                                                                |           |           |       |
-| Sesión de carga `tests/carga/resultados.js` (500 visitantes, SC-008), si se hizo                       |           |           |       |
+| Paso                                                                                                   | Resultado    | Evidencia                                                                                 | Fecha      |
+| ------------------------------------------------------------------------------------------------------ | ------------ | ----------------------------------------------------------------------------------------- | ---------- |
+| `deploy/desplegar.sh`: migraciones aditivas de las 7 tablas, sin colas ni variables de entorno nuevas  | OK           | PR #13, run #99 verde (ci → desplegar → workers); las 7 migraciones `2026_12_07` en «Ran» | 09/12/2026 |
+| `supervisorctl status` muestra procesos en las colas `verificacion` y `constancias`                    | OK           | Procesos de cola, `verificacion`, `constancias` y `ssr` en RUNNING                        | 09/12/2026 |
+| `curl -I` sobre la URL pública de resultados (detrás de Cloudflare): `X-Robots-Tag: noindex, nofollow` | OK           | `X-Robots-Tag: noindex, nofollow`; cabeceras de seguridad presentes                       | 09/12/2026 |
+| `curl -I`: `Cache-Control: no-store, private`                                                          | OK           | `Cache-Control: no-store, private`                                                        | 09/12/2026 |
+| `curl -I`: `cf-cache-status: DYNAMIC` o `BYPASS` (nunca `HIT`)                                         | OK           | `cf-cache-status: DYNAMIC`                                                                | 09/12/2026 |
+| El detalle del portal muestra «Ver resultados»                                                         | OK           | Detalle y resultados públicos visibles en incógnito (T577)                                | 09/12/2026 |
+| Un acta se genera en la cola y su escaneo se sube directo a R2                                         | OK           | Acta generada en la cola `constancias` y servida desde R2; escaneo en R2 verificado       | 09/12/2026 |
+| El escaneo no se puede abrir sin sesión                                                                | OK           | URL prefirmada caduca (`ExpiredRequest`); panel sin sesión redirige a login               | 09/12/2026 |
+| Sesión de carga `tests/carga/resultados.js` (500 visitantes, SC-008), si se hizo                       | Sin registro | No se informó una sesión de carga                                                         | 09/12/2026 |
+
+## 5. Recorrido en producción (T577)
+
+Municipalidad `demoproduccion`, convocatoria 3 `PRUEBA-005`, 09/12/2026.
+
+| Paso                                 | Resultado | Evidencia                                                                                               |
+| ------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------- |
+| Evaluación curricular                | OK        | 2 postulaciones aptas                                                                                   |
+| Acta curricular y publicación        | OK        | Acta N.° 1, escaneo verificado, publicada con plazo 11:36–11:44:46                                      |
+| Entrevistas y pesos                  | OK        | Puntajes 80 y 75; pesos 60/40                                                                           |
+| Resultados finales                   | OK        | María Quispe Prueba 92,00 Ganador; Postulante Prueba 90,00 Accesitario; sin bonificaciones              |
+| Acta de finales y publicación        | OK        | Acta N.° 1 en 1 página con huella SHA-256, escaneo verificado, publicada 12:10 con plazo 12:17–12:32:29 |
+| Reclamo                              | OK        | Reclamo N.° 000001 presentado 12:22 y resuelto Infundado, con respuesta visible al postulante           |
+| Concluir                             | OK        | Habilitado solo tras vencer el plazo; estado Finalizada                                                 |
+| Declarar desierta con aptas (FR-035) | OK        | Bloqueado por haber aptas                                                                               |
+| Vista pública                        | OK        | Detalle y resultados visibles en incógnito con DNI enmascarado                                          |
+
+### Notas de la prueba
+
+- Las fechas del cronograma se acortaron con `UPDATE` controlados (con `SELECT` previo) para recorrer el flujo en un día; por eso el cronograma público aún muestra entrevista y resultados finales al 10/12.
+- Observación de usabilidad: el plazo de finales se publicó por error con fecha del día siguiente (el campo datetime propone «día siguiente 08:00–11:59» y solo se cambió la hora). Se corrigió por SQL en la tabla `publicaciones`.
+- El registro de postulantes se cerró tras la prueba.
