@@ -155,6 +155,7 @@ function Formulario(props: Props) {
         anterior,
         siguiente,
         puede_evaluar,
+        reclamo_fundado: reclamoFundado,
     } = props;
     const slug = usePage().props.municipalidadSlug ?? '';
     const argumentos = { municipalidad: slug, convocatoria: convocatoria.id };
@@ -173,6 +174,7 @@ function Formulario(props: Props) {
         Object.keys(data.bonificaciones).length === 0;
 
     transform((datos) => ({
+        ...(reclamoFundado ? { reclamo_id: reclamoFundado.id } : {}),
         version: datos.version,
         marcas: marcadas.map((requisito) => ({
             requisito_id: requisito.id,
@@ -243,6 +245,24 @@ function Formulario(props: Props) {
                 <Alert variant="warning" role="alert">
                     <AlertTitle>Fuera de plazo</AlertTitle>
                     <AlertDescription>{errores.plazo}</AlertDescription>
+                </Alert>
+            )}
+
+            {reclamoFundado && puede_evaluar && (
+                <Alert role="note">
+                    <AlertTitle>{reclamoFundado.numero} fundado</AlertTitle>
+                    <AlertDescription>
+                        Puedes corregir esta evaluación aunque su plazo ya
+                        terminó. El cambio se publica cuando RRHH vuelva a
+                        publicar la etapa.
+                    </AlertDescription>
+                </Alert>
+            )}
+
+            {errores.reclamo_id && (
+                <Alert variant="warning" role="alert">
+                    <AlertTitle>El reclamo no habilita este cambio</AlertTitle>
+                    <AlertDescription>{errores.reclamo_id}</AlertDescription>
                 </Alert>
             )}
 

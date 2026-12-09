@@ -7,6 +7,7 @@ use App\Actions\Evaluacion\ConfirmarEscaneoDeActa;
 use App\Actions\Evaluacion\DeclararDesierta;
 use App\Actions\Evaluacion\GenerarActa;
 use App\Actions\Evaluacion\GuardaDeEvaluacion;
+use App\Enums\EstadoReclamo;
 use App\Enums\EtapaDeResultados;
 use App\Enums\Rol;
 use App\Enums\TipoBonificacion;
@@ -18,6 +19,7 @@ use App\Models\Evaluacion;
 use App\Models\Municipalidad;
 use App\Models\Publicacion;
 use App\Models\Puesto;
+use App\Models\Reclamo;
 use App\Models\User;
 use App\Services\ArmadoDeCalculo;
 use App\Services\AvanceDeEtapa;
@@ -130,7 +132,15 @@ class EvaluacionController extends Controller
                 'reclamos_inicio_en' => $publicacion->reclamos_inicio_en?->utc()->format('Y-m-d\TH:i:s.u\Z'),
                 'reclamos_fin_en' => $publicacion->reclamos_fin_en?->utc()->format('Y-m-d\TH:i:s.u\Z'),
             ],
-            'reclamos' => ['presentados' => 0, 'fundados_sin_publicar' => 0],
+            'reclamos' => [
+                'presentados' => Reclamo::query()
+                    ->where('convocatoria_id', $convocatoria->id)
+                    ->where('estado', EstadoReclamo::Presentado)
+                    ->whereIn('publicacion_id', Publicacion::query()->where('convocatoria_id', $convocatoria->id)->where('etapa', $etapa)->select('id'))
+                    ->useWritePdo()
+                    ->count(),
+                'fundados_sin_publicar' => count($guarda->reclamosPendientesDeCorregir($convocatoria, $etapa)),
+            ],
             'plazo_sugerido' => $finales ? $this->plazoSugerido($ahora) : null,
             'puede' => [
                 'evaluar' => $esComite && $motivo === null,

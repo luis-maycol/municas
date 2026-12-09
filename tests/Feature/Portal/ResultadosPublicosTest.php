@@ -184,3 +184,31 @@ test('la ruta limita a 60 pedidos por minuto', function () {
 
     expect($ruta->gatherMiddleware())->toContain('throttle:60,1', 'sin.indexar', 'sin.cache', 'leer.primary', 'municipalidad');
 });
+
+test('sin ?etapa abre en la última etapa publicada; con ?etapa, en la pedida; y los finales traen los pesos de cada etapa', function () {
+    publicarConDosPostulaciones();
+
+    $soloCurricular = propsDeInertia(verResultados());
+
+    expect($soloCurricular['etapa_actual'])->toBe('curricular')
+        ->and($soloCurricular['pesos'])->toBeNull();
+
+    $acta = enContextoGlobal(fn (): Acta => Acta::factory()->de($this->convocatoria)->create(['etapa' => 'finales', 'numero' => 1]));
+    $finales = enContextoGlobal(fn (): Publicacion => Publicacion::factory()->de($this->convocatoria)->create(['etapa' => 'finales', 'numero' => 1, 'acta_id' => $acta->id]));
+    $postulacion = consultarSinAislamiento(fn (): Postulacion => Postulacion::query()->where('convocatoria_id', $this->convocatoria->id)->firstOrFail());
+    enContextoGlobal(fn () => ResultadoPublicado::factory()->de($finales, $postulacion)->create([
+        'puesto_id' => $this->puesto->id,
+        'resultado' => 'ganador',
+        'orden_merito' => 1,
+        'publico' => ['curricular' => 10000, 'entrevista' => 4500, 'total' => 9400, 'bonificaciones' => (object) [], 'final' => 9400],
+    ]));
+
+    $ultima = propsDeInertia(verResultados());
+    $pedida = propsDeInertia(verResultados(urlDeResultados(consulta: ['etapa' => 'curricular'])));
+
+    expect($ultima['etapa_actual'])->toBe('finales')
+        ->and($ultima['pesos'])->toBe(['curricular' => 40, 'entrevista' => 60])
+        ->and($ultima['resultados']['data'][0]['publico']['curricular'])->toBe(10000)
+        ->and($pedida['etapa_actual'])->toBe('curricular')
+        ->and($pedida['pesos'])->toBeNull();
+});

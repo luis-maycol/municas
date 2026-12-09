@@ -58,6 +58,14 @@ class Reclamo extends Model
     }
 
     /**
+     * «Reclamo N.° 000123»: como se muestra al postulante y al comité.
+     */
+    public function numeroVisible(): string
+    {
+        return 'Reclamo N.° '.str_pad((string) $this->id, 6, '0', STR_PAD_LEFT);
+    }
+
+    /**
      * @return BelongsTo<Convocatoria, $this>
      */
     public function convocatoria(): BelongsTo

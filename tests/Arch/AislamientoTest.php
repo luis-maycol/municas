@@ -369,6 +369,12 @@ describe('postulaciones (feature 005)', function () {
             'app/Http/Controllers/Seleccion/*',
             'app/Http/Controllers/ConstanciaPublicaController.php',
             'app/Services/PostulacionesDelPostulante.php',
+            // Feature 006: ni los reclamos ni los resultados publicados se guardan en caché.
+            'app/Actions/Reclamos/*',
+            'app/Actions/Evaluacion/*',
+            'app/Services/ResultadoDelReclamo.php',
+            'app/Services/ResultadosDeEtapa.php',
+            'app/Http/Controllers/ResultadosPublicosController.php',
         ], '/\bCache::\w*/'))->toBe([]);
     });
 });

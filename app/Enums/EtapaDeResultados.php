@@ -22,6 +22,19 @@ enum EtapaDeResultados: string
     }
 
     /**
+     * La etapa en una frase de reclamos: «de la evaluación curricular», «de la entrevista
+     * personal», «de los resultados finales».
+     */
+    public function deLaEtapa(): string
+    {
+        return match ($this) {
+            self::Curricular => 'de la evaluación curricular',
+            self::Entrevista => 'de la entrevista personal',
+            self::Finales => 'de los resultados finales',
+        };
+    }
+
+    /**
      * Cómo se lee en pantalla el `resultado` guardado de esta etapa: «Apto» o «No apto» en la
      * curricular; en los finales, la condición («Ganador», «Accesitario»…); en las demás etapas, el
      * valor con la primera letra en mayúscula.

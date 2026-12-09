@@ -45,7 +45,7 @@ class GuardarEntrevista
 
             $evaluacion = $this->evaluacionApta($convocatoria, $postulacion);
 
-            if ($this->guarda->reclamoQueHabilita($postulacion, EtapaDeResultados::Entrevista) === null) {
+            if ($this->guarda->exigirReclamoSiSeIndico($postulacion, EtapaDeResultados::Entrevista, $reclamoId) === null) {
                 $this->guarda->comprobarVentana($convocatoria, EtapaDeResultados::Entrevista);
             }
 

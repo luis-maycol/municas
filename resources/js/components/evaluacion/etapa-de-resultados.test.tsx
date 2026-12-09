@@ -28,6 +28,7 @@ const BASE: EtapaDelPanel = {
     },
     acta: null,
     publicacion_vigente: null,
+    reclamos: { presentados: 0, fundados_sin_publicar: 0 },
     plazo_sugerido: null,
 };
 
@@ -183,4 +184,18 @@ test('los finales piden el plazo de reclamos en hora de Lima con la propuesta de
     expect(finales).toContain('value="2026-12-09T11:59"');
     expect(finales).toContain('<label');
     expect(dibujar(BASE)).not.toContain('datetime-local');
+});
+
+test('muestra cuántos reclamos hay por resolver y por publicar, con el enlace a la bandeja', () => {
+    const html = dibujar({
+        ...BASE,
+        reclamos: { presentados: 2, fundados_sin_publicar: 1 },
+    });
+
+    expect(html).toContain('2 por resolver');
+    expect(html).toContain('1 fundado con corrección sin publicar');
+    expect(html).toContain(
+        'href="/huamanga/seleccion/convocatorias/9/reclamos"',
+    );
+    expect(dibujar(BASE)).toContain('ninguno por resolver');
 });

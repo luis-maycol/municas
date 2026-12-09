@@ -10,6 +10,7 @@ use App\Models\Municipalidad;
 use App\Models\Publicacion;
 use App\Models\Puesto;
 use App\Models\ResultadoPublicado;
+use App\Services\ArmadoDeCalculo;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -41,7 +42,9 @@ class ResultadosPublicosController extends Controller
         abort_if($publicaciones->isEmpty(), 404);
 
         $etapas = $this->etapas($publicaciones);
-        $actual = collect($etapas)->firstWhere('etapa', $request->string('etapa')->toString()) ?? $etapas[0];
+        // Sin `?etapa=`, la página abre en la última etapa publicada: es la que busca quien llega por el enlace.
+        $actual = collect($etapas)->firstWhere('etapa', $request->string('etapa')->toString()) ?? collect($etapas)->last();
+        abort_if($actual === null, 404);
         $vigente = $publicaciones->where('etapa', EtapaDeResultados::from($actual['etapa']))->sortByDesc('numero')->firstOrFail();
 
         $totales = ResultadoPublicado::query()
@@ -67,6 +70,7 @@ class ResultadosPublicosController extends Controller
             'convocatoria' => ['id' => $convocatoria->id, 'codigo' => $convocatoria->codigo],
             'etapas' => $etapas,
             'etapa_actual' => $actual['etapa'],
+            'pesos' => $vigente->etapa === EtapaDeResultados::Finales ? $this->pesos($vigente, $convocatoria) : null,
             'puestos' => $puestos->map(fn (Puesto $puesto): array => [
                 'id' => $puesto->id,
                 'cargo' => $puesto->cargo,
@@ -77,6 +81,26 @@ class ResultadosPublicosController extends Controller
             'puesto_actual' => $elegido?->id,
             'resultados' => $elegido === null ? null : $this->pagina($vigente, $elegido, max(1, $request->integer('page', 1))),
         ]);
+    }
+
+    /**
+     * Pesos de la curricular y de la entrevista con los que se calcularon los finales: los del acta
+     * publicada o, si es anterior a que el acta los guardara, los de la configuración de la
+     * convocatoria.
+     *
+     * @return array{curricular: int, entrevista: int}
+     */
+    private function pesos(Publicacion $vigente, Convocatoria $convocatoria): array
+    {
+        $delActa = data_get($vigente->acta()->first()?->resultados, 'pesos');
+
+        if (is_array($delActa)) {
+            return ['curricular' => (int) $delActa['curricular'], 'entrevista' => (int) $delActa['entrevista']];
+        }
+
+        $configuracion = app(ArmadoDeCalculo::class)->configuracion($convocatoria);
+
+        return ['curricular' => $configuracion->pesoCurricular, 'entrevista' => $configuracion->pesoEntrevista];
     }
 
     /**

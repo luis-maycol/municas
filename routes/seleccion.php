@@ -13,6 +13,7 @@ use App\Http\Controllers\Seleccion\ExportacionController;
 use App\Http\Controllers\Seleccion\FinalesController;
 use App\Http\Controllers\Seleccion\PostulacionController;
 use App\Http\Controllers\Seleccion\PublicacionController;
+use App\Http\Controllers\Seleccion\ReclamoController;
 use App\Http\Controllers\Seleccion\SustentoController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,7 +33,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [ConvocatoriaController::class, 'index'])->name('index');
 
-Route::scopeBindings()->whereNumber(['convocatoria', 'postulacion', 'sustento', 'acta', 'documento'])->group(function (): void {
+Route::scopeBindings()->whereNumber(['convocatoria', 'postulacion', 'sustento', 'acta', 'documento', 'reclamo'])->group(function (): void {
     Route::get('convocatorias/{convocatoria}/postulaciones', [PostulacionController::class, 'index'])->name('postulaciones.index');
     Route::get('convocatorias/{convocatoria}/postulaciones/exportacion', [ExportacionController::class, 'show'])->name('postulaciones.exportar');
     Route::get('convocatorias/{convocatoria}/postulaciones/{postulacion}', [PostulacionController::class, 'show'])->name('postulaciones.show');
@@ -54,6 +55,8 @@ Route::scopeBindings()->whereNumber(['convocatoria', 'postulacion', 'sustento', 
     // `{documento}` no es hijo del acta: su pertenencia a la convocatoria la comprueba el controlador.
     Route::post('convocatorias/{convocatoria}/actas/{acta}/escaneo/{documento}/confirmacion', [EscaneoController::class, 'confirmar'])->withoutScopedBindings()->name('actas.escaneo.confirmar');
     Route::post('convocatorias/{convocatoria}/publicaciones', [PublicacionController::class, 'store'])->name('publicaciones.store');
+    Route::get('convocatorias/{convocatoria}/reclamos', [ReclamoController::class, 'index'])->name('reclamos.index');
+    Route::put('convocatorias/{convocatoria}/reclamos/{reclamo}', [ReclamoController::class, 'update'])->name('reclamos.update');
     Route::post('convocatorias/{convocatoria}/conclusion', [ConclusionController::class, 'store'])->name('conclusion.store');
     Route::post('convocatorias/{convocatoria}/desierta', [DesiertaController::class, 'store'])->name('desierta.store');
 });

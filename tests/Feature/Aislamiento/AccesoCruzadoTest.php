@@ -221,6 +221,23 @@ function huellaDeCruce(Postulacion $postulacion): array
     ]);
 }
 
+/**
+ * Rutas de evaluación, resultados y reclamos (feature 006) que cubren otras pruebas de aislamiento.
+ *
+ * @return list<string>
+ */
+function rutasDeLaEvaluacion(): array
+{
+    return [
+        'postulacion.resultados.show', 'postulacion.reclamos.store',
+        'seleccion.evaluacion.index', 'seleccion.curricular.index', 'seleccion.curricular.show', 'seleccion.curricular.update',
+        'seleccion.entrevista.index', 'seleccion.entrevista.update', 'seleccion.finales.index', 'seleccion.desempates.update',
+        'seleccion.actas.store', 'seleccion.actas.show', 'seleccion.actas.escaneo.store', 'seleccion.actas.escaneo.confirmar', 'seleccion.actas.escaneo.show',
+        'seleccion.publicaciones.store', 'seleccion.conclusion.store', 'seleccion.desierta.store',
+        'seleccion.reclamos.index', 'seleccion.reclamos.update',
+    ];
+}
+
 dataset('rutas_de_postulacion', [
     'show', 'store', 'puesto.update', 'requisitos.update', 'bonificaciones.update', 'declaraciones.update',
     'sustentos.store', 'sustentos.confirmar', 'sustentos.show', 'sustentos.destroy', 'envios.store',
@@ -235,6 +252,8 @@ test('las pruebas de acceso cruzado cubren todas las rutas de la postulación y 
     $cubiertas = collect(DatasetsRepository::resolve(['rutas_de_postulacion'], __FILE__))
         ->map(fn (array $valores): string => "postulacion.{$valores[0]}")
         ->push('seleccion.index', 'seleccion.postulaciones.index', 'seleccion.postulaciones.exportar', 'seleccion.postulaciones.show', 'seleccion.sustentos.show', 'postulante.postulaciones.index', 'portal.constancias.show')
+        // Feature 006 (T559): su acceso cruzado se prueba en tests/Feature/Evaluacion y tests/Feature/Reclamos/AislamientoDeReclamosTest.php.
+        ->push(...rutasDeLaEvaluacion())
         ->sort()->values()->all();
 
     expect($cubiertas)->toBe($registradas);

@@ -30,7 +30,8 @@
         table.firmas td { width: 33%; padding: 0 8pt; text-align: center; vertical-align: bottom; }
         .linea { border-top: 0.75pt solid #111827; margin-top: 36pt; padding-top: 3pt; font-weight: bold; }
         .cargo { color: #5b6574; font-size: 8pt; }
-        .huella { margin-top: 18pt; padding-top: 6pt; border-top: 0.75pt solid #e2e6ec; font-size: 8pt; color: #5b6574; }
+        .huella { margin-top: 18pt; padding-top: 6pt; border-top: 0.75pt solid #e2e6ec; font-size: 8pt; color: #5b6574; page-break-inside: avoid; }
+        .huella .etiqueta { page-break-after: avoid; }
         .hash { font-family: 'DejaVu Sans Mono', monospace; font-size: 8pt; word-wrap: break-word; color: #111827; }
     </style>
 </head>
@@ -49,6 +50,9 @@
         <tr><th>Etapa</th><td>{{ $etapa }}</td></tr>
         <tr><th>Acta N.°</th><td>{{ $numero }}</td></tr>
         <tr><th>Generada el</th><td>{{ $generada_en }} (hora de Lima)</td></tr>
+        @if ($finales && $pesos)
+            <tr><th>Pesos de las etapas</th><td>Evaluación curricular {{ $pesos['curricular'] }} % · Entrevista personal {{ $pesos['entrevista'] }} %</td></tr>
+        @endif
     </table>
 
     @foreach ($puestos as $puesto)
@@ -63,10 +67,11 @@
                 <thead>
                     <tr>
                         <th style="width: 6%">Orden</th>
-                        <th style="width: 12%">Código</th>
-                        <th style="width: 22%">Apellidos y nombres</th>
-                        <th style="width: 9%">DNI</th>
-                        <th style="width: 8%">Entrevista</th>
+                        <th style="width: 11%">Código</th>
+                        <th style="width: 19%">Apellidos y nombres</th>
+                        <th style="width: 8%">DNI</th>
+                        <th style="width: 9%">Curricular{{ $pesos ? ' ('.$pesos['curricular'].' %)' : '' }}</th>
+                        <th style="width: 9%">Entrevista{{ $pesos ? ' ('.$pesos['entrevista'].' %)' : '' }}</th>
                         <th style="width: 8%">Total</th>
                         <th>Bonificaciones</th>
                         <th style="width: 8%">Final</th>
@@ -80,6 +85,7 @@
                             <td class="codigo">{{ $fila['codigo'] }}</td>
                             <td>{{ $fila['nombres'] }}</td>
                             <td>{{ $fila['dni_parcial'] }}</td>
+                            <td>{{ $fila['curricular'] }}</td>
                             <td>{{ $fila['entrevista'] }}</td>
                             <td>{{ $fila['total'] }}</td>
                             <td>{{ $fila['bonificaciones'] }}</td>
@@ -144,9 +150,9 @@
     </div>
 
     <div class="huella">
-        Huella de los resultados (SHA-256)
+        <div class="etiqueta">Huella de los resultados (SHA-256)</div>
         <div class="hash">{{ $huella }}</div>
-        Esta huella liga el acta firmada en papel con los resultados registrados en MuniCAS. Si el comité cambia una marca después, la huella cambia y el acta deja de ser vigente.
+        <div class="nota">Esta huella liga el acta firmada en papel con los resultados registrados en MuniCAS. Si el comité cambia una marca después, la huella cambia y el acta deja de ser vigente.</div>
     </div>
 </body>
 </html>

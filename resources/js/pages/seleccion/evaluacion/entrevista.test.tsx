@@ -52,6 +52,7 @@ const BASE: PropsDeLaEntrevista = {
                         razonamiento: 600,
                     },
                     suma: 3100,
+                    reclamo_fundado: null,
                 },
                 {
                     id: 42,
@@ -67,12 +68,14 @@ const BASE: PropsDeLaEntrevista = {
                         razonamiento: null,
                     },
                     suma: null,
+                    reclamo_fundado: null,
                 },
             ],
         },
     ],
     bloqueo: null,
     puede_evaluar: true,
+    corregible_por_reclamo: false,
 };
 
 test('cada apto trae sus cuatro campos con el máximo visible y su puntaje guardado', () => {
@@ -159,4 +162,40 @@ test('avisa de forma persistente cuando otro miembro guardó antes la entrevista
     expect(html).toContain(mensaje);
     expect(html).toContain('La entrevista cambió mientras la tenías abierta');
     expect(html).toContain('role="alert"');
+});
+
+test('con la ventana cerrada, un reclamo fundado habilita corregir solo a quien lo presentó', () => {
+    const [primero, segundo] = BASE.puestos[0].aptos;
+    const html = renderToStaticMarkup(
+        <Entrevista
+            {...BASE}
+            puede_evaluar={false}
+            corregible_por_reclamo
+            puestos={[
+                {
+                    ...BASE.puestos[0],
+                    aptos: [
+                        {
+                            ...primero,
+                            reclamo_fundado: {
+                                id: 7,
+                                numero: 'Reclamo N.° 000007',
+                            },
+                        },
+                        segundo,
+                    ],
+                },
+            ]}
+        />,
+    );
+
+    expect(html).toContain('Reclamo N.° 000007 fundado');
+    // La tarjeta del reclamo queda activa; la otra sigue deshabilitada.
+    const campos =
+        html.match(/<input[^>]*name="criterios.experiencia"[^>]*>/g) ?? [];
+
+    expect(campos).toHaveLength(2);
+    expect(
+        campos.filter((campo) => campo.includes('disabled=""')),
+    ).toHaveLength(1);
 });

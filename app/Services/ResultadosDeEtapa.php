@@ -42,11 +42,14 @@ class ResultadosDeEtapa
 
         $postulaciones = $this->postulaciones($convocatoria)->groupBy('puesto_vigente_id');
         $calculo = $etapa === EtapaDeResultados::Finales ? $this->armado->calcular($convocatoria) : null;
+        $configuracion = $calculo === null ? null : $this->armado->configuracion($convocatoria);
 
         return [
             'etapa' => $etapa->value,
             'convocatoria' => ['id' => $convocatoria->id, 'codigo' => $convocatoria->codigo],
             'comite' => $this->comite($convocatoria),
+            // Los pesos van en el acta: lo que se firmó se calculó con ellos y entran en la huella.
+            ...($configuracion === null ? [] : ['pesos' => ['curricular' => $configuracion->pesoCurricular, 'entrevista' => $configuracion->pesoEntrevista]]),
             'puestos' => $convocatoria->puestos()->useWritePdo()->get()->map(fn (Puesto $puesto): array => [
                 'id' => $puesto->id,
                 'cargo' => $puesto->cargo,

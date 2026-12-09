@@ -31,6 +31,7 @@ const LISTA: PropsDeLaListaCurricular = {
                 estado_etiqueta: 'En curso',
                 marcas_hechas: 1,
                 marcas_total: 3,
+                reclamo_fundado: null,
             },
         ],
         total: 1,
@@ -56,4 +57,27 @@ test('la lista muestra el avance «12 de 30 evaluadas», los filtros y cada post
     expect(html).toContain(
         'href="/huamanga/seleccion/convocatorias/9/evaluacion/curricular/41"',
     );
+});
+
+test('avisa en la fila que un reclamo fundado permite corregir la evaluación', () => {
+    const html = renderToStaticMarkup(
+        <ListaCurricular
+            {...LISTA}
+            postulaciones={{
+                ...LISTA.postulaciones,
+                data: [
+                    {
+                        ...LISTA.postulaciones.data[0],
+                        reclamo_fundado: {
+                            id: 7,
+                            numero: 'Reclamo N.° 000007',
+                        },
+                    },
+                ],
+            }}
+        />,
+    );
+
+    expect(html).toContain('Reclamo N.° 000007 fundado');
+    expect(html).toContain('puedes corregir esta evaluación');
 });

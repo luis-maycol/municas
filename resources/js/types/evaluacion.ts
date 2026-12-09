@@ -64,6 +64,8 @@ export type EtapaDelPanel = {
         reclamos_inicio_en: string | null;
         reclamos_fin_en: string | null;
     } | null;
+    /** Reclamos de la etapa por atender (FR-033). */
+    reclamos: { presentados: number; fundados_sin_publicar: number };
     /** Plazo de reclamos propuesto para los finales (`AAAA-MM-DDTHH:MM`, hora de Lima); `null` en la curricular. */
     plazo_sugerido: { inicio: string; fin: string } | null;
 };
@@ -100,6 +102,8 @@ export type FilaCurricular = {
     estado_etiqueta: string;
     marcas_hechas: number;
     marcas_total: number;
+    /** Reclamo fundado que habilita corregir esta evaluación (FR-031). */
+    reclamo_fundado: { id: number; numero: string } | null;
 };
 
 export type PropsDeLaListaCurricular = {
@@ -136,7 +140,7 @@ export type PropsDeLaEvaluacionDeUnaPostulacion = {
     expediente: ExpedienteDeSeleccion;
     evaluacion: EvaluacionGuardada | null;
     bonificaciones_activas: Bonificacion[];
-    reclamo_fundado: unknown;
+    reclamo_fundado: { id: number; numero: string } | null;
     anterior: number | null;
     siguiente: number | null;
     puede_evaluar: boolean;
@@ -161,6 +165,7 @@ export type AptoParaEntrevista = {
         number | null
     >;
     suma: number | null;
+    reclamo_fundado: { id: number; numero: string } | null;
 };
 
 export type PropsDeLaEntrevista = {
@@ -176,6 +181,8 @@ export type PropsDeLaEntrevista = {
     puestos: { id: number; cargo: string; aptos: AptoParaEntrevista[] }[];
     bloqueo: string | null;
     puede_evaluar: boolean;
+    /** Con la ventana cerrada, un reclamo fundado permite corregir al apto que lo presentó. */
+    corregible_por_reclamo: boolean;
 };
 
 export type CondicionFinal =
@@ -194,6 +201,8 @@ export type ResultadoFinal = {
     condicion: CondicionFinal;
     condicion_etiqueta: string;
     orden_merito: number | null;
+    /** Puntaje de la evaluación curricular, en centésimas (FR-014). */
+    curricular: number | null;
     entrevista: number | null;
     total: number | null;
     /** Puntos de cada bonificación aplicada, por tipo. */
@@ -201,6 +210,8 @@ export type ResultadoFinal = {
     final: number | null;
     empatado: boolean;
     justificacion_desempate: string | null;
+    /** Reclamo fundado que habilita corregir esta postulación (FR-031). */
+    reclamo_fundado: { id: number; numero: string } | null;
 };
 
 export type EmpateSinResolver = {
@@ -208,6 +219,7 @@ export type EmpateSinResolver = {
     /** Cruza el límite de ganadores o de accesitarios: impide generar el acta. */
     cruza_limite: boolean;
     postulaciones: { id: number; codigo: string }[];
+    reclamo_fundado: { id: number; numero: string } | null;
 };
 
 export type PropsDeLosFinales = {
@@ -218,6 +230,8 @@ export type PropsDeLosFinales = {
         estado_efectivo: string;
     };
     avance: { registradas: number; total: number };
+    /** Peso de cada etapa en el puntaje total, en porcentaje. */
+    pesos: { curricular: number; entrevista: number };
     puestos: {
         id: number;
         cargo: string;
@@ -232,4 +246,34 @@ export type PropsDeLosFinales = {
     puede_desempatar: boolean;
     conclusion: { puede: boolean; motivo: string | null };
     es_rrhh: boolean;
+};
+
+/** Un reclamo en la bandeja del comité (FR-031). El texto es plano y puede venir vacío tras la retención. */
+export type ReclamoDeLaBandeja = {
+    id: number;
+    numero: string;
+    postulacion_id: number;
+    codigo: string;
+    nombres: string;
+    texto: string | null;
+    presentado_en: string;
+    estado: 'presentado' | 'fundado' | 'infundado';
+    estado_etiqueta: string;
+    respuesta: string | null;
+};
+
+export type PropsDeLosReclamos = {
+    convocatoria: { id: number; codigo: string };
+    etapas: {
+        etapa: string;
+        etiqueta: string;
+        publicaciones: {
+            id: number;
+            numero: number;
+            publicada_en: string;
+            reclamos: ReclamoDeLaBandeja[];
+        }[];
+    }[];
+    pendientes: number;
+    puede_resolver: boolean;
 };

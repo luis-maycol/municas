@@ -16,6 +16,7 @@ use App\Models\MarcaRequisito;
 use App\Models\Municipalidad;
 use App\Models\Postulacion;
 use App\Models\Puesto;
+use App\Models\Reclamo;
 use App\Models\Requisito;
 use App\Models\User;
 use App\Models\VersionPostulacion;
@@ -41,7 +42,7 @@ class CurricularController extends Controller
 {
     private const int POR_PAGINA = 25;
 
-    public function index(Request $request, Municipalidad $municipalidad, Convocatoria $convocatoria, PostulacionesDeSeleccion $seleccion, ResultadosDeEtapa $resultados, RelojDeBaseDeDatos $reloj): Response
+    public function index(Request $request, Municipalidad $municipalidad, Convocatoria $convocatoria, PostulacionesDeSeleccion $seleccion, ResultadosDeEtapa $resultados, RelojDeBaseDeDatos $reloj, GuardaDeEvaluacion $guarda): Response
     {
         Gate::authorize('verAvance', [Evaluacion::class, $convocatoria]);
 
@@ -52,6 +53,7 @@ class CurricularController extends Controller
             ->toBase()->selectRaw('puesto_id, count(*) as total')->groupBy('puesto_id')->pluck('total', 'puesto_id');
         $avance = $resultados->completa($convocatoria, EtapaDeResultados::Curricular);
         $efectivo = EstadoEfectivo::de($convocatoria, $reloj->ahora());
+        $reclamos = $guarda->reclamosPendientesDeCorregir($convocatoria, EtapaDeResultados::Curricular);
 
         return Inertia::render('seleccion/evaluacion/curricular', [
             'convocatoria' => ['id' => $convocatoria->id, 'codigo' => $convocatoria->codigo, 'estado_efectivo' => $efectivo->value],
@@ -69,7 +71,7 @@ class CurricularController extends Controller
                 ->orderBy('codigo')
                 ->paginate(self::POR_PAGINA)
                 ->withQueryString()
-                ->through(fn (Postulacion $postulacion): array => $this->fila($postulacion, (int) ($requisitosPorPuesto[$postulacion->puesto_vigente_id] ?? 0))),
+                ->through(fn (Postulacion $postulacion): array => $this->fila($postulacion, (int) ($requisitosPorPuesto[$postulacion->puesto_vigente_id] ?? 0), $reclamos[$postulacion->id] ?? null)),
             'filtros' => ['puesto' => $puesto?->id, 'estado' => $estado?->value, 'buscar' => $buscar],
         ]);
     }
@@ -86,6 +88,7 @@ class CurricularController extends Controller
         $evaluacion = Evaluacion::query()->with('marcas')->where('postulacion_id', $postulacion->id)->useWritePdo()->first();
         $vecinas = $this->vecinas($convocatoria, $postulacion);
         $usuario = $request->user();
+        $reclamo = $guarda->reclamoPendienteDeCorregir($postulacion, EtapaDeResultados::Curricular);
 
         return Inertia::render('seleccion/evaluacion/postulacion', [
             'convocatoria' => ['id' => $convocatoria->id, 'codigo' => $convocatoria->codigo],
@@ -93,12 +96,12 @@ class CurricularController extends Controller
             'expediente' => $this->conTodosLosRequisitos($expediente->de($vigente), $vigente),
             'evaluacion' => $evaluacion === null ? null : $this->evaluacion($evaluacion),
             'bonificaciones_activas' => array_map(fn (TipoBonificacion $tipo): string => $tipo->value, TipoBonificacion::activasEn($convocatoria)),
-            'reclamo_fundado' => null,
+            'reclamo_fundado' => $reclamo === null ? null : ['id' => $reclamo->id, 'numero' => $reclamo->numeroVisible()],
             'anterior' => $vecinas['anterior'],
             'siguiente' => $vecinas['siguiente'],
             'puede_evaluar' => $usuario instanceof User
                 && Gate::allows('evaluar', [Evaluacion::class, $convocatoria])
-                && $guarda->motivoDeVentanaCerrada($convocatoria, EtapaDeResultados::Curricular) === null,
+                && ($reclamo !== null || $guarda->motivoDeVentanaCerrada($convocatoria, EtapaDeResultados::Curricular) === null),
         ]);
     }
 
@@ -142,9 +145,9 @@ class CurricularController extends Controller
     }
 
     /**
-     * @return array{id: int, codigo: string, nombres: string, puesto: string, estado_curricular: string, estado_etiqueta: string, marcas_hechas: int, marcas_total: int}
+     * @return array{id: int, codigo: string, nombres: string, puesto: string, estado_curricular: string, estado_etiqueta: string, marcas_hechas: int, marcas_total: int, reclamo_fundado: array{id: int, numero: string}|null}
      */
-    private function fila(Postulacion $postulacion, int $marcasTotal): array
+    private function fila(Postulacion $postulacion, int $marcasTotal, ?Reclamo $reclamo): array
     {
         $evaluacion = $postulacion->evaluacion;
         $estado = $evaluacion === null ? EstadoCurricular::SinEvaluar : $evaluacion->estado_curricular;
@@ -160,6 +163,7 @@ class CurricularController extends Controller
             'estado_etiqueta' => $estado->etiqueta(),
             'marcas_hechas' => (int) ($evaluacion?->getAttribute('marcas_count') ?? 0),
             'marcas_total' => $marcasTotal,
+            'reclamo_fundado' => $reclamo === null ? null : ['id' => $reclamo->id, 'numero' => $reclamo->numeroVisible()],
         ];
     }
 

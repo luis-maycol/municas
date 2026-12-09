@@ -1,4 +1,4 @@
-import { router, useForm, useHttp } from '@inertiajs/react';
+import { Link, router, useForm, useHttp } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import InputError from '@/components/input-error';
@@ -19,6 +19,7 @@ import {
     store as iniciarEscaneo,
 } from '@/routes/seleccion/actas/escaneo';
 import { store as publicar } from '@/routes/seleccion/publicaciones';
+import { index as verReclamos } from '@/routes/seleccion/reclamos';
 import type { EtapaDelPanel } from '@/types/evaluacion';
 
 /** Recarga parcial mientras el escaneo está en verificación. */
@@ -125,6 +126,24 @@ export default function EtapaDeResultados({
                     </li>
                 ))}
             </ol>
+
+            <p className="text-ayuda" role="status">
+                <span className="font-semibold">Reclamos:</span>{' '}
+                {etapa.reclamos.presentados === 0
+                    ? 'ninguno por resolver'
+                    : etapa.reclamos.presentados === 1
+                      ? '1 por resolver'
+                      : `${etapa.reclamos.presentados} por resolver`}
+                {etapa.reclamos.fundados_sin_publicar > 0 &&
+                    ` · ${etapa.reclamos.fundados_sin_publicar} fundado${etapa.reclamos.fundados_sin_publicar === 1 ? '' : 's'} con corrección sin publicar`}
+                {' · '}
+                <Link
+                    href={verReclamos(argumentos)}
+                    className="rounded-sm font-semibold underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                >
+                    Ver reclamos
+                </Link>
+            </p>
 
             {esRrhh ? (
                 <div className="grid gap-4">

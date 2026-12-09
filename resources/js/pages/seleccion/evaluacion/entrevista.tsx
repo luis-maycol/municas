@@ -83,6 +83,9 @@ function TarjetaDeApto({
           : ETIQUETAS_DE_ESTADO[decidirEstado(suma, minimo)];
 
     transform((datos) => ({
+        ...(apto.reclamo_fundado
+            ? { reclamo_id: apto.reclamo_fundado.id }
+            : {}),
         version: datos.version,
         no_se_presento: datos.no_se_presento,
         ...(datos.no_se_presento ? {} : { criterios: datos.criterios }),
@@ -103,11 +106,20 @@ function TarjetaDeApto({
                     <p className="font-semibold break-words">{apto.nombres}</p>
                 </div>
 
-                {(errores.plazo ?? errores.bloqueo) && (
+                {apto.reclamo_fundado && puedeEvaluar && (
+                    <p className="text-ayuda font-semibold">
+                        {apto.reclamo_fundado.numero} fundado: puedes corregir
+                        esta evaluación.
+                    </p>
+                )}
+
+                {(errores.plazo ?? errores.bloqueo ?? errores.reclamo_id) && (
                     <Alert variant="warning" role="alert">
                         <AlertTitle>No se puede registrar ahora</AlertTitle>
                         <AlertDescription>
-                            {errores.plazo ?? errores.bloqueo}
+                            {errores.plazo ??
+                                errores.bloqueo ??
+                                errores.reclamo_id}
                         </AlertDescription>
                     </Alert>
                 )}
@@ -223,6 +235,7 @@ export default function Entrevista({
     puestos,
     bloqueo,
     puede_evaluar: puedeEvaluar,
+    corregible_por_reclamo: corregiblePorReclamo,
 }: Props) {
     const slug = usePage().props.municipalidadSlug ?? '';
     const argumentos = { municipalidad: slug, convocatoria: convocatoria.id };
@@ -298,7 +311,11 @@ export default function Entrevista({
                                         maximos={maximos}
                                         minimo={minimo}
                                         argumentos={argumentos}
-                                        puedeEvaluar={puedeEvaluar}
+                                        puedeEvaluar={
+                                            puedeEvaluar ||
+                                            (corregiblePorReclamo &&
+                                                apto.reclamo_fundado !== null)
+                                        }
                                         motivo={motivo}
                                     />
                                 ))}

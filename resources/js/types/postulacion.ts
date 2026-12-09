@@ -201,12 +201,25 @@ export type DetalleDeResultado = {
     }[];
 };
 
+/** El reclamo del postulante tal como se le muestra (FR-030, FR-031). */
+export type ReclamoDelPostulante = {
+    id: number;
+    numero: string;
+    texto: string | null;
+    presentado_en: string;
+    estado: 'presentado' | 'fundado' | 'infundado';
+    estado_etiqueta: string;
+    respuesta: string | null;
+    resuelto_en: string | null;
+};
+
 export type EtapaDeMisResultados =
     | { etapa: string; etiqueta: string; publicada: false }
     | {
           etapa: string;
           etiqueta: string;
           publicada: true;
+          publicacion_id: number;
           publicacion: {
               numero: number;
               publicada_en: string;
@@ -222,6 +235,8 @@ export type EtapaDeMisResultados =
               abierto: boolean;
           };
           puede_reclamar: boolean;
+          reclamo: ReclamoDelPostulante | null;
+          reclamos_anteriores: ReclamoDelPostulante[];
       };
 
 export type PropsDeMisResultados = {

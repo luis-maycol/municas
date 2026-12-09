@@ -57,8 +57,7 @@ class FijarDesempate
                 throw ValidationException::withMessages(['orden' => self::NO_EMPATADAS]);
             }
 
-            $primera = $evaluaciones->first();
-            $habilitado = $primera !== null && $this->guarda->reclamoQueHabilita($primera->postulacion, EtapaDeResultados::Finales) !== null;
+            $habilitado = $this->reclamoHabilita($evaluaciones->all(), $reclamoId);
 
             if (! $habilitado) {
                 $this->guarda->comprobarVentana($convocatoria, EtapaDeResultados::Finales);
@@ -93,6 +92,29 @@ class FijarDesempate
                 'reclamo_id' => $reclamoId,
             ]);
         });
+    }
+
+    /**
+     * El reclamo fundado de alguna de las postulaciones del grupo habilita el cambio fuera de la
+     * ventana; un `reclamo_id` que no sirve para ninguna responde 422.
+     *
+     * @param  array<int, Evaluacion>  $evaluaciones
+     *
+     * @throws ValidationException en `reclamo_id`
+     */
+    private function reclamoHabilita(array $evaluaciones, ?int $reclamoId): bool
+    {
+        if ($reclamoId === null) {
+            return false;
+        }
+
+        foreach ($evaluaciones as $evaluacion) {
+            if ($this->guarda->reclamoQueHabilita($evaluacion->postulacion, EtapaDeResultados::Finales, $reclamoId) !== null) {
+                return true;
+            }
+        }
+
+        throw ValidationException::withMessages(['reclamo_id' => 'Este reclamo no permite corregir este desempate: debe estar fundado, ser de una de estas postulaciones y no tener una publicación posterior.']);
     }
 
     /**

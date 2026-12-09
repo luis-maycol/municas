@@ -55,6 +55,7 @@ export default function PortalResultados({
     puestos,
     puesto_actual: puestoActual,
     resultados,
+    pesos,
 }: PropsDeResultadosPublicos) {
     const etapa = etapas.find((candidata) => candidata.etapa === etapaActual);
     const esFinal = etapaActual === 'finales';
@@ -123,6 +124,13 @@ export default function PortalResultados({
             )}
 
             {etapa && <Publicacion etapa={etapa} />}
+
+            {esFinal && pesos && (
+                <p className="mt-3 text-ayuda text-muted-foreground">
+                    Pesos del puntaje: evaluación curricular {pesos.curricular}{' '}
+                    %, entrevista personal {pesos.entrevista} %.
+                </p>
+            )}
 
             {puestos.length > 1 && (
                 <nav aria-label="Puestos" className="mt-6">
@@ -197,6 +205,18 @@ export default function PortalResultados({
                                     {esFinal && (
                                         <>
                                             <th scope="col" className="p-3">
+                                                Curricular
+                                                {pesos
+                                                    ? ` (${pesos.curricular} %)`
+                                                    : ''}
+                                            </th>
+                                            <th scope="col" className="p-3">
+                                                Entrevista
+                                                {pesos
+                                                    ? ` (${pesos.entrevista} %)`
+                                                    : ''}
+                                            </th>
+                                            <th scope="col" className="p-3">
                                                 Puntaje total
                                             </th>
                                             <th scope="col" className="p-3">
@@ -234,6 +254,16 @@ export default function PortalResultados({
                                         </td>
                                         {esFinal && (
                                             <>
+                                                <td className="p-3 whitespace-nowrap">
+                                                    {puntajePublico(
+                                                        fila.publico.curricular,
+                                                    )}
+                                                </td>
+                                                <td className="p-3 whitespace-nowrap">
+                                                    {puntajePublico(
+                                                        fila.publico.entrevista,
+                                                    )}
+                                                </td>
                                                 <td className="p-3 whitespace-nowrap">
                                                     {puntajePublico(
                                                         fila.publico.total,

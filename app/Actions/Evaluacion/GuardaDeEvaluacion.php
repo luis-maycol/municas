@@ -11,6 +11,7 @@ use App\Models\Publicacion;
 use App\Models\Reclamo;
 use App\Models\User;
 use App\Services\RelojDeBaseDeDatos;
+use App\Services\ResultadosDeEtapa;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
@@ -26,7 +27,10 @@ class GuardaDeEvaluacion
 {
     public const string NO_ES_DEL_COMITE = 'Solo los miembros vigentes del comité de esta convocatoria pueden hacer esto.';
 
-    public function __construct(private readonly RelojDeBaseDeDatos $reloj) {}
+    public function __construct(
+        private readonly RelojDeBaseDeDatos $reloj,
+        private readonly ResultadosDeEtapa $resultados,
+    ) {}
 
     /**
      * Crea la fila de exclusión de la convocatoria si no existe y la bloquea hasta el commit.
@@ -127,7 +131,35 @@ class GuardaDeEvaluacion
                 : "Hay {$sinResolver} reclamos sin resolver de la evaluación curricular.";
         }
 
-        return null;
+        return $this->motivoDeCorreccionSinPublicar($convocatoria, $publicacion);
+    }
+
+    /**
+     * Un reclamo fundado de la evaluación curricular sin una publicación posterior bloquea la etapa
+     * siguiente mientras los resultados actuales no sean los de la publicación vigente (FR-033,
+     * R-109): el comité corrigió y falta el acta nueva y volver a publicar.
+     */
+    private function motivoDeCorreccionSinPublicar(Convocatoria $convocatoria, Publicacion $vigente): ?string
+    {
+        $fundadoSinRepublicar = Reclamo::query()
+            ->where('convocatoria_id', $convocatoria->id)
+            ->where('estado', EstadoReclamo::Fundado)
+            ->whereHas('publicacion', fn ($consulta) => $consulta
+                ->where('etapa', EtapaDeResultados::Curricular)
+                ->where('numero', '>=', $vigente->numero))
+            ->useWritePdo()
+            ->exists();
+
+        if (! $fundadoSinRepublicar) {
+            return null;
+        }
+
+        $huellaPublicada = $vigente->acta()->useWritePdo()->value('huella_resultados');
+        $huellaActual = $this->resultados->huella($this->resultados->instantanea($convocatoria, EtapaDeResultados::Curricular));
+
+        return is_string($huellaPublicada) && hash_equals($huellaPublicada, $huellaActual)
+            ? null
+            : 'Hay correcciones de la evaluación curricular sin publicar: genera el acta nueva, sube su escaneo y vuelve a publicar antes de seguir.';
     }
 
     /**
@@ -149,11 +181,110 @@ class GuardaDeEvaluacion
 
     /**
      * Reclamo fundado que habilita corregir esta postulación en esta etapa fuera de su ventana
-     * (R-109). Hasta la US5 no hay reclamos: devuelve siempre `null`.
+     * (R-109): del mismo postulante y convocatoria, de una publicación de esa etapa (los finales
+     * habilitan también la entrevista y las bonificaciones de la curricular) y sin una publicación
+     * posterior de la etapa del reclamo. Sin `reclamo_id`, o con uno que no sirve, devuelve `null`.
      */
-    public function reclamoQueHabilita(Postulacion $postulacion, EtapaDeResultados $etapa): ?Reclamo
+    public function reclamoQueHabilita(Postulacion $postulacion, EtapaDeResultados $etapa, ?int $reclamoId): ?Reclamo
     {
-        return null;
+        if ($reclamoId === null) {
+            return null;
+        }
+
+        $reclamo = Reclamo::query()
+            ->with('publicacion')
+            ->where('convocatoria_id', $postulacion->convocatoria_id)
+            ->where('postulacion_id', $postulacion->id)
+            ->where('estado', EstadoReclamo::Fundado)
+            ->useWritePdo()
+            ->find($reclamoId);
+
+        return $reclamo !== null && $this->habilita($reclamo, $etapa) ? $reclamo : null;
+    }
+
+    /**
+     * Lo mismo, pero con un `reclamo_id` que no habilita responde 422 en `reclamo_id` en lugar de
+     * ignorarlo: nadie corrige otra postulación con el reclamo de alguien más.
+     *
+     * @throws ValidationException
+     */
+    public function exigirReclamoSiSeIndico(Postulacion $postulacion, EtapaDeResultados $etapa, ?int $reclamoId): ?Reclamo
+    {
+        $reclamo = $this->reclamoQueHabilita($postulacion, $etapa, $reclamoId);
+
+        if ($reclamoId !== null && $reclamo === null) {
+            throw ValidationException::withMessages(['reclamo_id' => 'Este reclamo no permite corregir esta evaluación: debe estar fundado, ser de esta postulación y no tener una publicación posterior.']);
+        }
+
+        return $reclamo;
+    }
+
+    /**
+     * El reclamo fundado que hoy permite corregir esta postulación en esta etapa, para que las
+     * pantallas lo avisen y manden su `reclamo_id`. El más reciente si hay varios.
+     */
+    public function reclamoPendienteDeCorregir(Postulacion $postulacion, EtapaDeResultados $etapa): ?Reclamo
+    {
+        $fundados = Reclamo::query()
+            ->with('publicacion')
+            ->where('convocatoria_id', $postulacion->convocatoria_id)
+            ->where('postulacion_id', $postulacion->id)
+            ->where('estado', EstadoReclamo::Fundado)
+            ->orderByDesc('id')
+            ->useWritePdo()
+            ->get();
+
+        return $fundados->first(fn (Reclamo $reclamo): bool => $this->habilita($reclamo, $etapa));
+    }
+
+    /**
+     * Los reclamos fundados de la convocatoria que hoy permiten corregir cada postulación en esta
+     * etapa, por id de postulación (el más reciente si hay varios). Una sola consulta para las
+     * listas, que avisan «Reclamo N.° … fundado: puedes corregir esta evaluación».
+     *
+     * @return array<int, Reclamo>
+     */
+    public function reclamosPendientesDeCorregir(Convocatoria $convocatoria, EtapaDeResultados $etapa): array
+    {
+        $porPostulacion = [];
+
+        $fundados = Reclamo::query()
+            ->with('publicacion')
+            ->where('convocatoria_id', $convocatoria->id)
+            ->where('estado', EstadoReclamo::Fundado)
+            ->orderByDesc('id')
+            ->useWritePdo()
+            ->get();
+
+        foreach ($fundados as $reclamo) {
+            if (! isset($porPostulacion[$reclamo->postulacion_id]) && $this->habilita($reclamo, $etapa)) {
+                $porPostulacion[$reclamo->postulacion_id] = $reclamo;
+            }
+        }
+
+        return $porPostulacion;
+    }
+
+    private function habilita(Reclamo $reclamo, EtapaDeResultados $etapa): bool
+    {
+        $deLaPublicacion = $reclamo->publicacion;
+
+        $alcanza = match ($etapa) {
+            EtapaDeResultados::Curricular => [EtapaDeResultados::Curricular, EtapaDeResultados::Finales],
+            EtapaDeResultados::Entrevista => [EtapaDeResultados::Entrevista, EtapaDeResultados::Finales],
+            EtapaDeResultados::Finales => [EtapaDeResultados::Finales],
+        };
+
+        if (! in_array($deLaPublicacion->etapa, $alcanza, true)) {
+            return false;
+        }
+
+        return ! Publicacion::query()
+            ->where('convocatoria_id', $reclamo->convocatoria_id)
+            ->where('etapa', $deLaPublicacion->etapa)
+            ->where('numero', '>', $deLaPublicacion->numero)
+            ->useWritePdo()
+            ->exists();
     }
 
     private function motivoCurricular(Convocatoria $cronograma, CarbonImmutable $ahora): ?string

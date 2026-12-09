@@ -14,6 +14,7 @@ use App\Models\Evaluacion;
 use App\Models\Municipalidad;
 use App\Models\Postulacion;
 use App\Models\Publicacion;
+use App\Models\Reclamo;
 use App\Models\User;
 use App\Services\ArmadoDeCalculo;
 use App\Services\EstadoEfectivo;
@@ -50,8 +51,10 @@ class FinalesController extends Controller
         $esRrhh = $usuario->rol === Rol::Rrhh && Gate::allows('gestionar', [Evaluacion::class, $convocatoria]);
         $motivoDeConclusion = $esRrhh ? $concluir->motivoDeBloqueo($convocatoria) : 'Solo RRHH concluye la convocatoria.';
         $puestos = $convocatoria->puestos()->orderBy('orden')->orderBy('id')->get();
+        $configuracion = $armado->configuracion($convocatoria);
 
         $conCalculo = $bloqueo === null;
+        $reclamos = $guarda->reclamosPendientesDeCorregir($convocatoria, EtapaDeResultados::Finales);
         $instantanea = $conCalculo ? $resultados->instantanea($convocatoria, EtapaDeResultados::Finales) : null;
         $porPuesto = collect((array) ($instantanea['puestos'] ?? []))->keyBy('id');
 
@@ -63,6 +66,7 @@ class FinalesController extends Controller
                 'estado_efectivo' => EstadoEfectivo::de($convocatoria, $reloj->ahora())->value,
             ],
             'avance' => ['registradas' => $avance->evaluadas, 'total' => $avance->total],
+            'pesos' => ['curricular' => $configuracion->pesoCurricular, 'entrevista' => $configuracion->pesoEntrevista],
             'puestos' => $puestos->map(fn ($puesto): array => [
                 'id' => $puesto->id,
                 'cargo' => $puesto->cargo,
@@ -75,18 +79,21 @@ class FinalesController extends Controller
                     'condicion' => $fila['resultado'],
                     'condicion_etiqueta' => CondicionFinal::from($fila['resultado'])->etiqueta(),
                     'orden_merito' => $fila['orden_merito'],
+                    'curricular' => $fila['curricular'],
                     'entrevista' => $fila['entrevista'],
                     'total' => $fila['total'],
                     'bonificaciones' => (object) $fila['bonificaciones'],
                     'final' => $fila['final'],
                     'empatado' => $fila['empatado'],
                     'justificacion_desempate' => $fila['justificacion_desempate'],
+                    'reclamo_fundado' => isset($reclamos[$fila['postulacion_id']]) ? ['id' => $reclamos[$fila['postulacion_id']]->id, 'numero' => $reclamos[$fila['postulacion_id']]->numeroVisible()] : null,
                 ], array_values((array) data_get($porPuesto->get($puesto->id), 'resultados', []))),
             ])->all(),
-            'empates' => $conCalculo ? $this->empates($convocatoria, $armado) : [],
+            'empates' => $conCalculo ? $this->empates($convocatoria, $armado, $reclamos) : [],
             'desierto' => $conCalculo && $puestos->isNotEmpty() && $puestos->every(fn ($puesto): bool => (bool) data_get($porPuesto->get($puesto->id), 'desierto', false)),
             'bloqueo' => $bloqueo,
-            'puede_desempatar' => $conCalculo && ! $publicada && Gate::allows('evaluar', [Evaluacion::class, $convocatoria]) && $guarda->motivoDeVentanaCerrada($convocatoria, EtapaDeResultados::Finales) === null,
+            'puede_desempatar' => $conCalculo && Gate::allows('evaluar', [Evaluacion::class, $convocatoria])
+                && ((! $publicada && $guarda->motivoDeVentanaCerrada($convocatoria, EtapaDeResultados::Finales) === null) || $reclamos !== []),
             'conclusion' => ['puede' => $esRrhh && $motivoDeConclusion === null, 'motivo' => $motivoDeConclusion],
             'es_rrhh' => $esRrhh,
         ]);
@@ -95,9 +102,10 @@ class FinalesController extends Controller
     /**
      * Los grupos que siguen empatados sin una prioridad del comité, con los códigos para mostrarlos.
      *
-     * @return list<array{puesto_id: int, cruza_limite: bool, postulaciones: list<array{id: int, codigo: string}>}>
+     * @param  array<int, Reclamo>  $reclamos  reclamos fundados que habilitan corregir, por id de postulación
+     * @return list<array{puesto_id: int, cruza_limite: bool, postulaciones: list<array{id: int, codigo: string}>, reclamo_fundado: array{id: int, numero: string}|null}>
      */
-    private function empates(Convocatoria $convocatoria, ArmadoDeCalculo $armado): array
+    private function empates(Convocatoria $convocatoria, ArmadoDeCalculo $armado, array $reclamos): array
     {
         $empates = $armado->calcular($convocatoria)->empates;
         $codigos = Postulacion::query()
@@ -106,11 +114,16 @@ class FinalesController extends Controller
             ->get()
             ->mapWithKeys(fn (Postulacion $postulacion): array => [$postulacion->id => $postulacion->codigoVisible()]);
 
-        return array_map(fn (array $empate): array => [
-            'puesto_id' => $empate['puesto_id'],
-            'cruza_limite' => $empate['cruza_limite'],
-            'postulaciones' => array_map(fn (int $id): array => ['id' => $id, 'codigo' => (string) $codigos->get($id, '')], $empate['postulaciones']),
-        ], $empates);
+        return array_map(function (array $empate) use ($codigos, $reclamos): array {
+            $reclamo = collect($empate['postulaciones'])->map(fn (int $id): ?Reclamo => $reclamos[$id] ?? null)->filter()->first();
+
+            return [
+                'puesto_id' => $empate['puesto_id'],
+                'cruza_limite' => $empate['cruza_limite'],
+                'postulaciones' => array_map(fn (int $id): array => ['id' => $id, 'codigo' => (string) $codigos->get($id, '')], $empate['postulaciones']),
+                'reclamo_fundado' => $reclamo === null ? null : ['id' => $reclamo->id, 'numero' => $reclamo->numeroVisible()],
+            ];
+        }, $empates);
     }
 
     /**

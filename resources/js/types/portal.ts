@@ -168,4 +168,6 @@ export type PropsDeResultadosPublicos = {
     puestos: PuestoConResultados[];
     puesto_actual: number | null;
     resultados: PaginaDeResultados | null;
+    /** Pesos de cada etapa en el puntaje total (solo en los finales). */
+    pesos?: { curricular: number; entrevista: number } | null;
 };

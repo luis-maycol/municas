@@ -30,11 +30,14 @@ const BASE: PropsDeMisResultados = {
 
 const PUBLICADA: PropsDeMisResultados = {
     ...BASE,
+    // Dentro del plazo (11/12 08:00 a 12:00 de Lima).
+    hora_servidor: '2026-12-11T14:00:00Z',
     etapas: [
         {
             etapa: 'curricular',
             etiqueta: 'Evaluación curricular',
             publicada: true,
+            publicacion_id: 5,
             publicacion: {
                 numero: 1,
                 publicada_en: '2026-12-10T15:00:00Z',
@@ -74,6 +77,8 @@ const PUBLICADA: PropsDeMisResultados = {
                 abierto: true,
             },
             puede_reclamar: true,
+            reclamo: null,
+            reclamos_anteriores: [],
         },
         { etapa: 'finales', etiqueta: 'Resultados finales', publicada: false },
     ],
@@ -103,6 +108,36 @@ test('con el plazo abierto avisa hasta qué hora de Lima puede reclamar', () => 
 });
 
 test('con el plazo cerrado avisa que ya no está abierto', () => {
+    const html = renderToStaticMarkup(
+        <MisResultados {...PUBLICADA} hora_servidor="2026-12-11T17:00:00Z" />,
+    );
+
+    expect(html).toContain('ya no está abierto');
+    expect(html).not.toContain('Puedes reclamar');
+});
+
+test('si el plazo aún no empieza dice cuándo abre y cierra, y no «ya no está abierto»', () => {
+    const html = renderToStaticMarkup(
+        <MisResultados {...PUBLICADA} hora_servidor="2026-12-10T20:00:00Z" />,
+    );
+
+    expect(html).toContain(
+        'El plazo para reclamar abre el 11/12/2026 08:00 y cierra el 11/12/2026 11:59:59',
+    );
+    expect(html).not.toContain('ya no está abierto');
+    expect(html).toContain('disabled');
+});
+
+test('con el plazo abierto muestra el formulario con el contador de 3 000 caracteres', () => {
+    const html = renderToStaticMarkup(<MisResultados {...PUBLICADA} />);
+
+    expect(html).toContain('Tu reclamo (obligatorio)');
+    expect(html).toContain('3000 caracteres restantes');
+    expect(html).toContain('maxLength="3000"');
+    expect(html).toContain('Presentar reclamo');
+});
+
+test('con un reclamo presentado muestra su número, el estado y la respuesta, y no el formulario', () => {
     const [curricular, finales] = PUBLICADA.etapas;
     const html = renderToStaticMarkup(
         <MisResultados
@@ -111,7 +146,16 @@ test('con el plazo cerrado avisa que ya no está abierto', () => {
                 curricular.publicada
                     ? {
                           ...curricular,
-                          plazo: { ...curricular.plazo, abierto: false },
+                          reclamo: {
+                              id: 1,
+                              numero: 'Reclamo N.° 000001',
+                              texto: 'Pido revisar <b>mi</b> título.',
+                              presentado_en: '2026-12-11T14:00:00Z',
+                              estado: 'infundado',
+                              estado_etiqueta: 'Infundado',
+                              respuesta: 'La marca se mantiene.',
+                              resuelto_en: '2026-12-12T14:00:00Z',
+                          },
                       }
                     : curricular,
                 finales,
@@ -119,6 +163,26 @@ test('con el plazo cerrado avisa que ya no está abierto', () => {
         />,
     );
 
-    expect(html).toContain('ya no está abierto');
-    expect(html).not.toContain('Puedes reclamar');
+    expect(html).toContain('Reclamo N.° 000001');
+    expect(html).toContain('Estado: Infundado');
+    expect(html).toContain('Respuesta: La marca se mantiene.');
+    expect(html).toContain('&lt;b&gt;mi&lt;/b&gt;');
+    expect(html).not.toContain('Presentar reclamo');
+});
+
+test('si el resultado no admite reclamo no hay formulario', () => {
+    const [curricular, finales] = PUBLICADA.etapas;
+    const html = renderToStaticMarkup(
+        <MisResultados
+            {...PUBLICADA}
+            etapas={[
+                curricular.publicada
+                    ? { ...curricular, puede_reclamar: false }
+                    : curricular,
+                finales,
+            ]}
+        />,
+    );
+
+    expect(html).not.toContain('Presentar reclamo');
 });

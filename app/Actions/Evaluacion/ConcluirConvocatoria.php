@@ -72,10 +72,16 @@ class ConcluirConvocatoria
             return "El plazo de reclamos de los resultados finales sigue abierto hasta las {$ultimo->format('H:i')}:59 del {$ultimo->format('d/m/Y')}.";
         }
 
-        $sinResolver = Reclamo::query()->where('convocatoria_id', $convocatoria->id)->where('estado', EstadoReclamo::Presentado)->useWritePdo()->count();
+        $sinResolver = $this->reclamosSinResolverPorEtapa($convocatoria);
 
-        if ($sinResolver > 0) {
-            return $sinResolver === 1 ? 'Hay 1 reclamo sin resolver.' : "Hay {$sinResolver} reclamos sin resolver.";
+        if ($sinResolver !== []) {
+            return implode(' ', array_map(
+                fn (string $etapa, int $total): string => $total === 1
+                    ? "Hay 1 reclamo sin resolver {$etapa}."
+                    : "Hay {$total} reclamos sin resolver {$etapa}.",
+                array_keys($sinResolver),
+                array_values($sinResolver),
+            ));
         }
 
         return $this->sonLosResultadosPublicados($convocatoria, $publicacion)
@@ -130,6 +136,23 @@ class ConcluirConvocatoria
 
             return $destino;
         });
+    }
+
+    /**
+     * Reclamos `presentado` de la convocatoria, por etapa («de la evaluación curricular»).
+     *
+     * @return array<string, int>
+     */
+    private function reclamosSinResolverPorEtapa(Convocatoria $convocatoria): array
+    {
+        $porEtapa = [];
+
+        foreach (Reclamo::query()->with('publicacion')->where('convocatoria_id', $convocatoria->id)->where('estado', EstadoReclamo::Presentado)->useWritePdo()->get() as $reclamo) {
+            $etapa = $reclamo->publicacion->etapa->deLaEtapa();
+            $porEtapa[$etapa] = ($porEtapa[$etapa] ?? 0) + 1;
+        }
+
+        return $porEtapa;
     }
 
     private function publicacionDeFinales(Convocatoria $convocatoria): ?Publicacion

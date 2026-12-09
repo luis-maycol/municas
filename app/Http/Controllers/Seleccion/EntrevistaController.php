@@ -16,6 +16,7 @@ use App\Models\Evaluacion;
 use App\Models\Municipalidad;
 use App\Models\Postulacion;
 use App\Models\Puesto;
+use App\Models\Reclamo;
 use App\Models\User;
 use App\Services\CalculadoraDeResultados;
 use App\Services\EstadoEfectivo;
@@ -41,8 +42,10 @@ class EntrevistaController extends Controller
 
         $limites = $resultados->limitesDeEntrevista($convocatoria);
         $avance = $resultados->completa($convocatoria, EtapaDeResultados::Entrevista);
-        $bloqueo = $guarda->motivoDeVentanaCerrada($convocatoria, EtapaDeResultados::Entrevista)
-            ?? $guarda->motivoDeEntrevistaBloqueada($convocatoria);
+        $ventana = $guarda->motivoDeVentanaCerrada($convocatoria, EtapaDeResultados::Entrevista);
+        $curricular = $guarda->motivoDeEntrevistaBloqueada($convocatoria);
+        $bloqueo = $ventana ?? $curricular;
+        $reclamos = $guarda->reclamosPendientesDeCorregir($convocatoria, EtapaDeResultados::Entrevista);
         $aptas = Postulacion::query()
             ->where('convocatoria_id', $convocatoria->id)
             ->where('estado', EstadoPostulacion::Enviada)
@@ -62,10 +65,12 @@ class EntrevistaController extends Controller
                 ->map(fn (Puesto $puesto): array => [
                     'id' => $puesto->id,
                     'cargo' => $puesto->cargo,
-                    'aptos' => $aptas->get($puesto->id, collect())->map(fn (Postulacion $postulacion): array => $this->apto($postulacion))->values()->all(),
+                    'aptos' => $aptas->get($puesto->id, collect())->map(fn (Postulacion $postulacion): array => $this->apto($postulacion, $reclamos[$postulacion->id] ?? null))->values()->all(),
                 ])->all(),
             'bloqueo' => $bloqueo,
             'puede_evaluar' => $bloqueo === null && Gate::allows('evaluar', [Evaluacion::class, $convocatoria]),
+            // Con la ventana cerrada, solo quien tiene un reclamo fundado puede corregirse (R-109).
+            'corregible_por_reclamo' => $ventana !== null && $curricular === null && Gate::allows('evaluar', [Evaluacion::class, $convocatoria]),
         ]);
     }
 
@@ -82,9 +87,9 @@ class EntrevistaController extends Controller
     }
 
     /**
-     * @return array{id: int, codigo: string, nombres: string, version: int, estado_entrevista: string, estado_etiqueta: string, criterios: array<string, int|null>, suma: int|null}
+     * @return array{id: int, codigo: string, nombres: string, version: int, estado_entrevista: string, estado_etiqueta: string, criterios: array<string, int|null>, suma: int|null, reclamo_fundado: array{id: int, numero: string}|null}
      */
-    private function apto(Postulacion $postulacion): array
+    private function apto(Postulacion $postulacion, ?Reclamo $reclamo): array
     {
         $evaluacion = $postulacion->evaluacion;
         abort_if($evaluacion === null, 404);
@@ -109,6 +114,7 @@ class EntrevistaController extends Controller
             'estado_etiqueta' => $evaluacion->estado_entrevista->etiqueta(),
             'criterios' => $criterios,
             'suma' => $conPuntajes ? array_sum($criterios) : null,
+            'reclamo_fundado' => $reclamo === null ? null : ['id' => $reclamo->id, 'numero' => $reclamo->numeroVisible()],
         ];
     }
 }

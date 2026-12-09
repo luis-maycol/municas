@@ -22,6 +22,7 @@ use App\Models\Postulacion;
 use App\Models\Postulante;
 use App\Models\Publicacion;
 use App\Models\Puesto;
+use App\Models\Reclamo;
 use App\Models\Requisito;
 use App\Models\SolicitudCambioPlan;
 use App\Models\User;
@@ -1208,4 +1209,94 @@ function vencerElPlazoDe(Publicacion $publicacion): void
         'reclamos_inicio_en' => $ahora->subHours(2)->format('Y-m-d H:i:s.u'),
         'reclamos_fin_en' => $ahora->subHour()->format('Y-m-d H:i:s.u'),
     ]));
+}
+
+/*
+|--------------------------------------------------------------------------
+| Reclamos (feature 006, US5)
+|--------------------------------------------------------------------------
+*/
+
+/**
+ * Fija el plazo de reclamos de una publicación respecto de la hora de la BD, sin `travelTo()`.
+ */
+function fijarPlazoDeReclamos(Publicacion $publicacion, CarbonImmutable $inicio, CarbonImmutable $fin): void
+{
+    enContextoGlobal(fn () => Publicacion::query()->whereKey($publicacion->id)->update([
+        'reclamos_inicio_en' => $inicio->format('Y-m-d H:i:s.u'),
+        'reclamos_fin_en' => $fin->format('Y-m-d H:i:s.u'),
+    ]));
+}
+
+/**
+ * Abre el plazo de reclamos de la publicación: empezó hace una hora y termina dentro de `$segundos`.
+ */
+function abrirElPlazoDeReclamos(Publicacion $publicacion, int $segundos = 3600): CarbonImmutable
+{
+    $ahora = horaDeLaBd();
+    fijarPlazoDeReclamos($publicacion, $ahora->subHour(), $ahora->addSeconds($segundos));
+
+    return $ahora;
+}
+
+/**
+ * Pide presentar un reclamo sobre la publicación como ese postulante.
+ *
+ * @param  array<string, mixed>  $datos
+ */
+function presentarReclamoComo(Postulante $postulante, Convocatoria $convocatoria, Publicacion $publicacion, array $datos = []): TestResponse
+{
+    $url = rutaDePostulacion('reclamos.store', $convocatoria);
+    app(MunicipalidadActual::class)->limpiar();
+
+    return test()->actingAs($postulante->user)->post($url, [
+        'publicacion_id' => $publicacion->id,
+        'texto' => 'Pido que se revise mi evaluación: acredité el requisito con el título adjunto.',
+        ...$datos,
+    ]);
+}
+
+/**
+ * Resuelve el reclamo como esa cuenta del personal.
+ *
+ * @param  array<string, mixed>  $datos
+ */
+function resolverReclamoComo(User $usuario, Convocatoria $convocatoria, Reclamo $reclamo, array $datos = []): TestResponse
+{
+    $url = rutaDeEvaluacion('reclamos.update', $convocatoria, [$reclamo->id]);
+    app(MunicipalidadActual::class)->limpiar();
+
+    return test()->actingAs($usuario)->put($url, ['estado' => 'fundado', 'respuesta' => 'Revisamos tu expediente y corresponde corregir la marca.', ...$datos]);
+}
+
+/**
+ * El reclamo de la postulación en la publicación, leído sin aislamiento.
+ */
+function reclamoDe(Publicacion $publicacion, Postulante $postulante): ?Reclamo
+{
+    return consultarSinAislamiento(fn (): ?Reclamo => Reclamo::query()
+        ->where('publicacion_id', $publicacion->id)
+        ->whereHas('postulacion', fn ($consulta) => $consulta->where('postulante_id', $postulante->id))
+        ->first());
+}
+
+/**
+ * Crea un reclamo ya presentado de ese postulante sobre la publicación, con la factory.
+ *
+ * @param  array<string, mixed>  $atributos
+ */
+function crearReclamoDe(Postulante $postulante, Publicacion $publicacion, array $atributos = [], ?string $estado = null): Reclamo
+{
+    return enContextoGlobal(function () use ($postulante, $publicacion, $atributos, $estado): Reclamo {
+        $postulacion = Postulacion::query()->where('convocatoria_id', $publicacion->convocatoria_id)->where('postulante_id', $postulante->id)->firstOrFail();
+        $factory = Reclamo::factory();
+
+        return ($estado === null ? $factory : $factory->{$estado}())->create([
+            'tenant_id' => $publicacion->tenant_id,
+            'convocatoria_id' => $publicacion->convocatoria_id,
+            'publicacion_id' => $publicacion->id,
+            'postulacion_id' => $postulacion->id,
+            ...$atributos,
+        ])->refresh();
+    });
 }

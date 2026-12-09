@@ -1,9 +1,11 @@
 import { expect, test } from 'vite-plus/test';
 import {
     descripcionDelPlazo,
+    estadoDelPlazo,
     horaFinDelPlazo,
     propuestaDePlazo,
     textoDeFinDePlazo,
+    textoPlazoPorAbrir,
     textoPuedesReclamar,
 } from '@/lib/plazo-de-reclamos';
 
@@ -72,4 +74,27 @@ test('el plazo completo se describe desde el inicio hasta el último segundo, en
     expect(
         descripcionDelPlazo('2026-12-11T13:00:00Z', '2026-12-11T17:00:00Z'),
     ).toBe('desde el 11/12/2026 08:00 hasta las 11:59:59 del 11/12/2026');
+});
+
+test('según la hora del servidor, el plazo está por abrir, abierto o cerrado, con el fin excluido', () => {
+    const plazo = {
+        inicio: '2026-12-11T13:00:00Z',
+        fin: '2026-12-11T17:00:00Z',
+    };
+
+    expect(estadoDelPlazo(plazo, '2026-12-11T12:59:59Z')).toBe('por_abrir');
+    expect(estadoDelPlazo(plazo, '2026-12-11T13:00:00Z')).toBe('abierto');
+    expect(estadoDelPlazo(plazo, '2026-12-11T16:59:59Z')).toBe('abierto');
+    expect(estadoDelPlazo(plazo, '2026-12-11T17:00:00Z')).toBe('cerrado');
+    expect(estadoDelPlazo({ inicio: null, fin: null }, plazo.inicio)).toBe(
+        'sin_plazo',
+    );
+});
+
+test('el aviso de plazo por abrir lleva la apertura y el cierre en hora de Lima', () => {
+    expect(
+        textoPlazoPorAbrir('2026-12-11T13:00:00Z', '2026-12-11T17:00:00Z'),
+    ).toBe(
+        'El plazo para reclamar abre el 11/12/2026 08:00 y cierra el 11/12/2026 11:59:59',
+    );
 });

@@ -42,13 +42,18 @@ class GuardarEvaluacionCurricular
      */
     public function ejecutar(User $usuario, Convocatoria $convocatoria, Postulacion $postulacion, ?int $version, array $marcas, array $bonificaciones, ?int $reclamoId): Evaluacion
     {
-        return ConfirmarPostulacion::enLecturaConfirmada(function () use ($usuario, $convocatoria, $postulacion, $version, $marcas, $bonificaciones): Evaluacion {
+        return ConfirmarPostulacion::enLecturaConfirmada(function () use ($usuario, $convocatoria, $postulacion, $version, $marcas, $bonificaciones, $reclamoId): Evaluacion {
             $this->guarda->bloquear($convocatoria);
             $this->guarda->comprobarComite($usuario, $convocatoria);
 
-            if ($this->guarda->reclamoQueHabilita($postulacion, EtapaDeResultados::Curricular) === null) {
+            $reclamo = $this->guarda->exigirReclamoSiSeIndico($postulacion, EtapaDeResultados::Curricular, $reclamoId);
+
+            if ($reclamo === null) {
                 $this->guarda->comprobarVentana($convocatoria, EtapaDeResultados::Curricular);
             }
+
+            // Un reclamo de los finales solo habilita las bonificaciones: las marcas de los requisitos no se tocan.
+            $soloBonificaciones = $reclamo !== null && $reclamo->publicacion->etapa !== EtapaDeResultados::Curricular;
 
             $vigente = $this->versionVigente($convocatoria, $postulacion);
             $evaluacion = $this->evaluacion($postulacion, $vigente);
@@ -60,8 +65,8 @@ class GuardarEvaluacionCurricular
             $antes = $evaluacion->getAttributes();
 
             $this->avanzarVersion($evaluacion, $decisiones);
-            $this->guardarMarcas($usuario, $postulacion, $evaluacion, $requisitos->all(), $marcas);
-            $this->auditarBonificaciones($postulacion, $antes, $decisiones);
+            $this->guardarMarcas($usuario, $postulacion, $evaluacion, $requisitos->all(), $marcas, $reclamoId, $soloBonificaciones);
+            $this->auditarBonificaciones($postulacion, $antes, $decisiones, $reclamoId);
 
             $estado = $this->estado($convocatoria, $vigente, $evaluacion->refresh(), $requisitos->count());
             Evaluacion::query()->whereKey($evaluacion->id)->update(['estado_curricular' => $estado]);
@@ -172,7 +177,7 @@ class GuardarEvaluacionCurricular
      *
      * @throws ValidationException en `marcas` si un requisito no es del puesto
      */
-    private function guardarMarcas(User $usuario, Postulacion $postulacion, Evaluacion $evaluacion, array $requisitos, array $marcas): void
+    private function guardarMarcas(User $usuario, Postulacion $postulacion, Evaluacion $evaluacion, array $requisitos, array $marcas, ?int $reclamoId, bool $soloBonificaciones): void
     {
         foreach ($marcas as $indice => $marca) {
             if (! isset($requisitos[$marca['requisito_id']])) {
@@ -184,6 +189,10 @@ class GuardarEvaluacionCurricular
 
             if ($existente !== null && $existente->cumple === $marca['cumple'] && $existente->observacion === $observacion) {
                 continue;
+            }
+
+            if ($soloBonificaciones) {
+                throw ValidationException::withMessages(['marcas' => 'Un reclamo sobre los resultados finales solo permite corregir las bonificaciones, no las marcas de los requisitos.']);
             }
 
             $antes = $existente === null ? null : ['cumple' => $existente->cumple, 'observacion' => $existente->observacion];
@@ -200,6 +209,7 @@ class GuardarEvaluacionCurricular
             $this->auditor->registrar('evaluacion.marca_registrada', $evaluacion, [
                 'codigo' => $postulacion->codigo,
                 'requisito_id' => $marca['requisito_id'],
+                'reclamo_id' => $reclamoId,
                 'antes' => $antes,
                 'despues' => ['cumple' => $marca['cumple'], 'observacion' => $observacion],
             ]);
@@ -210,7 +220,7 @@ class GuardarEvaluacionCurricular
      * @param  array<string, mixed>  $antes  atributos de la evaluación antes de escribir
      * @param  array<string, array{aceptada: bool, observacion: string|null}>  $decisiones
      */
-    private function auditarBonificaciones(Postulacion $postulacion, array $antes, array $decisiones): void
+    private function auditarBonificaciones(Postulacion $postulacion, array $antes, array $decisiones, ?int $reclamoId): void
     {
         foreach ($decisiones as $tipo => $decision) {
             $columna = $tipo === TipoBonificacion::Discapacidad->value ? 'discapacidad' : 'ffaa';
@@ -224,6 +234,7 @@ class GuardarEvaluacionCurricular
             $this->auditor->registrar('evaluacion.bonificacion_decidida', $postulacion, [
                 'codigo' => $postulacion->codigo,
                 'tipo' => $tipo,
+                'reclamo_id' => $reclamoId,
                 'antes' => $anterior === null ? null : ['aceptada' => (bool) $anterior, 'observacion' => $observacionAnterior],
                 'despues' => $decision,
             ]);

@@ -2,11 +2,18 @@ import { Head, Link } from '@inertiajs/react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { formatearFechaLarga } from '@/lib/fecha';
-import { textoPuedesReclamar } from '@/lib/plazo-de-reclamos';
+import FormularioDeReclamo from '@/components/evaluacion/formulario-de-reclamo';
+import { formatearFechaHora } from '@/lib/fecha';
+import {
+    estadoDelPlazo,
+    textoPlazoPorAbrir,
+    textoPuedesReclamar,
+} from '@/lib/plazo-de-reclamos';
 import { index as misPostulaciones } from '@/routes/postulante/postulaciones';
 import type {
     EtapaDeMisResultados,
     PropsDeMisResultados,
+    ReclamoDelPostulante,
 } from '@/types/postulacion';
 
 type Publicada = Extract<EtapaDeMisResultados, { publicada: true }>;
@@ -21,6 +28,7 @@ export default function MisResultados({
     convocatoria,
     codigo,
     etapas,
+    hora_servidor,
 }: PropsDeMisResultados) {
     return (
         <>
@@ -44,7 +52,13 @@ export default function MisResultados({
 
                 {etapas.map((etapa) =>
                     etapa.publicada ? (
-                        <EtapaPublicada key={etapa.etapa} etapa={etapa} />
+                        <EtapaPublicada
+                            key={etapa.etapa}
+                            etapa={etapa}
+                            municipalidad={municipalidad.slug}
+                            convocatoria={convocatoria.id}
+                            horaServidor={hora_servidor}
+                        />
                     ) : (
                         <section
                             key={etapa.etapa}
@@ -74,7 +88,18 @@ export default function MisResultados({
     );
 }
 
-function EtapaPublicada({ etapa }: { etapa: Publicada }) {
+function EtapaPublicada({
+    etapa,
+    municipalidad,
+    convocatoria,
+    horaServidor,
+}: {
+    etapa: Publicada;
+    municipalidad: string;
+    convocatoria: number;
+    horaServidor: string;
+}) {
+    const estadoDelReclamo = estadoDelPlazo(etapa.plazo, horaServidor);
     const incumplidos = etapa.detalle.requisitos.filter(
         (requisito) => requisito.cumple === false,
     );
@@ -159,15 +184,85 @@ function EtapaPublicada({ etapa }: { etapa: Publicada }) {
                 </div>
             )}
 
-            {etapa.plazo.fin && etapa.puede_reclamar && (
-                <Alert role="note">
-                    <AlertDescription>
-                        {etapa.plazo.abierto
-                            ? `${textoPuedesReclamar(etapa.plazo.fin)}.`
-                            : 'El plazo de reclamos de esta etapa ya no está abierto.'}
-                    </AlertDescription>
-                </Alert>
+            {etapa.plazo.inicio &&
+                etapa.plazo.fin &&
+                etapa.puede_reclamar &&
+                !etapa.reclamo && (
+                    <Alert role="note">
+                        <AlertDescription>
+                            {estadoDelReclamo === 'por_abrir'
+                                ? `${textoPlazoPorAbrir(etapa.plazo.inicio, etapa.plazo.fin)}.`
+                                : estadoDelReclamo === 'abierto'
+                                  ? `${textoPuedesReclamar(etapa.plazo.fin)}.`
+                                  : 'El plazo de reclamos de esta etapa ya no está abierto.'}
+                        </AlertDescription>
+                    </Alert>
+                )}
+
+            {etapa.reclamo ? (
+                <DetalleDelReclamo reclamo={etapa.reclamo} />
+            ) : (
+                etapa.puede_reclamar &&
+                etapa.plazo.fin && (
+                    <FormularioDeReclamo
+                        municipalidad={municipalidad}
+                        convocatoria={convocatoria}
+                        publicacionId={etapa.publicacion_id}
+                        horaServidor={horaServidor}
+                        plazo={etapa.plazo}
+                        puedeReclamar={etapa.puede_reclamar}
+                    />
+                )
+            )}
+
+            {etapa.reclamos_anteriores.length > 0 && (
+                <div className="grid gap-2">
+                    <h3 className="text-etiqueta font-semibold">
+                        Reclamos de publicaciones anteriores
+                    </h3>
+                    {etapa.reclamos_anteriores.map((reclamo) => (
+                        <DetalleDelReclamo key={reclamo.id} reclamo={reclamo} />
+                    ))}
+                </div>
             )}
         </section>
+    );
+}
+
+/**
+ * Tu reclamo: número, texto, estado y la respuesta del comité. El texto es plano: React lo
+ * escapa y nunca se interpreta como HTML.
+ */
+function DetalleDelReclamo({ reclamo }: { reclamo: ReclamoDelPostulante }) {
+    return (
+        <article
+            aria-label={reclamo.numero}
+            className="grid gap-1 rounded-lg border border-border p-4"
+        >
+            <h3 className="text-etiqueta font-semibold">{reclamo.numero}</h3>
+            <p className="text-ayuda text-muted-foreground">
+                Presentado el {formatearFechaHora(reclamo.presentado_en)}.
+            </p>
+            {reclamo.texto && (
+                <p className="text-cuerpo break-words whitespace-pre-line">
+                    {reclamo.texto}
+                </p>
+            )}
+            <p className="text-cuerpo font-semibold">
+                Estado: {reclamo.estado_etiqueta}
+            </p>
+            {reclamo.respuesta && (
+                <p className="text-cuerpo break-words whitespace-pre-line">
+                    Respuesta: {reclamo.respuesta}
+                </p>
+            )}
+            {reclamo.estado === 'fundado' && (
+                <p className="text-ayuda text-muted-foreground">
+                    Tu reclamo fue fundado: el comité corregirá la evaluación y
+                    verás aquí el resultado actualizado cuando se publique de
+                    nuevo.
+                </p>
+            )}
+        </article>
     );
 }

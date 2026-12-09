@@ -24,6 +24,7 @@ const BASE: PropsDeLosFinales = {
         estado_efectivo: 'en_evaluacion',
     },
     avance: { registradas: 3, total: 3 },
+    pesos: { curricular: 40, entrevista: 60 },
     puestos: [
         {
             id: 3,
@@ -38,12 +39,14 @@ const BASE: PropsDeLosFinales = {
                     condicion: 'ganador',
                     condicion_etiqueta: 'Ganador',
                     orden_merito: 1,
+                    curricular: 4900,
                     entrevista: 4500,
                     total: 9400,
                     bonificaciones: {},
                     final: 9400,
                     empatado: false,
                     justificacion_desempate: null,
+                    reclamo_fundado: null,
                 },
                 {
                     postulacion_id: 42,
@@ -52,12 +55,14 @@ const BASE: PropsDeLosFinales = {
                     condicion: 'accesitario',
                     condicion_etiqueta: 'Accesitario',
                     orden_merito: 2,
+                    curricular: 4900,
                     entrevista: 3100,
                     total: 7720,
                     bonificaciones: { discapacidad: 1158 },
                     final: 8878,
                     empatado: false,
                     justificacion_desempate: null,
+                    reclamo_fundado: null,
                 },
                 {
                     postulacion_id: 43,
@@ -66,12 +71,14 @@ const BASE: PropsDeLosFinales = {
                     condicion: 'no_apto',
                     condicion_etiqueta: 'No apto',
                     orden_merito: null,
+                    curricular: 4900,
                     entrevista: null,
                     total: null,
                     bonificaciones: {},
                     final: null,
                     empatado: false,
                     justificacion_desempate: null,
+                    reclamo_fundado: null,
                 },
             ],
         },
@@ -122,6 +129,7 @@ test('señala los empates sin resolver con el formulario de desempate y la justi
                         { id: 41, codigo: 'ABCDE-12345' },
                         { id: 42, codigo: 'FGHIJ-67890' },
                     ],
+                    reclamo_fundado: null,
                 },
             ]}
         />,
@@ -151,6 +159,7 @@ test('quien no es del comité ve el empate, pero no puede guardarlo', () => {
                         { id: 41, codigo: 'ABCDE-12345' },
                         { id: 42, codigo: 'FGHIJ-67890' },
                     ],
+                    reclamo_fundado: null,
                 },
             ]}
         />,
@@ -215,4 +224,54 @@ test('avisa cuando ningún puesto tiene ganador', () => {
 
     expect(html).toContain('Ningún puesto tiene ganador');
     expect(html).toContain('quedará desierta');
+});
+
+test('muestra la columna Curricular y los pesos de cada etapa (hallazgo 4)', () => {
+    const html = renderToStaticMarkup(<Finales {...BASE} />);
+
+    expect(html).toContain('Pesos: evaluación curricular 40 %');
+    expect(html).toContain('entrevista personal 60 %');
+    expect(html).toContain('Curricular (40 %)');
+    expect(html).toContain('Entrevista (60 %)');
+    expect(html).toContain('49,00');
+});
+
+test('avisa del reclamo fundado que permite corregir la postulación o el desempate', () => {
+    const [primero, ...resto] = BASE.puestos[0].resultados;
+    const html = renderToStaticMarkup(
+        <Finales
+            {...BASE}
+            puestos={[
+                {
+                    ...BASE.puestos[0],
+                    resultados: [
+                        {
+                            ...primero,
+                            reclamo_fundado: {
+                                id: 8,
+                                numero: 'Reclamo N.° 000008',
+                            },
+                        },
+                        ...resto,
+                    ],
+                },
+                BASE.puestos[1],
+            ]}
+            empates={[
+                {
+                    puesto_id: 3,
+                    cruza_limite: false,
+                    postulaciones: [
+                        { id: 41, codigo: 'ABCDE-12345' },
+                        { id: 42, codigo: 'FGHIJ-67890' },
+                    ],
+                    reclamo_fundado: { id: 8, numero: 'Reclamo N.° 000008' },
+                },
+            ]}
+        />,
+    );
+
+    expect(html).toContain('Reclamo N.° 000008');
+    expect(html).toContain('puedes corregir esta evaluación');
+    expect(html).toContain('puedes corregir este desempate');
 });

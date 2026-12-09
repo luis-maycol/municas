@@ -9,9 +9,11 @@ use App\Http\Controllers\Postulacion\Concerns\ConPostulacionDelPostulante;
 use App\Models\Convocatoria;
 use App\Models\Municipalidad;
 use App\Models\Publicacion;
+use App\Models\Reclamo;
 use App\Models\ResultadoPublicado;
 use App\Services\RelojDeBaseDeDatos;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -44,6 +46,10 @@ class ResultadoController extends Controller
             ->get()
             ->keyBy('publicacion_id');
 
+        $reclamos = Reclamo::query()
+            ->where('postulacion_id', $postulacion->id)
+            ->orderBy('publicacion_id')
+            ->get();
         $etapas = [];
 
         foreach (EtapaDeResultados::cases() as $etapa) {
@@ -57,7 +63,7 @@ class ResultadoController extends Controller
             $resultado = $publicacion === null ? null : $resultados->get($publicacion->id);
             $etapas[] = $publicacion === null || $resultado === null
                 ? ['etapa' => $etapa->value, 'etiqueta' => $etapa->etiqueta(), 'publicada' => false]
-                : $this->etapaPublicada($etapa, $publicacion, $resultado, $ahora);
+                : $this->etapaPublicada($etapa, $publicacion, $resultado, $ahora, $reclamos);
         }
 
         return Inertia::render('postulacion/resultados', [
@@ -70,9 +76,10 @@ class ResultadoController extends Controller
     }
 
     /**
+     * @param  Collection<int, Reclamo>  $reclamos
      * @return array<string, mixed>
      */
-    private function etapaPublicada(EtapaDeResultados $etapa, Publicacion $publicacion, ResultadoPublicado $resultado, CarbonImmutable $ahora): array
+    private function etapaPublicada(EtapaDeResultados $etapa, Publicacion $publicacion, ResultadoPublicado $resultado, CarbonImmutable $ahora, Collection $reclamos): array
     {
         $inicio = $publicacion->reclamos_inicio_en;
         $fin = $publicacion->reclamos_fin_en;
@@ -81,6 +88,7 @@ class ResultadoController extends Controller
             'etapa' => $etapa->value,
             'etiqueta' => $etapa->etiqueta(),
             'publicada' => true,
+            'publicacion_id' => $publicacion->id,
             'publicacion' => [
                 'numero' => $publicacion->numero,
                 'publicada_en' => $publicacion->publicada_en->utc()->format('Y-m-d\TH:i:s.u\Z'),
@@ -96,6 +104,35 @@ class ResultadoController extends Controller
                 'abierto' => $inicio !== null && $fin !== null && $inicio <= $ahora && $ahora < $fin,
             ],
             'puede_reclamar' => $resultado->puede_reclamar,
+            'reclamo' => $this->reclamo($reclamos->firstWhere('publicacion_id', $publicacion->id)),
+            'reclamos_anteriores' => $reclamos
+                ->filter(fn (Reclamo $reclamo): bool => $reclamo->publicacion_id !== $publicacion->id && Publicacion::query()->whereKey($reclamo->publicacion_id)->where('etapa', $etapa)->exists())
+                ->map(fn (Reclamo $reclamo): array => $this->reclamo($reclamo) ?? [])
+                ->values()
+                ->all(),
+        ];
+    }
+
+    /**
+     * El reclamo del postulante tal como se le muestra: su número, el texto, el estado y la respuesta.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function reclamo(?Reclamo $reclamo): ?array
+    {
+        if ($reclamo === null) {
+            return null;
+        }
+
+        return [
+            'id' => $reclamo->id,
+            'numero' => $reclamo->numeroVisible(),
+            'texto' => $reclamo->texto,
+            'presentado_en' => $reclamo->presentado_en->utc()->format('Y-m-d\TH:i:s.u\Z'),
+            'estado' => $reclamo->estado->value,
+            'estado_etiqueta' => $reclamo->estado->etiqueta(),
+            'respuesta' => $reclamo->respuesta,
+            'resuelto_en' => $reclamo->resuelto_en?->utc()->format('Y-m-d\TH:i:s.u\Z'),
         ];
     }
 }

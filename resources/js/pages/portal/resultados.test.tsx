@@ -163,6 +163,7 @@ test('en los finales muestra el orden de mérito, el puntaje total, las bonifica
                 },
             ]}
             etapa_actual="finales"
+            pesos={{ curricular: 40, entrevista: 60 }}
             puestos={[{ ...PROPS.puestos[0], desierto: true }]}
             resultados={{
                 ...PROPS.resultados!,
@@ -175,6 +176,8 @@ test('en los finales muestra el orden de mérito, el puntaje total, las bonifica
                         resultado: 'ganador',
                         resultado_etiqueta: 'Ganador',
                         publico: {
+                            curricular: 4900,
+                            entrevista: 3100,
                             total: 7720,
                             bonificaciones: { discapacidad: 1158 },
                             final: 8878,
@@ -187,6 +190,12 @@ test('en los finales muestra el orden de mérito, el puntaje total, las bonifica
     );
 
     expect(html).toContain('Orden');
+    // Hallazgo 4: columna Curricular y los pesos de cada etapa.
+    expect(html).toContain('Curricular (40 %)');
+    expect(html).toContain('Entrevista (60 %)');
+    expect(html).toContain('Pesos del puntaje: evaluación curricular 40 %');
+    expect(html).toContain('49,00');
+    expect(html).toContain('31,00');
     expect(html).toContain('Puntaje total');
     expect(html).toContain('77,20');
     expect(html).toContain('Persona con discapacidad +11,58');

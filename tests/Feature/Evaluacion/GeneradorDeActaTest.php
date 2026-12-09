@@ -133,3 +133,36 @@ test('el PDF es un PDF A4 de varias páginas cuando hay muchas postulaciones', f
         ->and(preg_match_all('#/Type\s*/Page[^s]#', $pdf))->toBeGreaterThan(1)
         ->and(preg_match('#/MediaBox\s*\[\s*0(\.0+)?\s+0(\.0+)?\s+595\.\d+\s+841\.\d+\s*\]#', $pdf))->toBe(1);
 });
+
+test('la huella SHA-256 va en un solo bloque que no se parte entre páginas: etiqueta y valor juntos', function () {
+    [$acta, $generador] = actaConGenerador();
+    $html = $generador->html($acta);
+
+    preg_match('/<div class="huella">(.*?)<\/div>\s*<div class="nota">/s', $html, $bloque);
+
+    expect($bloque)->not->toBeEmpty()
+        ->and($bloque[1])->toContain('Huella de los resultados (SHA-256)')
+        ->and($bloque[1])->toContain($acta->huella_resultados)
+        // La etiqueta nunca queda sola al pie de una página y el bloque entero se mantiene unido.
+        ->and($html)->toMatch('/\.huella\s*\{[^}]*page-break-inside:\s*avoid/')
+        ->and($html)->toMatch('/\.huella \.etiqueta\s*\{[^}]*page-break-after:\s*avoid/');
+});
+
+test('el acta de los finales trae la columna Curricular, los pesos de cada etapa y los puntajes', function () {
+    abrirLosFinales($this->convocatoria);
+    $postulacion = postulacionEnviadaEn($this->puesto);
+    evaluarConEntrevista($postulacion, 4500);
+
+    generarActaComo($this->presidente, $this->convocatoria, ['etapa' => 'finales'])->assertSessionHasNoErrors();
+    $id = ultimaActaDeEtapa($this->convocatoria, 'finales')->id;
+    app(MunicipalidadActual::class)->establecer($this->municipalidad);
+    $acta = Acta::query()->with('municipalidad')->findOrFail($id);
+    $html = app(GeneradorDeActa::class)->html($acta);
+
+    expect($html)->toContain('Curricular (40 %)')
+        ->and($html)->toContain('Entrevista (60 %)')
+        ->and($html)->toContain('Pesos de las etapas')
+        ->and($acta->resultados['pesos'])->toBe(['curricular' => 40, 'entrevista' => 60])
+        ->and($html)->toContain('100,00')
+        ->and($html)->toContain('45,00');
+});

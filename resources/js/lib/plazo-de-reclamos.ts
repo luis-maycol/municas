@@ -86,3 +86,33 @@ export function descripcionDelPlazo(inicio: string, fin: string): string {
 
     return `desde el ${formatearFechaHora(inicio)} ${textoDeFinDePlazo(fin)} del ${fecha}`;
 }
+
+export type EstadoDelPlazo = 'sin_plazo' | 'por_abrir' | 'abierto' | 'cerrado';
+
+/**
+ * En qué momento está el plazo de reclamos según la hora del SERVIDOR (nunca la del dispositivo):
+ * intervalo semiabierto [inicio, fin). Sin plazo guardado no hay nada que reclamar.
+ */
+export function estadoDelPlazo(
+    plazo: { inicio: string | null; fin: string | null },
+    horaServidor: string,
+): EstadoDelPlazo {
+    if (plazo.inicio === null || plazo.fin === null) {
+        return 'sin_plazo';
+    }
+
+    const ahora = Date.parse(horaServidor);
+
+    if (ahora < Date.parse(plazo.inicio)) {
+        return 'por_abrir';
+    }
+
+    return ahora < Date.parse(plazo.fin) ? 'abierto' : 'cerrado';
+}
+
+/** «El plazo para reclamar abre el 11/12/2026 08:00 y cierra el 11/12/2026 11:59:59», en hora de Lima. */
+export function textoPlazoPorAbrir(inicio: string, fin: string): string {
+    const [fecha] = finDePlazoCorto(fin).split(' ');
+
+    return `El plazo para reclamar abre el ${formatearFechaHora(inicio)} y cierra el ${fecha} ${horaFinDelPlazo(fin)}`;
+}

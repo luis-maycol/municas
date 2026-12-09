@@ -89,6 +89,9 @@ function Desempate({
             )
             .map((p) => p.id),
         justificacion: datos.justificacion,
+        ...(empate.reclamo_fundado
+            ? { reclamo_id: empate.reclamo_fundado.id }
+            : {}),
     }));
 
     function guardar(evento: FormEvent) {
@@ -120,6 +123,13 @@ function Desempate({
                         : 'Estas postulaciones tienen el mismo puntaje y condición; el comité puede fijar su orden.'}
                 </AlertDescription>
             </Alert>
+
+            {empate.reclamo_fundado && (
+                <p className="text-ayuda text-muted-foreground">
+                    {empate.reclamo_fundado.numero} fundado: puedes corregir
+                    este desempate.
+                </p>
+            )}
 
             <div className="grid gap-3 sm:grid-cols-2">
                 {empate.postulaciones.map((postulacion) => (
@@ -183,7 +193,12 @@ function Desempate({
 
             <InputError
                 role="alert"
-                message={mensajeDeOrden ?? errores.plazo ?? errores.bloqueo}
+                message={
+                    mensajeDeOrden ??
+                    errores.plazo ??
+                    errores.bloqueo ??
+                    errores.reclamo_id
+                }
             />
 
             <Button
@@ -212,6 +227,7 @@ function Desempate({
 export default function Finales({
     convocatoria,
     avance,
+    pesos,
     puestos,
     empates,
     desierto,
@@ -248,6 +264,10 @@ export default function Finales({
                         {avance.total === 1
                             ? 'entrevista registrada'
                             : 'entrevistas registradas'}
+                    </p>
+                    <p className="text-ayuda text-muted-foreground">
+                        Pesos: evaluación curricular {pesos.curricular} %,
+                        entrevista personal {pesos.entrevista} %.
                     </p>
                 </header>
 
@@ -306,7 +326,7 @@ export default function Finales({
                                 )
                             ) : (
                                 <div className="overflow-x-auto rounded-xl border border-border bg-card">
-                                    <table className="w-full min-w-[44rem] text-left text-cuerpo">
+                                    <table className="w-full min-w-[52rem] text-left text-cuerpo">
                                         <caption className="sr-only">
                                             Resultados finales de {puesto.cargo}
                                         </caption>
@@ -319,7 +339,12 @@ export default function Finales({
                                                     Postulante
                                                 </th>
                                                 <th scope="col" className="p-3">
-                                                    Entrevista
+                                                    Curricular (
+                                                    {pesos.curricular} %)
+                                                </th>
+                                                <th scope="col" className="p-3">
+                                                    Entrevista (
+                                                    {pesos.entrevista} %)
                                                 </th>
                                                 <th scope="col" className="p-3">
                                                     Total
@@ -353,6 +378,11 @@ export default function Finales({
                                                     </td>
                                                     <td className="p-3 whitespace-nowrap">
                                                         {puntaje(
+                                                            fila.curricular,
+                                                        )}
+                                                    </td>
+                                                    <td className="p-3 whitespace-nowrap">
+                                                        {puntaje(
                                                             fila.entrevista,
                                                         )}
                                                     </td>
@@ -369,6 +399,18 @@ export default function Finales({
                                                         {
                                                             fila.condicion_etiqueta
                                                         }
+                                                        {fila.reclamo_fundado && (
+                                                            <span className="block text-ayuda font-normal text-muted-foreground">
+                                                                {
+                                                                    fila
+                                                                        .reclamo_fundado
+                                                                        .numero
+                                                                }{' '}
+                                                                fundado: puedes
+                                                                corregir esta
+                                                                evaluación.
+                                                            </span>
+                                                        )}
                                                         {fila.empatado && (
                                                             <span className="block text-ayuda font-normal text-muted-foreground">
                                                                 Empate sin

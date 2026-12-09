@@ -1,6 +1,8 @@
 <?php
 
+use App\Enums\CargoComite;
 use App\Enums\EstadoSustento;
+use App\Enums\Rol;
 use App\Exceptions\ContextoDeTenantNoDefinidoException;
 use App\Jobs\Concerns\ConTenant;
 use App\Jobs\GenerarConstancia;
@@ -138,4 +140,21 @@ it('GenerarConstancia sin tenantId falla cerrado y no genera nada', function () 
     Bus::dispatch(new GenerarConstancia($municipalidad->id, $version->id));
 
     expect($clave())->not->toBeNull();
+});
+
+test('presentar y resolver un reclamo no encolan nada: la petición hace todo el trabajo (feature 006, R-108)', function () {
+    Storage::fake('archivos');
+    $municipalidad = Municipalidad::factory()->create();
+    $convocatoria = convocatoriaEnEvaluacion($municipalidad);
+    $rrhh = miembroDelPanel($convocatoria, Rol::Rrhh, CargoComite::Presidente);
+    $vocal = miembroDelPanel($convocatoria);
+    [$acta, , $noApto] = dosEvaluadasConActa($convocatoria, $rrhh);
+    $publicacion = publicarCurricular($convocatoria, $rrhh, $acta);
+    abrirElPlazoDeReclamos($publicacion);
+
+    Bus::fake();
+    presentarReclamoComo($noApto, $convocatoria, $publicacion)->assertSessionHasNoErrors();
+    resolverReclamoComo($vocal, $convocatoria, reclamoDe($publicacion, $noApto))->assertSessionHasNoErrors();
+
+    Bus::assertNothingDispatched();
 });
