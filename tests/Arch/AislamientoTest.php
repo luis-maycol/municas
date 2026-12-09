@@ -100,12 +100,14 @@ test('withoutGlobalScope(s) solo se usa en BelongsToTenant', function () {
     ]))->toBe([]);
 });
 
-test('el SQL crudo y CURRENT_TIMESTAMP solo aparecen en RelojDeBaseDeDatos, AceptarInvitacion y ConfirmarPostulacion', function () {
+test('el SQL crudo y CURRENT_TIMESTAMP solo aparecen en RelojDeBaseDeDatos, AceptarInvitacion, ConfirmarPostulacion y RegistrarReclamo', function () {
     expect(infractores(['DB::table(', 'DB::select', 'DB::statement(', 'DB::raw(', 'whereRaw(', 'CURRENT_TIMESTAMP'], [
         'app/Services/RelojDeBaseDeDatos.php',
         'app/Actions/Invitaciones/AceptarInvitacion.php',
         // R-84: el INSERT ... SELECT del envío con la hora de la BD y tenant_id explícito.
         'app/Actions/Postulaciones/ConfirmarPostulacion.php',
+        // R-108: el INSERT ... SELECT del reclamo con la hora de la BD y tenant_id explícito (feature 006).
+        'app/Actions/Reclamos/RegistrarReclamo.php',
     ]))->toBe([]);
 });
 
@@ -367,6 +369,73 @@ describe('postulaciones (feature 005)', function () {
             'app/Http/Controllers/Seleccion/*',
             'app/Http/Controllers/ConstanciaPublicaController.php',
             'app/Services/PostulacionesDelPostulante.php',
+            // Feature 006: ni los reclamos ni los resultados publicados se guardan en caché.
+            'app/Actions/Reclamos/*',
+            'app/Actions/Evaluacion/*',
+            'app/Services/ResultadoDelReclamo.php',
+            'app/Services/ResultadosDeEtapa.php',
+            'app/Http/Controllers/ResultadosPublicosController.php',
         ], '/\bCache::\w*/'))->toBe([]);
+    });
+});
+
+/**
+ * Como usosEn(), pero sin exigir que existan archivos: las carpetas de la 006 se llenan por fases.
+ *
+ * @param  list<string>  $rutas
+ * @return list<string>
+ */
+function usosEnLasQueExistan(array $rutas, string $patron): array
+{
+    $usos = [];
+
+    foreach (codigoDeApp() as $archivo => $contenido) {
+        if (! Str::is($rutas, $archivo)) {
+            continue;
+        }
+
+        preg_match_all($patron, $contenido, $coincidencias);
+
+        foreach ($coincidencias[0] as $coincidencia) {
+            $usos[] = "{$archivo}: {$coincidencia}";
+        }
+    }
+
+    return $usos;
+}
+
+describe('evaluación, resultados y reclamos (feature 006)', function () {
+    // Regla 2 y R-100: el candado de la feature es la fila de procesos_seleccion, nunca la convocatoria.
+    test('ninguna escritura de la feature bloquea la convocatoria con lockForUpdate()', function () {
+        expect(usosEnLasQueExistan([
+            'app/Actions/Evaluacion/*',
+            'app/Actions/Reclamos/*',
+            'app/Services/*',
+            'app/Http/Controllers/Seleccion/*',
+            'app/Jobs/*',
+        ], '/(Convocatoria::query\(\)|\$convocatoria->(?!id\b))[^;]*lockForUpdate/s'))->toBe([]);
+    });
+
+    test('lockForUpdate() solo se usa sobre ProcesoSeleccion en las acciones de evaluación y de reclamos', function () {
+        $otros = usosEnLasQueExistan([
+            'app/Actions/Evaluacion/*',
+            'app/Actions/Reclamos/*',
+        ], '/\b(\w+)::query\(\)[^;]*lockForUpdate/s');
+
+        expect(array_values(array_filter($otros, fn (string $uso): bool => ! str_contains($uso, 'ProcesoSeleccion::query()'))))->toBe([]);
+    });
+
+    test('las clases nuevas de la feature no usan now(), Carbon::now() ni sinAislamiento()', function () {
+        expect(usosEnLasQueExistan([
+            'app/Actions/Evaluacion/*',
+            'app/Actions/Reclamos/*',
+            'app/Http/Controllers/Seleccion/*',
+            'app/Http/Controllers/Postulacion/ResultadoController.php',
+            'app/Http/Controllers/ResultadosPublicosController.php',
+            'app/Services/CalculadoraDeResultados.php',
+            'app/Services/ResultadosDeEtapa.php',
+            'app/Services/RenderizadorDePdf.php',
+            'app/Services/GeneradorDeActa.php',
+        ], '/\bnow\(|Carbon::now\(|sinAislamiento\(/'))->toBe([]);
     });
 });

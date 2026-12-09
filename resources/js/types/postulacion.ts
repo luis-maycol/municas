@@ -172,6 +172,79 @@ export type FilaDeMisPostulaciones = {
     ultimo_envio_en: string | null;
     version_vigente: { numero: number; constancia_lista: boolean } | null;
     sustentos_rechazados: number;
+    /** Resultado de la última etapa publicada; `null` si todavía no se publicó nada. */
+    resultado?: ResumenDeResultado | null;
+};
+
+export type ResumenDeResultado = {
+    etapa: string;
+    etapa_etiqueta: string;
+    resultado: string;
+    resultado_etiqueta: string;
+    plazo_abierto: boolean;
+    plazo_fin_en: string | null;
+    reclamo_pendiente: boolean;
+};
+
+export type DetalleDeResultado = {
+    requisitos: {
+        requisito_id: number;
+        grupo: string;
+        texto: string;
+        cumple: boolean | null;
+        observacion: string | null;
+    }[];
+    bonificaciones: {
+        tipo: string;
+        aceptada: boolean;
+        observacion: string | null;
+    }[];
+};
+
+/** El reclamo del postulante tal como se le muestra (FR-030, FR-031). */
+export type ReclamoDelPostulante = {
+    id: number;
+    numero: string;
+    texto: string | null;
+    presentado_en: string;
+    estado: 'presentado' | 'fundado' | 'infundado';
+    estado_etiqueta: string;
+    respuesta: string | null;
+    resuelto_en: string | null;
+};
+
+export type EtapaDeMisResultados =
+    | { etapa: string; etiqueta: string; publicada: false }
+    | {
+          etapa: string;
+          etiqueta: string;
+          publicada: true;
+          publicacion_id: number;
+          publicacion: {
+              numero: number;
+              publicada_en: string;
+              actualizada: boolean;
+          };
+          resultado: string;
+          resultado_etiqueta: string;
+          publico: Record<string, unknown>;
+          detalle: DetalleDeResultado;
+          plazo: {
+              inicio: string | null;
+              fin: string | null;
+              abierto: boolean;
+          };
+          puede_reclamar: boolean;
+          reclamo: ReclamoDelPostulante | null;
+          reclamos_anteriores: ReclamoDelPostulante[];
+      };
+
+export type PropsDeMisResultados = {
+    municipalidad: { slug: string; razon_social: string };
+    convocatoria: { id: number; codigo: string };
+    codigo: string;
+    etapas: EtapaDeMisResultados[];
+    hora_servidor: string;
 };
 
 export type PropsDelAsistente = {

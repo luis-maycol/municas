@@ -41,6 +41,10 @@
         <x-inertia::head>
             {{-- Sin SSR, las páginas de error llevan su título y su explicación desde el servidor --}}
             <title>{{ $page['props']['paginaDeError']['titulo'] ?? config('app.name', 'MuniCAS') }}</title>
+            {{-- Resultados con nombres: ningún buscador los indexa, ni siquiera antes de que cargue React (FR-028) --}}
+            @if ($page['component'] === 'portal/resultados')
+                <meta name="robots" content="noindex, nofollow" data-inertia="robots">
+            @endif
             @isset($page['props']['paginaDeError']['explicacion'])
                 <meta name="description" content="{{ $page['props']['paginaDeError']['explicacion'] }}">
             @endisset

@@ -8,7 +8,6 @@ use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
 use BaconQrCode\Renderer\RendererStyle\RendererStyle;
 use BaconQrCode\Writer;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Str;
 
 /**
@@ -24,31 +23,16 @@ use Illuminate\Support\Str;
  */
 class GeneradorDeConstancia
 {
-    /**
-     * @var array<string, bool|string>
-     */
-    private const array OPCIONES = [
-        'isRemoteEnabled' => false,
-        'isPhpEnabled' => false,
-        'isJavascriptEnabled' => false,
-        // Solo los glifos usados: unos 40 KB en lugar de más de 1 MB por constancia (R-92).
-        'isFontSubsettingEnabled' => true,
-        'defaultFont' => 'DejaVu Sans',
-        'defaultPaperSize' => 'a4',
-        'defaultPaperOrientation' => 'portrait',
-    ];
-
     /** Largo máximo de cada texto variable, para que todo quepa en una página. */
     private const array LARGOS = ['municipalidad' => 120, 'convocatoria' => 80, 'puesto' => 120, 'nombres' => 100];
 
     private const int LADO_DEL_QR = 160;
 
+    public function __construct(private readonly RenderizadorDePdf $renderizador) {}
+
     public function pdf(VersionPostulacion $version): string
     {
-        return Pdf::setOption(self::OPCIONES)
-            ->loadHTML($this->html($version))
-            ->setPaper('a4', 'portrait')
-            ->output();
+        return $this->renderizador->pdf($this->html($version));
     }
 
     public function html(VersionPostulacion $version): string

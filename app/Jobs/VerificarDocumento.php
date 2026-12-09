@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Enums\EstadoDocumento;
 use App\Enums\TipoDocumento;
 use App\Jobs\Concerns\ConTenant;
+use App\Models\Acta;
 use App\Models\DocumentoConvocatoria;
 use App\Services\AlmacenDeDocumentos;
 use App\Services\Auditor;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Verifica un documento subido directo al almacenamiento (FR-015, R-67, Regla 4): tamaño real
- * de hasta `documento_max_bytes`, primeros bytes `%PDF-` y SHA-256 con `InspectorDePdf`, que lee
+ * de hasta `documento_max_bytes` (`acta_max_bytes` para el escaneo del acta), primeros bytes `%PDF-` y SHA-256 con `InspectorDePdf`, que lee
  * el objeto por partes (R-87). Corre en la cola `cola_verificacion` (R-94).
  * Lo marca `verificado` o `rechazado` con su motivo (y borra el objeto rechazado). Si reemplaza a
  * otro documento, o son bases nuevas, marca el anterior `reemplazado_en` en la misma
@@ -59,7 +60,7 @@ class VerificarDocumento implements ShouldDispatchAfterCommit, ShouldQueue
         }
 
         $tamano = $almacen->tamano($documento->clave);
-        $maximo = (int) config('municas.documento_max_bytes');
+        $maximo = (int) config($documento->tipo === TipoDocumento::ActaFirmada ? 'municas.acta_max_bytes' : 'municas.documento_max_bytes');
 
         if ($tamano === null) {
             $this->rechazar($documento, 'El archivo no llegó al almacenamiento. Hay que subirlo otra vez.', $almacen, $auditor);
@@ -102,9 +103,28 @@ class VerificarDocumento implements ShouldDispatchAfterCommit, ShouldQueue
                     'tamano_bytes' => $tamano,
                 ], $this->tenantId, sinActor: true);
 
-                $catalogo->invalidarConvocatoria($documento->convocatoria);
+                if ($documento->tipo === TipoDocumento::ActaFirmada) {
+                    $this->auditarEscaneo($documento, $inspeccion->sha256, $auditor);
+                } else {
+                    $catalogo->invalidarConvocatoria($documento->convocatoria);
+                }
             }
         });
+    }
+
+    /**
+     * El escaneo firmado de un acta ya verificado (R-105): queda en la auditoría con su SHA-256.
+     * No toca la caché del portal, porque el escaneo nunca es público (FR-023).
+     */
+    private function auditarEscaneo(DocumentoConvocatoria $documento, string $sha256, Auditor $auditor): void
+    {
+        $acta = Acta::query()->where('escaneo_documento_id', $documento->id)->useWritePdo()->first();
+
+        $auditor->registrar('acta.escaneo_verificado', $acta ?? $documento->convocatoria, [
+            'documento_id' => $documento->id,
+            'acta_id' => $acta?->id,
+            'sha256' => $sha256,
+        ], $this->tenantId, sinActor: true);
     }
 
     /**

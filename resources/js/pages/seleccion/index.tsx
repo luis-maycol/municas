@@ -3,6 +3,7 @@ import EstadoDeLaConvocatoria from '@/components/convocatorias/estado-convocator
 import { Button } from '@/components/ui/button';
 import { finDePlazoCorto } from '@/lib/fecha';
 import { index } from '@/routes/seleccion';
+import { index as evaluacion } from '@/routes/seleccion/evaluacion';
 import { index as postulaciones } from '@/routes/seleccion/postulaciones';
 import type { ConvocatoriaDeSeleccion } from '@/types/seleccion';
 
@@ -88,6 +89,21 @@ export default function Seleccion({
                                                 })}
                                             >
                                                 Ver postulaciones
+                                                <span className="sr-only">
+                                                    {' '}
+                                                    de {convocatoria.codigo}
+                                                </span>
+                                            </Link>
+                                        </Button>
+                                        <Button variant="outline" asChild>
+                                            <Link
+                                                href={evaluacion({
+                                                    municipalidad: slug,
+                                                    convocatoria:
+                                                        convocatoria.id,
+                                                })}
+                                            >
+                                                Evaluación
                                                 <span className="sr-only">
                                                     {' '}
                                                     de {convocatoria.codigo}

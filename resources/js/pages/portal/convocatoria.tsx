@@ -205,6 +205,22 @@ export default function PortalConvocatoria({
                     municipalidad={convocatoria.municipalidad}
                 />
 
+                {convocatoria.tiene_resultados && (
+                    <div>
+                        <Button asChild size="lg" variant="outline">
+                            <Link
+                                href={portal.resultados.show({
+                                    municipalidad:
+                                        convocatoria.municipalidad.slug,
+                                    convocatoria: convocatoria.id,
+                                })}
+                            >
+                                Ver resultados
+                            </Link>
+                        </Button>
+                    </div>
+                )}
+
                 {(miPostulacion !== null || puedePostular) && (
                     <div>
                         <Button asChild size="lg">

@@ -1,12 +1,16 @@
 <?php
 
+use App\Enums\CargoComite;
 use App\Enums\EstadoMunicipalidad;
 use App\Enums\EstadoSustento;
+use App\Enums\Rol;
 use App\Models\Convocatoria;
+use App\Models\Evaluacion;
 use App\Models\Municipalidad;
 use App\Models\Postulacion;
 use App\Models\Postulante;
 use App\Models\Sustento;
+use App\Models\User;
 use App\Services\MunicipalidadActual;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -222,4 +226,46 @@ test('sin ninguna versión enviada no hay expediente', function () {
 
     expect($props)->toHaveKey('expediente')
         ->and($props['expediente'])->toBeNull();
+});
+
+/**
+ * Convocatoria en evaluación de una municipalidad nueva y su RRHH miembro del comité.
+ *
+ * @return array{0: Convocatoria, 1: User}
+ */
+function convocatoriaEnEvaluacionConRrhh(): array
+{
+    $convocatoria = convocatoriaEnEvaluacion(Municipalidad::factory()->create());
+
+    return [$convocatoria, miembroDelPanel($convocatoria, Rol::Rrhh, CargoComite::Presidente)];
+}
+
+test('agrega el resumen de la última etapa publicada con su plazo de reclamos (FR-027)', function () {
+    [$convocatoria, $rrhh] = convocatoriaEnEvaluacionConRrhh();
+    [$acta, $apto] = dosEvaluadasConActa($convocatoria, $rrhh);
+
+    expect(filasDeMisPostulaciones($apto)[0]['resultado'])->toBeNull();
+
+    $publicacion = publicarCurricular($convocatoria, $rrhh, $acta);
+    $fila = filasDeMisPostulaciones($apto)[0];
+
+    expect($fila['resultado'])->toBe([
+        'etapa' => 'curricular',
+        'etapa_etiqueta' => 'Evaluación curricular',
+        'resultado' => 'apta',
+        'resultado_etiqueta' => 'Apto',
+        'plazo_abierto' => false,
+        'plazo_fin_en' => $publicacion->reclamos_fin_en->utc()->format('Y-m-d\TH:i:s.u\Z'),
+        'reclamo_pendiente' => false,
+    ]);
+});
+
+test('el resumen sale de lo congelado: corregir una marca después de publicar no lo cambia', function () {
+    [$convocatoria, $rrhh] = convocatoriaEnEvaluacionConRrhh();
+    [$acta, $apto] = dosEvaluadasConActa($convocatoria, $rrhh);
+    publicarCurricular($convocatoria, $rrhh, $acta);
+
+    enContextoGlobal(fn () => Evaluacion::query()->update(['estado_curricular' => 'no_apta']));
+
+    expect(filasDeMisPostulaciones($apto)[0]['resultado']['resultado'])->toBe('apta');
 });

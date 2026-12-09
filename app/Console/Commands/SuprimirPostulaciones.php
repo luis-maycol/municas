@@ -2,8 +2,13 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\EstadoReclamo;
 use App\Models\Aceptacion;
+use App\Models\Evaluacion;
+use App\Models\MarcaRequisito;
 use App\Models\Postulacion;
+use App\Models\Reclamo;
+use App\Models\ResultadoPublicado;
 use App\Models\Sustento;
 use App\Models\VersionPostulacion;
 use App\Services\AlmacenDeDocumentos;
@@ -102,6 +107,7 @@ class SuprimirPostulaciones extends Command
 
             $this->suprimirSustentos($postulacion, $reloj, $almacen);
             $this->suprimirVersiones($postulacion, $almacen);
+            $this->suprimirResultadosYReclamos($postulacion);
 
             Postulacion::query()
                 ->where('tenant_id', $postulacion->tenant_id)
@@ -129,6 +135,36 @@ class SuprimirPostulaciones extends Command
         $sustentos()->whereNull('borrado_en')->update(['borrado_en' => $reloj->expresionAhora()]);
         // El nombre del archivo suele llevar el del postulante.
         $sustentos()->update(['nombre' => self::NOMBRE_DE_SUSTENTO]);
+    }
+
+    /**
+     * Vacía lo que identifica o cuenta algo personal de la evaluación (R-114): los nombres y el
+     * detalle de lo publicado, el texto y la respuesta de los reclamos y las observaciones de las
+     * marcas. Conserva el código, el DNI parcial, los puntajes y la condición, porque el orden de
+     * mérito publicado debe seguir siendo comprobable; las actas y los escaneos no se tocan. Los
+     * `CHECK` de la BD exigen respuesta en un reclamo resuelto y observación en una marca que no
+     * cumple, así que ahí queda la cadena vacía.
+     */
+    private function suprimirResultadosYReclamos(Postulacion $postulacion): void
+    {
+        ResultadoPublicado::query()
+            ->where('tenant_id', $postulacion->tenant_id)
+            ->where('postulacion_id', $postulacion->id)
+            ->update(['nombres' => null, 'detalle' => null]);
+
+        $reclamos = fn (): Builder => Reclamo::query()
+            ->where('tenant_id', $postulacion->tenant_id)
+            ->where('postulacion_id', $postulacion->id);
+
+        $reclamos()->update(['texto' => null]);
+        $reclamos()->where('estado', EstadoReclamo::Presentado)->update(['respuesta' => null]);
+        $reclamos()->where('estado', '!=', EstadoReclamo::Presentado)->update(['respuesta' => '']);
+
+        MarcaRequisito::query()
+            ->where('tenant_id', $postulacion->tenant_id)
+            ->whereIn('evaluacion_id', Evaluacion::query()->where('tenant_id', $postulacion->tenant_id)->where('postulacion_id', $postulacion->id)->select('id'))
+            ->whereNotNull('observacion')
+            ->update(['observacion' => '']);
     }
 
     private function suprimirVersiones(Postulacion $postulacion, AlmacenDeDocumentos $almacen): void

@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -52,6 +53,8 @@ use Illuminate\Support\Carbon;
  * @property-read Puesto|null $puestoVigente
  * @property-read VersionPostulacion|null $versionVigente
  * @property-read Collection<int, VersionPostulacion> $versiones
+ * @property-read Evaluacion|null $evaluacion
+ * @property-read Collection<int, Reclamo> $reclamos
  * @property-read Collection<int, Sustento> $sustentos
  */
 #[Table('postulaciones')]
@@ -187,6 +190,22 @@ class Postulacion extends Model
     public function versionVigente(): BelongsTo
     {
         return $this->belongsTo(VersionPostulacion::class, 'version_vigente_id');
+    }
+
+    /**
+     * @return HasOne<Evaluacion, $this>
+     */
+    public function evaluacion(): HasOne
+    {
+        return $this->hasOne(Evaluacion::class);
+    }
+
+    /**
+     * @return HasMany<Reclamo, $this>
+     */
+    public function reclamos(): HasMany
+    {
+        return $this->hasMany(Reclamo::class);
     }
 
     /**

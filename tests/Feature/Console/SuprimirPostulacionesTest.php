@@ -1,10 +1,14 @@
 <?php
 
 use App\Models\Aceptacion;
+use App\Models\Acta;
 use App\Models\Convocatoria;
 use App\Models\Municipalidad;
 use App\Models\Postulacion;
 use App\Models\Postulante;
+use App\Models\Publicacion;
+use App\Models\Reclamo;
+use App\Models\ResultadoPublicado;
 use App\Models\Sustento;
 use App\Models\VersionPostulacion;
 use App\Services\MunicipalidadActual;
@@ -210,4 +214,34 @@ test('se ejecuta cada día', function () {
 
     expect($evento?->expression)->toBe('15 4 * * *')
         ->and($evento?->timezone)->toBe('America/Lima');
+});
+
+test('suprime los nombres y el detalle de lo publicado y el texto de los reclamos, conservando código y puntajes', function () {
+    $publicacion = enContextoGlobal(fn () => Publicacion::factory()->de($this->convocatoria)->conPlazo(horaDeLaBd()->subHour(), horaDeLaBd()->addHour())->create());
+    $resultado = enContextoGlobal(fn () => ResultadoPublicado::factory()->de($publicacion, $this->postulacion)->create(['nombres' => 'Ana Quispe Huamán', 'detalle' => ['curricular' => 'Cumple']]));
+    $reclamo = crearReclamoDe($this->postulante, $publicacion, ['texto' => 'Mi título figura como no válido.'], 'infundado');
+    $segunda = enContextoGlobal(fn () => Publicacion::factory()->de($this->convocatoria)->conPlazo(horaDeLaBd()->subHour(), horaDeLaBd()->addHour())->create([
+        'numero' => 2,
+        'acta_id' => Acta::factory()->de($this->convocatoria)->create(['numero' => 2])->id,
+    ]));
+    $pendiente = crearReclamoDe($this->postulante, $segunda, ['texto' => 'Otro reclamo.'], null);
+
+    anonimizarCuenta($this->postulante);
+    plazoVencido($this->convocatoria);
+    suprimir();
+
+    $resultado = consultarSinAislamiento(fn () => ResultadoPublicado::query()->findOrFail($resultado->id));
+    $reclamo = consultarSinAislamiento(fn () => Reclamo::query()->findOrFail($reclamo->id));
+    $pendiente = consultarSinAislamiento(fn () => Reclamo::query()->findOrFail($pendiente->id));
+
+    expect($resultado->nombres)->toBeNull()
+        ->and($resultado->detalle)->toBeNull()
+        ->and($resultado->codigo)->toBe($this->postulacion->codigo)
+        ->and($resultado->resultado)->toBe('apta')
+        ->and($reclamo->texto)->toBeNull()
+        ->and($reclamo->respuesta)->toBe('')
+        ->and($reclamo->estado->value)->toBe('infundado')
+        ->and($pendiente->texto)->toBeNull()
+        ->and($pendiente->respuesta)->toBeNull()
+        ->and($pendiente->estado->value)->toBe('presentado');
 });

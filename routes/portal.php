@@ -3,6 +3,7 @@
 use App\Http\Controllers\ConstanciaPublicaController;
 use App\Http\Controllers\DocumentoPublicoController;
 use App\Http\Controllers\PortalController;
+use App\Http\Controllers\ResultadosPublicosController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -31,6 +32,11 @@ Route::where(['municipalidad' => '[a-z0-9-]{3,40}', 'convocatoria' => '[0-9]+', 
         ->where('codigo', '[0-9A-HJKMNP-TV-Z]{10}')
         ->middleware(['municipalidad', 'leer.primary', 'throttle:30,1', 'sin.cache'])
         ->name('constancias.show');
+
+    // Resultados publicados (FR-025, FR-028, R-107): sin sesión, del Primary, sin caché y sin indexar.
+    Route::get('{municipalidad}/convocatorias/{convocatoria}/resultados', [ResultadosPublicosController::class, 'show'])
+        ->middleware(['municipalidad', 'sin.indexar', 'sin.cache', 'leer.primary', 'throttle:60,1'])
+        ->name('resultados.show');
 
     // Página de cada municipalidad (FR-033): la última, para que no tape ninguna ruta de primer nivel.
     Route::get('{municipalidad}', [PortalController::class, 'municipalidad'])->name('municipalidad');

@@ -29,6 +29,7 @@ final readonly class ResumenDePostulacion
         public ?int $numeroVigente,
         public bool $constanciaLista,
         public int $sustentosRechazados,
+        public ?ResultadoDeLaUltimaEtapa $resultado = null,
     ) {}
 
     /**
@@ -60,6 +61,7 @@ final readonly class ResumenDePostulacion
                 ? null
                 : ['numero' => $this->numeroVigente, 'constancia_lista' => $this->constanciaLista],
             'sustentos_rechazados' => $this->sustentosRechazados,
+            'resultado' => $this->resultado?->aProps(),
         ];
     }
 }
