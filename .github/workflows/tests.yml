@@ -146,12 +146,18 @@ jobs:
         if: always()
         run: rm -f ~/.ssh/municas_deploy
 
-  # Workers de Cloudflare (spec 003: FR-025; research R-57). Preparado e inactivo: sin una
-  # configuración de wrangler en workers/, los pasos se saltan. No usa D1 ni toca package.json.
+  # Workers de Cloudflare (spec 003: FR-025, R-57; feature 007: R-125). Despliega cada carpeta de
+  # workers/ con configuración de wrangler (hoy, workers/asistente). Sin configuración, o sin los
+  # secretos CLOUDFLARE_API_TOKEN y CLOUDFLARE_ACCOUNT_ID en el repositorio, los pasos se saltan y
+  # el job queda en verde: la rama se puede fusionar sin desplegar el Worker. No usa D1 ni toca
+  # package.json.
   workers:
     needs: ci
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
     steps:
       - name: Checkout code
@@ -163,20 +169,23 @@ jobs:
         if: hashFiles('workers/**/wrangler.toml', 'workers/**/wrangler.json', 'workers/**/wrangler.jsonc') == ''
         run: echo "No hay configuración de wrangler en workers/, no se despliega ningún Worker."
 
+      - name: Sin secretos de Cloudflare
+        if: hashFiles('workers/**/wrangler.toml', 'workers/**/wrangler.json', 'workers/**/wrangler.jsonc') != '' && env.CLOUDFLARE_API_TOKEN == ''
+        run: echo "::warning::Falta el secreto CLOUDFLARE_API_TOKEN del repositorio; no se despliega ningún Worker."
+
       - name: Setup Node
-        if: hashFiles('workers/**/wrangler.toml', 'workers/**/wrangler.json', 'workers/**/wrangler.jsonc') != ''
+        if: hashFiles('workers/**/wrangler.toml', 'workers/**/wrangler.json', 'workers/**/wrangler.jsonc') != '' && env.CLOUDFLARE_API_TOKEN != ''
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
 
+      # Versión exacta de wrangler (sin ^ ni latest): el binding de Rate Limiting del asistente
+      # (`ratelimits`) exige wrangler 4.36.0 o posterior (R-125).
       - name: Desplegar Workers con wrangler
-        if: hashFiles('workers/**/wrangler.toml', 'workers/**/wrangler.json', 'workers/**/wrangler.jsonc') != ''
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        if: hashFiles('workers/**/wrangler.toml', 'workers/**/wrangler.json', 'workers/**/wrangler.jsonc') != '' && env.CLOUDFLARE_API_TOKEN != ''
         run: |
           find workers -name 'wrangler.toml' -o -name 'wrangler.json' -o -name 'wrangler.jsonc' \
             | xargs -r -n 1 dirname | sort -u | while read -r carpeta; do
-              echo "Desplegando ${carpeta}"
-              (cd "${carpeta}" && npx --yes wrangler@4.20.0 deploy)
+              echo "Desplegando ${carpeta} con wrangler 4.172.1"
+              (cd "${carpeta}" && npx --yes wrangler@4.172.1 deploy)
             done

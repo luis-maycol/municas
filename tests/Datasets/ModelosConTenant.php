@@ -3,10 +3,12 @@
 use App\Enums\CargoComite;
 use App\Enums\ClaveTextoLegal;
 use App\Enums\Rol;
+use App\Enums\TipoAviso;
 use App\Enums\TipoEtapaEvaluacion;
 use App\Models\Aceptacion;
 use App\Models\Acta;
 use App\Models\Auditoria;
+use App\Models\AvisoEnviado;
 use App\Models\ComiteMiembro;
 use App\Models\Comunicado;
 use App\Models\Convocatoria;
@@ -323,6 +325,22 @@ dataset('modelos_con_tenant', [
                 'convocatoria_id' => $anterior->convocatoria_id,
                 'publicacion_id' => $anterior->publicacion_id,
                 'postulacion_id' => $otra->id,
+            ]);
+        }),
+    ],
+    // Feature 007 (R-119). La nueva es otro tipo de aviso de la misma postulación (UNIQUE por
+    // postulación, tipo y referencia).
+    'AvisoEnviado' => [
+        AvisoEnviado::class,
+        fn (Municipalidad $municipalidad): AvisoEnviado => AvisoEnviado::factory()->create(['tenant_id' => $municipalidad->id]),
+        fn (): AvisoEnviado => app(MunicipalidadActual::class)->sinAislamiento(function (): AvisoEnviado {
+            $anterior = AvisoEnviado::query()->orderBy('id')->firstOrFail();
+
+            return AvisoEnviado::factory()->make([
+                'tenant_id' => null,
+                'postulacion_id' => $anterior->postulacion_id,
+                'tipo' => TipoAviso::ConvocatoriaConcluida,
+                'referencia' => $anterior->postulacion->convocatoria_id,
             ]);
         }),
     ],

@@ -7,7 +7,9 @@ use App\Enums\EstadoReclamo;
 use App\Models\Convocatoria;
 use App\Models\Reclamo;
 use App\Models\User;
+use App\Notifications\ReclamoResuelto;
 use App\Services\Auditor;
+use App\Services\CuentasDePostulantes;
 use App\Services\RelojDeBaseDeDatos;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -26,6 +28,7 @@ class ResolverReclamo
         private readonly GuardaDeEvaluacion $guarda,
         private readonly RelojDeBaseDeDatos $reloj,
         private readonly Auditor $auditor,
+        private readonly CuentasDePostulantes $cuentas,
     ) {}
 
     /**
@@ -62,6 +65,8 @@ class ResolverReclamo
                 'codigo' => $resuelto->postulacion->codigo,
                 'estado' => $estado->value,
             ]);
+
+            $this->cuentas->cuentaDe($resuelto->postulacion)?->notify(new ReclamoResuelto($resuelto->tenant_id, $resuelto->postulacion_id, $resuelto->id));
 
             return $resuelto;
         });

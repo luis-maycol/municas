@@ -11,9 +11,11 @@ use App\Models\Convocatoria;
 use App\Models\Municipalidad;
 use App\Models\Postulacion;
 use App\Models\VersionPostulacion;
+use App\Notifications\PostulacionRecibida;
 use App\Services\AceptacionDeclarada;
 use App\Services\Auditor;
 use App\Services\CompletitudDelEnvio;
+use App\Services\CuentasDePostulantes;
 use App\Services\DatosDeConstancia;
 use App\Services\DeclaracionRequerida;
 use App\Services\HuellaDeExpediente;
@@ -71,6 +73,7 @@ class ConfirmarPostulacion
         private readonly FirmadorDocumental $firmador,
         private readonly RelojDeBaseDeDatos $reloj,
         private readonly Auditor $auditor,
+        private readonly CuentasDePostulantes $cuentas,
     ) {}
 
     /**
@@ -230,7 +233,8 @@ class ConfirmarPostulacion
     }
 
     /**
-     * Sustentos de la versión, estado de la postulación, auditoría y constancia en cola.
+     * Sustentos de la versión, estado de la postulación, auditoría, constancia en cola y, solo en el
+     * primer envío, el aviso «Postulación recibida» (feature 007, FR-001), encolado después del commit.
      */
     private function registrarVersion(Postulacion $postulacion, VersionPostulacion $version): void
     {
@@ -264,6 +268,10 @@ class ConfirmarPostulacion
         $this->auditarEnvio($postulacion, $version, $anterior);
 
         GenerarConstancia::dispatch($postulacion->tenant_id, $version->id);
+
+        if ($anterior === 0) {
+            $this->cuentas->cuentaDe($postulacion)?->notify(new PostulacionRecibida($postulacion->tenant_id, $postulacion->id));
+        }
     }
 
     /**

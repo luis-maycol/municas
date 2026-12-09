@@ -32,6 +32,7 @@ Registro de que un aviso se reclamó y, luego, se envió (R-119). Sin contenido 
 
 - `UNIQUE (postulacion_id, tipo, referencia)` — la garantía de FR-010 (Principio IV).
 - `INDEX (tenant_id, tipo, referencia)` — consultas de pruebas y de soporte («¿a quiénes les llegó el aviso de esta publicación?»).
+- `INDEX (notificacion_id)` — el `UPDATE` de `RegistroDeAvisos::marcarEnviado()` (listener de `NotificationSent`) busca la fila por el UUID de la notificación; sin el índice recorrería la tabla en cada correo enviado.
 
 Sin `updated_at`: la única actualización es `enviado_en`. Sin Policy ni controlador: no se expone por HTTP. Entra al dataset `modelos_con_tenant` (aislamiento) y tiene fábrica con los estados `reclamado()` y `enviado()`.
 

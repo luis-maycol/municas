@@ -268,7 +268,8 @@ test('el Súper Admin no puede aprobarla mientras siga abierta y ve el motivo', 
         ->and(Postulante::query()->findOrFail($this->postulante->id)->dni)->toBe('45678912')
         ->and(postulacionDe($this->postulante, $this->enBorrador))->not->toBeNull();
     Storage::disk('archivos')->assertExists(array_column(sustentosGuardados($borrador), 'clave'));
-    Notification::assertNothingSentTo($this->postulante->user);
+    // Enviar la postulación sí manda «Postulación recibida» (feature 007); lo que no sale es la resolución.
+    Notification::assertNotSentTo($this->postulante->user, EliminacionCuentaResuelta::class);
     Notification::assertSentOnDemandTimes(EliminacionCuentaResuelta::class, 0);
 });
 

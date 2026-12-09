@@ -44,18 +44,18 @@ description: 'Lista de tareas de la feature 007: notificaciones por correo y asi
 
 **Purpose**: configuración, CI y tipado del Worker.
 
-- [ ] T578 [P] Ampliar `config/municas.php` con un bloque comentado «Avisos y asistente virtual (feature 007)» y `.env.example` (R-122, R-123, R-128, data-model):
+- [x] T578 [P] Ampliar `config/municas.php` con un bloque comentado «Avisos y asistente virtual (feature 007)» y `.env.example` (R-122, R-123, R-128, data-model):
     - `asistente_url = env('MUNICAS_ASISTENTE_URL')`: **nula por defecto**. Nula o vacía significa que no hay botón.
     - `asistente_cache_segundos = 300`.
     - `asistente_max_convocatorias = 50`.
     - Agregar `'asistente'` a `slugs_reservados`, con un comentario: la ruta del borde `municas.online/asistente/*` taparía esa municipalidad.
     - En `.env.example`, agregar `MUNICAS_ASISTENTE_URL=` vacía con un comentario: «en producción, /asistente/preguntar; vacía apaga el asistente».
     - En `tests/Arch/SlugsReservadosTest.php`, agregar una prueba: `asistente` está en `slugs_reservados` aunque no sea una ruta de Laravel, porque la ocupa la ruta del Worker en el borde. `tests/Unit/Rules/SlugMunicipalidadTest.php` ya recorre todos los reservados, así que la regla lo rechaza sin cambios.
-- [ ] T579 [P] Actualizar el job `workers` de `.github/workflows/tests.yml` (R-125, pedido del usuario):
+- [x] T579 [P] Actualizar el job `workers` de `.github/workflows/tests.yml` (R-125, pedido del usuario):
     - **Versión exacta de wrangler ≥ 4.36.0**: consultar `npm view wrangler version` y reemplazar `wrangler@4.20.0` por esa versión **exacta** (sin `^` ni `latest`), con un comentario que explique que el binding de Rate Limiting exige 4.36 o posterior.
     - **Guarda de secretos**: exponer `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` en el `env` del job. Agregar un paso «Sin secretos de Cloudflare» que solo imprima un aviso cuando haya `wrangler.jsonc` y `env.CLOUDFLARE_API_TOKEN == ''`, y condicionar `Setup Node` y `Desplegar Workers con wrangler` a que **haya** configuración **y** token. Así el merge queda verde sin secretos y el Worker simplemente no se despliega.
     - Actualizar el comentario de cabecera del job.
-- [ ] T580 [P] Agregar `"workers/asistente/src/**/*.ts"` al `include` de `tsconfig.json` (R-127), para que `tsc --noEmit` y Oxlint revisen el Worker y sus pruebas. Crear `workers/asistente/src/tipos.ts` con las declaraciones mínimas que usan el Worker y sus pruebas:
+- [x] T580 [P] Agregar `"workers/asistente/src/**/*.ts"` al `include` de `tsconfig.json` (R-127), para que `tsc --noEmit` y Oxlint revisen el Worker y sus pruebas. Crear `workers/asistente/src/tipos.ts` con las declaraciones mínimas que usan el Worker y sus pruebas:
     - `interface Ai { run(modelo: string, entrada: unknown, opciones?: { rejectIfBusy?: boolean }): Promise<unknown> }`
     - `interface RateLimit { limit(opciones: { key: string }): Promise<{ success: boolean }> }`
     - `interface Entorno { AI: Ai; LIMITE_MINUTO: RateLimit; LIMITE_RAFAGA: RateLimit; MODELO: string; RUTA_CONTEXTO: string; URL_CONTEXTO?: string }`
@@ -82,7 +82,7 @@ description: 'Lista de tareas de la feature 007: notificaciones por correo y asi
 
 > **Escribir primero; deben fallar (rojo) hasta T588 a T596.**
 
-- [ ] T581 [P] [US1] Crear `tests/Feature/Avisos/IdempotenciaTest.php` (FR-010, FR-011, SC-001, R-119):
+- [x] T581 [P] [US1] Crear `tests/Feature/Avisos/IdempotenciaTest.php` (FR-010, FR-011, SC-001, R-119):
     - `RegistroDeAvisos::reclamar()` con el mismo UUID dos veces ⇒ `true` las dos (reintento) mientras `enviado_en` sea nulo.
     - Con otro UUID para el mismo `(postulacion_id, tipo, referencia)` ⇒ `false`.
     - Tras `marcarEnviado()` ⇒ `false` incluso con el mismo UUID.
@@ -90,11 +90,11 @@ description: 'Lista de tareas de la feature 007: notificaciones por correo y asi
     - Disparar `NotificationSent` con un `AvisoAlPostulante` marca `enviado_en` con la hora de la BD; con otra notificación no toca nada.
     - La fila no guarda correo ni contenido: solo las columnas de data-model.
     - Agregar `AvisoEnviado` a `tests/Datasets/ModelosConTenant.php` (aislamiento, Principio I).
-- [ ] T582 [P] [US1] Crear `tests/Feature/Avisos/PostulacionRecibidaTest.php` (FR-001, FR-008):
+- [x] T582 [P] [US1] Crear `tests/Feature/Avisos/PostulacionRecibidaTest.php` (FR-001, FR-008):
     - El primer envío confirmado por `ConfirmarPostulacion` ⇒ `assertSentTo` el `User` del postulante, una vez, con `PostulacionRecibida` (`tenantId` y `postulacionId` correctos).
     - La misma revisión repetida ⇒ ninguno nuevo; una corrección (`anterior > 0`) ⇒ ninguno nuevo; un reenvío tras retirar ⇒ ninguno nuevo.
     - Un envío rechazado por plazo (fin = hora de la BD) ⇒ ninguno.
-- [ ] T583 [P] [US1] Crear `tests/Feature/Avisos/ResultadosPublicadosTest.php` (FR-002, FR-003, R-120):
+- [x] T583 [P] [US1] Crear `tests/Feature/Avisos/ResultadosPublicadosTest.php` (FR-002, FR-003, R-120):
     - Primera publicación curricular ⇒ un aviso por fila de `resultados_publicados`.
     - Primera publicación de finales ⇒ también a los «No apto» (`puede_reclamar = false`).
     - Republicación con una corrección ⇒ solo a la postulación con `puede_reclamar = true`.
@@ -102,61 +102,61 @@ description: 'Lista de tareas de la feature 007: notificaciones por correo y asi
     - Llamar de nuevo a `PublicarEtapa` con la misma acta (devuelve la existente) ⇒ ninguno nuevo.
     - Postulaciones de otra convocatoria y de otra municipalidad ⇒ ninguno.
     - El texto incluye «del dd/mm/aaaa HH:mm al dd/mm/aaaa HH:mm:59 (hora de Lima)» cuando hay plazo, y lo omite si no lo hay.
-- [ ] T584 [P] [US1] Crear `tests/Feature/Avisos/ReclamoResueltoTest.php` (FR-004):
+- [x] T584 [P] [US1] Crear `tests/Feature/Avisos/ReclamoResueltoTest.php` (FR-004):
     - Resolver «fundado» y otro «infundado» ⇒ un `ReclamoResuelto` a quien reclamó, con `numeroVisible()`, la etapa y el sentido en el texto, **sin** la respuesta.
     - Un segundo intento de resolver el mismo reclamo (`YA_RESUELTO`) ⇒ ninguno nuevo.
-- [ ] T585 [P] [US1] Crear `tests/Feature/Avisos/ConvocatoriaConcluidaTest.php` (FR-005):
+- [x] T585 [P] [US1] Crear `tests/Feature/Avisos/ConvocatoriaConcluidaTest.php` (FR-005):
     - `ConcluirConvocatoria` ⇒ un aviso por postulación `enviada`, con «Finalizada»; las retiradas no reciben.
     - `DeclararDesierta` con aptas 0 ⇒ un aviso por postulación enviada, con «Desierta».
     - `DeclararDesierta` sin postulaciones enviadas ⇒ ninguno.
     - Correr dos veces `AvisarConvocatoriaConcluida` ⇒ un solo aviso por postulación.
-- [ ] T586 [P] [US1] Crear `tests/Feature/Avisos/ContenidoTest.php` (FR-006, FR-007, FR-012, FR-013, SC-002, R-121):
+- [x] T586 [P] [US1] Crear `tests/Feature/Avisos/ContenidoTest.php` (FR-006, FR-007, FR-012, FR-013, SC-002, R-121):
     - Con fábricas que ponen DNI `45678912`, nombres conocidos, puntajes, observaciones y texto de reclamo y respuesta, y una segunda municipalidad, renderizar `toMail($usuario)->render()` de las cuatro notificaciones.
     - Ninguno contiene esos valores ni el nombre de la otra municipalidad; cada uno contiene su municipalidad y el código de la convocatoria.
     - El asunto es «<etiqueta de TipoAviso> · <código>».
     - El `actionUrl` es absoluto, empieza con `config('app.url')`, apunta a `postulante.postulaciones.index` o a `postulacion.resultados.show` (rutas con middleware de sesión de postulante) y no lleva `token`, `signature` ni el correo.
-- [ ] T587 [P] [US1] Crear `tests/Feature/Avisos/FallaDeEnvioTest.php` (FR-008, FR-009, SC-003), con dos pruebas separadas (con la cola `sync` el envío ocurriría dentro de la misma petición, así que la acción y el envío se prueban por separado):
+- [x] T587 [P] [US1] Crear `tests/Feature/Avisos/FallaDeEnvioTest.php` (FR-008, FR-009, SC-003), con dos pruebas separadas (con la cola `sync` el envío ocurriría dentro de la misma petición, así que la acción y el envío se prueban por separado):
     - **La acción no depende del envío**: con `Queue::fake()`, la ruta HTTP de resolución de reclamo responde con su redirección normal y el reclamo queda resuelto en la BD; `ConcluirConvocatoria` queda guardada. Solo se encolan el aviso (`SendQueuedNotifications` con `ReclamoResuelto`) y el job `AvisarConvocatoriaConcluida`; nada se envía dentro de la petición. Con `Notification::fake()`, una acción dentro de una transacción que se revierte ⇒ `assertNothingSent`.
     - **El job falla aparte**: ejecutar el job encolado del aviso `ReclamoResuelto` con un transporte de correo que lanza una excepción (mailer de prueba registrado con `Mail::extend`) ⇒ el job lanza la excepción (la cola lo reintentará con su `backoff`), el reclamo sigue resuelto sin cambios y la fila de `avisos_enviados` queda con `enviado_en` nulo, así que el reintento todavía puede enviarlo.
 
 ### Implementation for User Story 1
 
-- [ ] T588 [US1] Crear `app/Enums/TipoAviso.php` (FR-010, FR-011, R-119, data-model): casos `PostulacionRecibida = 'postulacion_recibida'`, `ResultadosPublicados = 'resultados_publicados'`, `ReclamoResuelto = 'reclamo_resuelto'` y `ConvocatoriaConcluida = 'convocatoria_concluida'`, con `etiqueta()` «Postulación recibida», «Resultados publicados», «Reclamo resuelto» y «Convocatoria concluida».
-- [ ] T589 [US1] Crear la migración `database/migrations/2026_12_10_000000_create_avisos_enviados_table.php` con `php artisan make:migration`, aditiva (FR-010, FR-011, FR-031, R-119, data-model):
+- [x] T588 [US1] Crear `app/Enums/TipoAviso.php` (FR-010, FR-011, R-119, data-model): casos `PostulacionRecibida = 'postulacion_recibida'`, `ResultadosPublicados = 'resultados_publicados'`, `ReclamoResuelto = 'reclamo_resuelto'` y `ConvocatoriaConcluida = 'convocatoria_concluida'`, con `etiqueta()` «Postulación recibida», «Resultados publicados», «Reclamo resuelto» y «Convocatoria concluida».
+- [x] T589 [US1] Crear la migración `database/migrations/2026_12_10_000000_create_avisos_enviados_table.php` con `php artisan make:migration`, aditiva (FR-010, FR-011, FR-031, R-119, data-model):
     - Columnas: `id`; `tenant_id` FK → `municipalidades` `restrictOnDelete`; `postulacion_id` FK → `postulaciones` `restrictOnDelete`; `tipo` `varchar(40)`; `referencia` `bigint unsigned` sin FK; `notificacion_id` `char(36)`; `enviado_en` `datetime(6)` nullable; `created_at` `datetime(6)`. Sin `updated_at`.
     - Índices: `UNIQUE (postulacion_id, tipo, referencia)` e `INDEX (tenant_id, tipo, referencia)`.
-- [ ] T590 [US1] Crear `app/Models/AvisoEnviado.php` y `database/factories/AvisoEnviadoFactory.php` (FR-010, FR-011, FR-013, R-119, Principio I):
+- [x] T590 [US1] Crear `app/Models/AvisoEnviado.php` y `database/factories/AvisoEnviadoFactory.php` (FR-010, FR-011, FR-013, R-119, Principio I):
     - `#[Table('avisos_enviados')]`, `BelongsToTenant`, `#[Fillable]`, `@property` y `casts()` (`tipo` → `TipoAviso`, `enviado_en` y `created_at` → `immutable_datetime`), `const UPDATED_AT = null` y relación `postulacion()`.
     - Fábrica con los estados `reclamado()` (`enviado_en` nulo) y `enviado()`.
     - T581 pasa en lo del modelo y el dataset.
-- [ ] T591 [US1] Crear `app/Services/RegistroDeAvisos.php` (R-119, contracts/avisos):
+- [x] T591 [US1] Crear `app/Services/RegistroDeAvisos.php` (R-119, contracts/avisos):
     - `reclamar(int $tenantId, int $postulacionId, TipoAviso $tipo, int $referencia, string $notificacionId): bool`: `AvisoEnviado::query()->insertOrIgnore([...])` con `tenant_id` explícito y `created_at` = `RelojDeBaseDeDatos::expresionAhora()`; relee con `useWritePdo()`; devuelve `notificacion_id === $notificacionId && enviado_en === null`.
     - `marcarEnviado(string $notificacionId): void`: `update(['enviado_en' => expresionAhora()])` sobre `notificacion_id` con `enviado_en` nulo.
     - Documentar en el PHPDoc el hueco aceptado de R-119.
-- [ ] T592 [US1] Crear `app/Notifications/AvisoAlPostulante.php` (abstracta) y `app/Listeners/MarcarAvisoEnviado.php` (R-118, R-119):
+- [x] T592 [US1] Crear `app/Notifications/AvisoAlPostulante.php` (abstracta) y `app/Listeners/MarcarAvisoEnviado.php` (R-118, R-119):
     - La base: `extends Notification implements ShouldDispatchAfterCommit, ShouldQueueAfterCommit`, `use ConTenant, Queueable`, propiedad `int $postulacionId`, `abstract tipo(): TipoAviso`, `abstract referencia(): int`, `via()` = `['mail']`, `backoff()` = `[60, 300]` y `shouldSend(object $notifiable, string $channel): bool` que delega en `RegistroDeAvisos::reclamar(...)` con `(string) $this->id`.
     - Helpers protegidos para el pie común: la municipalidad (`razon_social`) por `tenantId` y la convocatoria. Todo leído dentro de `ConTenant`.
     - El listener escucha `NotificationSent` y, si la notificación es `AvisoAlPostulante`, llama `marcarEnviado`. Comprobar con `php artisan event:list` que se descubre.
     - T581 pasa completo.
-- [ ] T593 [US1] Crear `app/Notifications/PostulacionRecibida.php` y agregar el despacho en `app/Actions/Postulaciones/ConfirmarPostulacion.php` (FR-001, R-120, R-121):
+- [x] T593 [US1] Crear `app/Notifications/PostulacionRecibida.php` y agregar el despacho en `app/Actions/Postulaciones/ConfirmarPostulacion.php` (FR-001, R-120, R-121):
     - La notificación lleva solo `tenantId` y `postulacionId`; `tipo()` es `PostulacionRecibida` y `referencia()` es `postulacionId`. El texto: municipalidad, código y objeto de la convocatoria, puesto vigente y `codigoVisible()`. Botón «Ver mis postulaciones» → `route('postulante.postulaciones.index')`.
     - En `registrarVersion()`, solo cuando `$anterior === 0` (la rama de `postulacion.enviada`), una línea: `$postulacion->postulante->user->notify(new PostulacionRecibida($postulacion->tenant_id, $postulacion->id))`.
     - T582 pasa.
-- [ ] T594 [US1] Crear `app/Notifications/ResultadosPublicados.php` y `app/Jobs/AvisarResultadosPublicados.php`, y agregar el despacho en `app/Actions/Evaluacion/PublicarEtapa.php` (FR-002, FR-003, R-120):
+- [x] T594 [US1] Crear `app/Notifications/ResultadosPublicados.php` y `app/Jobs/AvisarResultadosPublicados.php`, y agregar el despacho en `app/Actions/Evaluacion/PublicarEtapa.php` (FR-002, FR-003, R-120):
     - El job carga la publicación con `useWritePdo()`. Si `numero === 1`, todas sus filas de `resultados_publicados`; si no, solo `puede_reclamar = true`. Con `chunkById(200)`, notifica `new ResultadosPublicados($tenantId, $postulacionId, $publicacionId)` al `User` del postulante.
     - Texto: etapa (`EtapaDeResultados` con su etiqueta), «Actualizado» si `numero > 1` y plazo de reclamos en hora de Lima con `CronogramaDeLima` (el mismo formato «hasta las HH:MM:59» de la 006) si lo hay. Botón «Ver mis resultados» → `route('postulacion.resultados.show', [slug, convocatoria])`.
     - En `PublicarEtapa::ejecutar()`, después de insertar los resultados y antes de `invalidarConvocatoria`: `AvisarResultadosPublicados::dispatch($convocatoria->tenant_id, $id)`.
     - T583 pasa.
-- [ ] T595 [US1] Crear `app/Notifications/ReclamoResuelto.php` y agregar el despacho en `app/Actions/Reclamos/ResolverReclamo.php` (FR-004):
+- [x] T595 [US1] Crear `app/Notifications/ReclamoResuelto.php` y agregar el despacho en `app/Actions/Reclamos/ResolverReclamo.php` (FR-004):
     - La notificación: `referencia()` es `reclamoId`. Texto con `numeroVisible()`, la etapa de su publicación y «fundado» o «infundado», sin la respuesta. Botón «Ver la respuesta» → `postulacion.resultados.show`.
     - En la acción, después de auditar: `$resuelto->postulacion->postulante->user->notify(new ReclamoResuelto(...))`.
     - T584 pasa.
-- [ ] T596 [US1] Crear `app/Notifications/ConvocatoriaConcluida.php` y `app/Jobs/AvisarConvocatoriaConcluida.php`, y agregar el despacho en `app/Actions/Evaluacion/ConcluirConvocatoria.php` y `DeclararDesierta.php` (FR-005):
+- [x] T596 [US1] Crear `app/Notifications/ConvocatoriaConcluida.php` y `app/Jobs/AvisarConvocatoriaConcluida.php`, y agregar el despacho en `app/Actions/Evaluacion/ConcluirConvocatoria.php` y `DeclararDesierta.php` (FR-005):
     - El job toma las postulaciones de la convocatoria con estado `Enviada`, en lotes de 200, y notifica `new ConvocatoriaConcluida($tenantId, $postulacionId, $convocatoriaId)`.
     - Texto: estado final con `EstadoConvocatoria::etiqueta()`, sin ganadores ni puntajes. Botón «Ver mis postulaciones».
     - En ambas acciones, después de auditar: `AvisarConvocatoriaConcluida::dispatch($convocatoria->tenant_id, $convocatoria->id)`.
     - T585, T586 y T587 pasan.
-- [ ] T597 [US1] Verificación de la historia:
+- [x] T597 [US1] Verificación de la historia:
     - Correr `php artisan test --compact tests/Feature/Avisos`, `tests/Feature/Auth/TextosEnEspanolTest.php` (trato neutro de los cuatro avisos), `tests/Arch` y las pruebas existentes de `ConfirmarPostulacion`, `PublicarEtapa`, `ResolverReclamo`, `ConcluirConvocatoria` y `DeclararDesierta` (que no cambiaron sus reglas).
     - Luego `composer check`, con la salida completa en un archivo del directorio temporal de la sesión.
     - Confirmar que la migración es aditiva y que no hay colas ni variables de correo nuevas.

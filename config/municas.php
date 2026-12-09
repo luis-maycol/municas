@@ -36,6 +36,9 @@ return [
         'passkeys',
         'demo',
         'archivos',
+        // No es una ruta de Laravel: la ruta del borde `municas.online/asistente/*` va al Worker
+        // del asistente (feature 007, R-123) y taparía una municipalidad con este identificador.
+        'asistente',
     ],
 
     'invitacion_dias' => 7,
@@ -199,6 +202,25 @@ return [
     'reclamos_hora_fin_defecto' => '11:59',
 
     'resultados_por_pagina' => 50,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Avisos y asistente virtual (feature 007)
+    |--------------------------------------------------------------------------
+    |
+    | URL del Worker del asistente que recibe el widget del portal (R-128):
+    | nula o vacía significa que no hay botón, así que el asistente se apaga
+    | sin desplegar nada. Segundos que se guarda en caché el contexto público
+    | que lee el Worker (FR-021) y tope de convocatorias de su índice compacto
+    | (R-122). Los avisos por correo no tienen variables propias (FR-014).
+    |
+    */
+
+    'asistente_url' => env('MUNICAS_ASISTENTE_URL'),
+
+    'asistente_cache_segundos' => 300,
+
+    'asistente_max_convocatorias' => 50,
 
     /*
     |--------------------------------------------------------------------------
