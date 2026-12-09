@@ -148,7 +148,7 @@ test('trae la casilla «No se presentó» y la marca si ya se registró así', (
 
 test('avisa de forma persistente cuando otro miembro guardó antes la entrevista', () => {
     const mensaje =
-        'Otro miembro del comité guardó cambios en esta evaluación mientras la tenías abierta. Recargamos la ficha con lo último guardado; revisa y vuelve a marcar si hace falta.';
+        'Otro miembro del comité guardó cambios en esta evaluación mientras estaba abierta. Recargamos la ficha con lo último guardado; conviene revisarla y volver a marcar si hace falta.';
 
     erroresDePagina = {};
     expect(renderToStaticMarkup(<Entrevista {...BASE} />)).not.toContain(
@@ -160,7 +160,7 @@ test('avisa de forma persistente cuando otro miembro guardó antes la entrevista
     erroresDePagina = {};
 
     expect(html).toContain(mensaje);
-    expect(html).toContain('La entrevista cambió mientras la tenías abierta');
+    expect(html).toContain('La entrevista cambió mientras estaba abierta');
     expect(html).toContain('role="alert"');
 });
 

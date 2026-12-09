@@ -196,7 +196,7 @@ test('el panel de RRHH habilita cada paso solo si el anterior está listo y expl
     $conActa = $panel();
     expect($conActa['acta'])->toMatchArray(['numero' => 1, 'vigente' => true, 'pdf_listo' => true, 'escaneo' => null])
         ->and($conActa['puede'])->toBe(['evaluar' => true, 'generar_acta' => true, 'subir_escaneo' => true, 'publicar' => false])
-        ->and($conActa['motivos']['publicar'])->toBe('Falta el acta firmada: sube el escaneo y espera a que se verifique.')
+        ->and($conActa['motivos']['publicar'])->toBe('Falta el acta firmada: falta subir el escaneo y esperar su verificación.')
         ->and($conActa['publicacion_vigente'])->toBeNull();
 
     conEscaneoVerificado($this->acta);

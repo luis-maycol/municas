@@ -93,7 +93,7 @@ class DeclararDesierta
         }
 
         if (! hash_equals($publicacion->acta->huella_resultados, $this->resultados->huella($this->resultados->instantanea($convocatoria, EtapaDeResultados::Curricular)))) {
-            return 'Hay correcciones sin publicar: vuelve a publicar los resultados curriculares.';
+            return 'Hay correcciones sin publicar: falta publicar de nuevo los resultados curriculares.';
         }
 
         $aptas = Evaluacion::query()

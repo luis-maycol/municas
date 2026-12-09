@@ -32,7 +32,7 @@ final readonly class ResultadoDelReclamo
 
     public static function aceptado(Reclamo $reclamo): self
     {
-        return new self(self::ACEPTADO, 'Recibimos tu '.$reclamo->numeroVisible().'.', $reclamo);
+        return new self(self::ACEPTADO, 'Recibimos el '.$reclamo->numeroVisible().'.', $reclamo);
     }
 
     /**
@@ -40,7 +40,7 @@ final readonly class ResultadoDelReclamo
      */
     public static function repetido(Reclamo $reclamo): self
     {
-        return new self(self::REPETIDO, 'Ya habías presentado este reclamo: '.$reclamo->numeroVisible().'.', $reclamo);
+        return new self(self::REPETIDO, 'Este reclamo ya estaba presentado: '.$reclamo->numeroVisible().'.', $reclamo);
     }
 
     public static function fueraDePlazo(string $mensaje): self
@@ -50,7 +50,7 @@ final readonly class ResultadoDelReclamo
 
     public static function sinDerecho(): self
     {
-        return new self(self::SIN_DERECHO, 'Tu resultado de esta etapa no admite reclamos.');
+        return new self(self::SIN_DERECHO, 'El resultado de esta etapa no admite reclamos.');
     }
 
     public static function publicacionNoVigente(): self

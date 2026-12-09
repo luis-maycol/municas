@@ -131,7 +131,7 @@ test('si el plazo aún no empieza dice cuándo abre y cierra, y no «ya no está
 test('con el plazo abierto muestra el formulario con el contador de 3 000 caracteres', () => {
     const html = renderToStaticMarkup(<MisResultados {...PUBLICADA} />);
 
-    expect(html).toContain('Tu reclamo (obligatorio)');
+    expect(html).toContain('Reclamo (obligatorio)');
     expect(html).toContain('3000 caracteres restantes');
     expect(html).toContain('maxLength="3000"');
     expect(html).toContain('Presentar reclamo');

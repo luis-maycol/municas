@@ -249,7 +249,7 @@ class PublicarEtapa
         $escaneo = $acta->escaneo()->useWritePdo()->first();
 
         if ($escaneo === null || ! $escaneo->estaVigente()) {
-            throw ValidationException::withMessages(['acta' => 'Falta el acta firmada: sube el escaneo y espera a que se verifique.']);
+            throw ValidationException::withMessages(['acta' => 'Falta el acta firmada: falta subir el escaneo y esperar su verificación.']);
         }
 
         return $acta;

@@ -7,7 +7,7 @@ import type { PropsDeLaEvaluacionDeUnaPostulacion } from '@/types/evaluacion';
 // versión cambiada.
 
 const ERROR_DE_VERSION =
-    'Otro miembro del comité guardó cambios en esta evaluación mientras la tenías abierta. Recargamos la ficha con lo último guardado; revisa y vuelve a marcar si hace falta.';
+    'Otro miembro del comité guardó cambios en esta evaluación mientras estaba abierta. Recargamos la ficha con lo último guardado; conviene revisarla y volver a marcar si hace falta.';
 let errores: Record<string, string> = {};
 // Errores de la página: sobreviven al remonte del formulario que provoca la recarga (FR-039).
 let erroresDePagina: Record<string, string> = {};
@@ -103,7 +103,7 @@ test('avisa de forma persistente cuando otro miembro guardó antes, aunque el fo
     erroresDePagina = {};
 
     expect(html).toContain(ERROR_DE_VERSION);
-    expect(html).toContain('La evaluación cambió mientras la tenías abierta');
+    expect(html).toContain('La evaluación cambió mientras estaba abierta');
     expect(html).toContain('role="alert"');
 });
 

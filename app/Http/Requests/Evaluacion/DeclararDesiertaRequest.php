@@ -39,7 +39,7 @@ class DeclararDesiertaRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'motivo.required' => 'Escribe el motivo: queda publicado en el comunicado de la convocatoria.',
+            'motivo.required' => 'El motivo es obligatorio: queda publicado en el comunicado de la convocatoria.',
             'motivo.max' => 'El motivo no puede pasar de 1 000 caracteres.',
         ];
     }

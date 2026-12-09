@@ -49,7 +49,7 @@ class PublicarEtapaRequest extends FormRequest
         return [function (Validator $validador): void {
             foreach (['reclamos_inicio', 'reclamos_fin'] as $campo) {
                 if ($this->filled($campo) && $this->instante($campo) === null) {
-                    $validador->errors()->add($campo, 'Escribe una fecha y hora válidas.');
+                    $validador->errors()->add($campo, 'La fecha y la hora deben ser válidas.');
                 }
             }
         }];

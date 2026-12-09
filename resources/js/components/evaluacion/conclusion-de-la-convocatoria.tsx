@@ -160,7 +160,7 @@ export function DeclararDesierta({
             {confirmando && (
                 <p role="alert" className="font-semibold">
                     ¿Seguro? La convocatoria quedará desierta y ya no se podrá
-                    cambiar. Vuelve a pulsar para confirmar.
+                    cambiar. Hay que pulsar de nuevo para confirmar.
                 </p>
             )}
             <Button

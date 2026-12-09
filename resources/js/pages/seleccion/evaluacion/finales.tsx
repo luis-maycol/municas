@@ -126,7 +126,7 @@ function Desempate({
 
             {empate.reclamo_fundado && (
                 <p className="text-ayuda text-muted-foreground">
-                    {empate.reclamo_fundado.numero} fundado: puedes corregir
+                    {empate.reclamo_fundado.numero} fundado: se puede corregir
                     este desempate.
                 </p>
             )}
@@ -271,7 +271,7 @@ export default function Finales({
                     </p>
                 </header>
 
-                <AvisoDeVersionCambiada titulo="Los resultados cambiaron mientras la tenías abierta" />
+                <AvisoDeVersionCambiada titulo="Los resultados cambiaron mientras estaba abierta" />
 
                 {bloqueo && (
                     <Alert variant="warning" role="note">
@@ -405,7 +405,7 @@ export default function Finales({
                                                                     .reclamo_fundado
                                                                     .corregido
                                                                     ? `Corregido por el ${fila.reclamo_fundado.numero}`
-                                                                    : `${fila.reclamo_fundado.numero} fundado: puedes corregir esta evaluación.`}
+                                                                    : `${fila.reclamo_fundado.numero} fundado: se puede corregir esta evaluación.`}
                                                             </span>
                                                         )}
                                                         {fila.empatado && (

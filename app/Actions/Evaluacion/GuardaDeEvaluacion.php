@@ -159,7 +159,7 @@ class GuardaDeEvaluacion
 
         return is_string($huellaPublicada) && hash_equals($huellaPublicada, $huellaActual)
             ? null
-            : 'Hay correcciones de la evaluación curricular sin publicar: genera el acta nueva, sube su escaneo y vuelve a publicar antes de seguir.';
+            : 'Hay correcciones de la evaluación curricular sin publicar: falta generar el acta nueva, subir su escaneo y publicar de nuevo antes de seguir.';
     }
 
     /**
@@ -240,7 +240,7 @@ class GuardaDeEvaluacion
     /**
      * Los reclamos fundados de la convocatoria que hoy permiten corregir cada postulación en esta
      * etapa, por id de postulación (el más reciente si hay varios). Una sola consulta para las
-     * listas, que avisan «Reclamo N.° … fundado: puedes corregir esta evaluación».
+     * listas, que avisan «Reclamo N.° … fundado: se puede corregir esta evaluación».
      *
      * @return array<int, Reclamo>
      */

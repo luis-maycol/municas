@@ -239,7 +239,7 @@ function Formulario(props: Props) {
                 )}
             </header>
 
-            <AvisoDeVersionCambiada titulo="La evaluación cambió mientras la tenías abierta" />
+            <AvisoDeVersionCambiada titulo="La evaluación cambió mientras estaba abierta" />
 
             {errores.plazo && (
                 <Alert variant="warning" role="alert">
@@ -252,9 +252,9 @@ function Formulario(props: Props) {
                 <Alert role="note">
                     <AlertTitle>{reclamoFundado.numero} fundado</AlertTitle>
                     <AlertDescription>
-                        Puedes corregir esta evaluación aunque su plazo ya
-                        terminó. El cambio se publica cuando RRHH vuelva a
-                        publicar la etapa.
+                        Se puede corregir esta evaluación aunque su plazo ya
+                        terminó. El cambio se publica cuando RRHH publique de
+                        nuevo la etapa.
                     </AlertDescription>
                 </Alert>
             )}
@@ -270,8 +270,9 @@ function Formulario(props: Props) {
                 <Alert variant="warning" role="note">
                     <AlertTitle>Solo lectura</AlertTitle>
                     <AlertDescription>
-                        No puedes registrar marcas ahora: la evaluación está
-                        fuera de su plazo o no eres miembro vigente del comité.
+                        No se pueden registrar marcas ahora: la evaluación está
+                        fuera de su plazo o la cuenta no es de un miembro
+                        vigente del comité.
                     </AlertDescription>
                 </Alert>
             )}

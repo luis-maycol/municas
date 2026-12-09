@@ -55,7 +55,7 @@ class GuardarEntrevista
             $puntajes = $noSePresento ? null : $puntajes;
 
             if (! $noSePresento && $puntajes === null) {
-                throw ValidationException::withMessages(['criterios' => 'Escribe el puntaje de los cuatro criterios o marca «No se presentó».']);
+                throw ValidationException::withMessages(['criterios' => 'El puntaje de los cuatro criterios es obligatorio, o se marca «No se presentó».']);
             }
 
             if ($puntajes !== null) {

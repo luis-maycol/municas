@@ -304,7 +304,7 @@ function Escaneo({
             setError(
                 http.errors.nombre ??
                     http.errors.tamano_bytes ??
-                    'No se pudo preparar la subida. Recarga la página e inténtalo de nuevo.',
+                    'No se pudo preparar la subida. Conviene recargar la página e intentar de nuevo.',
             );
 
             return;
@@ -341,7 +341,7 @@ function Escaneo({
             router.reload({ only: ['etapas'] });
         } catch {
             setError(
-                'No se pudo confirmar el escaneo. Vuelve a subirlo o genera el acta de nuevo.',
+                'No se pudo confirmar el escaneo. Se puede volver a subir el escaneo o generar el acta de nuevo.',
             );
         } finally {
             setAvance(null);
@@ -493,8 +493,8 @@ function Publicar({
                         </div>
                     ))}
                     <p className="text-ayuda text-muted-foreground sm:col-span-2">
-                        Propuesta: el día siguiente, de 08:00 a 11:59. Puedes
-                        cambiarla; debe empezar después de este momento.
+                        Propuesta: el día siguiente, de 08:00 a 11:59. Puede
+                        cambiarse; debe empezar después de este momento.
                     </p>
                 </fieldset>
             )}

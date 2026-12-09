@@ -42,9 +42,9 @@ class ResolverReclamoRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'estado.required' => 'Elige si el reclamo es fundado o infundado.',
-            'estado.in' => 'Elige si el reclamo es fundado o infundado.',
-            'respuesta.required' => 'Escribe la respuesta al postulante.',
+            'estado.required' => 'Debe indicarse si el reclamo es fundado o infundado.',
+            'estado.in' => 'Debe indicarse si el reclamo es fundado o infundado.',
+            'respuesta.required' => 'La respuesta al postulante es obligatoria.',
             'respuesta.max' => 'La respuesta no puede pasar de 3 000 caracteres.',
         ];
     }

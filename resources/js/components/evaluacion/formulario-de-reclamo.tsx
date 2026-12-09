@@ -56,7 +56,7 @@ export default function FormularioDeReclamo({
     return (
         <form onSubmit={enviar} className="grid gap-3" noValidate>
             <div className="grid gap-2">
-                <Label htmlFor={`${id}-texto`}>Tu reclamo (obligatorio)</Label>
+                <Label htmlFor={`${id}-texto`}>Reclamo (obligatorio)</Label>
                 <textarea
                     id={`${id}-texto`}
                     value={data.texto}

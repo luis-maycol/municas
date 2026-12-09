@@ -79,5 +79,5 @@ test('avisa en la fila que un reclamo fundado permite corregir la evaluación', 
     );
 
     expect(html).toContain('Reclamo N.° 000007 fundado');
-    expect(html).toContain('puedes corregir esta evaluación');
+    expect(html).toContain('se puede corregir esta evaluación');
 });

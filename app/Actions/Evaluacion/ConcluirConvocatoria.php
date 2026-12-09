@@ -86,7 +86,7 @@ class ConcluirConvocatoria
 
         return $this->sonLosResultadosPublicados($convocatoria, $publicacion)
             ? null
-            : 'Hay correcciones sin publicar: genera el acta nueva y vuelve a publicar los resultados finales.';
+            : 'Hay correcciones sin publicar: falta generar el acta nueva y publicar de nuevo los resultados finales.';
     }
 
     /**

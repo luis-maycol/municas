@@ -217,7 +217,7 @@ class EvaluacionController extends Controller
             $publicacion !== null => 'Esta etapa ya se publicó.',
             $acta === null => 'Primero genera el acta.',
             ! $vigente => ConfirmarEscaneoDeActa::ACTA_NO_VIGENTE,
-            ! $escaneoListo => 'Falta el acta firmada: sube el escaneo y espera a que se verifique.',
+            ! $escaneoListo => 'Falta el acta firmada: falta subir el escaneo y esperar su verificación.',
             ! $finales && ($cronograma->reclamos_inicio_en === null || $cronograma->reclamos_inicio_en <= $ahora) => 'Primero mueve las fechas de reclamos en el cronograma.',
             default => null,
         };

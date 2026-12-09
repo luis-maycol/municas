@@ -55,8 +55,8 @@ class GuardarEntrevistaRequest extends FormRequest
     {
         return [
             'version.required' => 'Recarga la página: falta la versión de la evaluación.',
-            'criterios.required' => 'Escribe el puntaje de los cuatro criterios o marca «No se presentó».',
-            'criterios.*.required' => 'Escribe el puntaje de este criterio.',
+            'criterios.required' => 'El puntaje de los cuatro criterios es obligatorio, o se marca «No se presentó».',
+            'criterios.*.required' => 'El puntaje de este criterio es obligatorio.',
         ];
     }
 
@@ -80,7 +80,7 @@ class GuardarEntrevistaRequest extends FormRequest
                 $campo = "criterios.{$criterio->value}";
 
                 if ($valor === null) {
-                    $validador->errors()->add($campo, 'Escribe un puntaje sin negativos y con a lo sumo dos decimales.');
+                    $validador->errors()->add($campo, 'El puntaje no puede ser negativo y admite a lo sumo dos decimales.');
                 } elseif ($valor > ($maximos[$criterio->value] ?? 0)) {
                     $validador->errors()->add($campo, 'No puede pasar de '.PuntajesDeEntrevista::formatear($maximos[$criterio->value] ?? 0).' puntos.');
                 }

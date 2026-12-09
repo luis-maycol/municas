@@ -187,7 +187,7 @@ export default function ListaCurricular({
                                 {fila.reclamo_fundado && (
                                     <p className="text-ayuda font-semibold">
                                         {fila.reclamo_fundado.numero} fundado:
-                                        puedes corregir esta evaluación.
+                                        se puede corregir esta evaluación.
                                     </p>
                                 )}
                             </li>

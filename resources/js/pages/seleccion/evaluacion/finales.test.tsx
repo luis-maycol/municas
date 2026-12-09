@@ -272,8 +272,8 @@ test('avisa del reclamo fundado que permite corregir la postulación o el desemp
     );
 
     expect(html).toContain('Reclamo N.° 000008');
-    expect(html).toContain('puedes corregir esta evaluación');
-    expect(html).toContain('puedes corregir este desempate');
+    expect(html).toContain('se puede corregir esta evaluación');
+    expect(html).toContain('se puede corregir este desempate');
 });
 
 test('la columna Condición dice «Corregido por el Reclamo …» cuando la evaluación ya se corrigió', () => {
@@ -303,6 +303,6 @@ test('la columna Condición dice «Corregido por el Reclamo …» cuando la eval
         );
 
     expect(conReclamo(true)).toContain('Corregido por el Reclamo N.° 000008');
-    expect(conReclamo(true)).not.toContain('puedes corregir esta evaluación');
-    expect(conReclamo(false)).toContain('puedes corregir esta evaluación');
+    expect(conReclamo(true)).not.toContain('se puede corregir esta evaluación');
+    expect(conReclamo(false)).toContain('se puede corregir esta evaluación');
 });

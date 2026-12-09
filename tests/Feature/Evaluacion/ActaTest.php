@@ -149,7 +149,7 @@ test('sin PDF listo vuelve al panel con «Estamos preparando el acta» y vuelve 
 
     verEvaluacionComo($this->rrhh, 'actas.show', $this->convocatoria, [$acta->id])
         ->assertRedirect(rutaDeEvaluacion('evaluacion.index', $this->convocatoria))
-        ->assertInertiaFlash('toast.message', 'Estamos preparando el acta. Vuelve a intentarlo en unos segundos.');
+        ->assertInertiaFlash('toast.message', 'Estamos preparando el acta. Se puede volver a intentar en unos segundos.');
 
     expect(consultarSinAislamiento(fn (): ?string => Acta::query()->find($acta->id)->pdf_clave))->not->toBeNull();
 });

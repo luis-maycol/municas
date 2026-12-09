@@ -24,7 +24,7 @@ const BASE: EtapaDelPanel = {
         generar_acta: null,
         subir_escaneo: 'Primero genera el acta.',
         publicar:
-            'Falta el acta firmada: sube el escaneo y espera a que se verifique.',
+            'Falta el acta firmada: falta subir el escaneo y esperar su verificación.',
     },
     acta: null,
     publicacion_vigente: null,

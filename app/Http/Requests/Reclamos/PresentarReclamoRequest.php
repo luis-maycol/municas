@@ -36,7 +36,7 @@ class PresentarReclamoRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'texto.required' => 'Escribe tu reclamo.',
+            'texto.required' => 'El texto del reclamo es obligatorio.',
             'texto.max' => 'El reclamo no puede pasar de 3 000 caracteres.',
         ];
     }

@@ -108,7 +108,7 @@ function TarjetaDeApto({
 
                 {apto.reclamo_fundado && puedeEvaluar && (
                     <p className="text-ayuda font-semibold">
-                        {apto.reclamo_fundado.numero} fundado: puedes corregir
+                        {apto.reclamo_fundado.numero} fundado: se puede corregir
                         esta evaluación.
                     </p>
                 )}
@@ -277,7 +277,7 @@ export default function Entrevista({
                     </p>
                 </header>
 
-                <AvisoDeVersionCambiada titulo="La entrevista cambió mientras la tenías abierta" />
+                <AvisoDeVersionCambiada titulo="La entrevista cambió mientras estaba abierta" />
 
                 {bloqueo && (
                     <Alert variant="warning" role="note">

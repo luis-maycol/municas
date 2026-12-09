@@ -43,8 +43,8 @@ class FijarDesempateRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'orden.min' => 'Elige el orden de al menos dos postulaciones.',
-            'justificacion.required' => 'Escribe la justificación del desempate.',
+            'orden.min' => 'Debe definirse el orden de al menos dos postulaciones.',
+            'justificacion.required' => 'La justificación del desempate es obligatoria.',
             'justificacion.max' => 'La justificación no puede pasar de 1 000 caracteres.',
         ];
     }

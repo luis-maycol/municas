@@ -43,7 +43,7 @@ class ActaController extends Controller
         if ($acta->pdf_clave === null) {
             GenerarPdfDelActa::dispatch($acta->tenant_id, $acta->id);
 
-            Inertia::flash('toast', ['type' => 'info', 'message' => 'Estamos preparando el acta. Vuelve a intentarlo en unos segundos.']);
+            Inertia::flash('toast', ['type' => 'info', 'message' => 'Estamos preparando el acta. Se puede volver a intentar en unos segundos.']);
 
             return to_route('seleccion.evaluacion.index', [$municipalidad, $convocatoria]);
         }

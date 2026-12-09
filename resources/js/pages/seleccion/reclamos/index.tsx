@@ -142,7 +142,7 @@ export default function Reclamos({
                     <Alert role="note">
                         <AlertDescription>
                             Solo los miembros vigentes del comité resuelven los
-                            reclamos; tú puedes consultarlos.
+                            reclamos; el resto solo puede consultarlos.
                         </AlertDescription>
                     </Alert>
                 )}
