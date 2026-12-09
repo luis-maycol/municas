@@ -275,3 +275,34 @@ test('avisa del reclamo fundado que permite corregir la postulación o el desemp
     expect(html).toContain('puedes corregir esta evaluación');
     expect(html).toContain('puedes corregir este desempate');
 });
+
+test('la columna Condición dice «Corregido por el Reclamo …» cuando la evaluación ya se corrigió', () => {
+    const [primero, ...resto] = BASE.puestos[0].resultados;
+    const conReclamo = (corregido: boolean) =>
+        renderToStaticMarkup(
+            <Finales
+                {...BASE}
+                puestos={[
+                    {
+                        ...BASE.puestos[0],
+                        resultados: [
+                            {
+                                ...primero,
+                                reclamo_fundado: {
+                                    id: 8,
+                                    numero: 'Reclamo N.° 000008',
+                                    corregido,
+                                },
+                            },
+                            ...resto,
+                        ],
+                    },
+                    BASE.puestos[1],
+                ]}
+            />,
+        );
+
+    expect(conReclamo(true)).toContain('Corregido por el Reclamo N.° 000008');
+    expect(conReclamo(true)).not.toContain('puedes corregir esta evaluación');
+    expect(conReclamo(false)).toContain('puedes corregir esta evaluación');
+});

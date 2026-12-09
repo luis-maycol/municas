@@ -92,13 +92,18 @@ class EvaluacionController extends Controller
         $motivo = $guarda->motivoDeVentanaCerrada($convocatoria, $etapa);
         $publicacion = Publicacion::query()->where('convocatoria_id', $convocatoria->id)->where('etapa', $etapa)->orderByDesc('numero')->useWritePdo()->first();
         $ultimaActa = Acta::query()->with('escaneo')->where('convocatoria_id', $convocatoria->id)->where('etapa', $etapa)->orderByDesc('numero')->useWritePdo()->first();
-        $vigente = $ultimaActa !== null && $resultados->actaVigente($convocatoria, $etapa)?->id === $ultimaActa->id;
+        $actaVigente = $resultados->actaVigente($convocatoria, $etapa);
+        $vigente = $ultimaActa !== null && $actaVigente?->id === $ultimaActa->id;
+        // FR-032: con la etapa publicada, solo se vuelve a generar, escanear y publicar si los resultados
+        // cambiaron (p. ej. por un reclamo fundado): el acta de la publicación vigente ya no es la vigente.
+        $sinCambiosDesdeLaPublicacion = $publicacion !== null && $actaVigente?->id === $publicacion->acta_id;
+        $bloqueadaPorPublicada = $sinCambiosDesdeLaPublicacion ? $publicacion : null;
         $empate = $finales && $avance->completa() && $armado->calcular($convocatoria)->hayEmpateQueCruzaElLimite();
         $escaneoListo = $vigente && $ultimaActa->escaneo?->estaVigente() === true;
         $motivos = [
-            'generar_acta' => $this->motivoDeActa($esRrhh, $avance, $publicacion, $finales, $empate),
-            'subir_escaneo' => $this->motivoDeEscaneo($esRrhh, $ultimaActa, $vigente, $publicacion),
-            'publicar' => $this->motivoDePublicacion($esRrhh, $ultimaActa, $vigente, $escaneoListo, $publicacion, $convocatoria, $ahora, $finales),
+            'generar_acta' => $this->motivoDeActa($esRrhh, $avance, $bloqueadaPorPublicada, $finales, $empate),
+            'subir_escaneo' => $this->motivoDeEscaneo($esRrhh, $ultimaActa, $vigente, $bloqueadaPorPublicada),
+            'publicar' => $this->motivoDePublicacion($esRrhh, $ultimaActa, $vigente, $escaneoListo, $bloqueadaPorPublicada, $convocatoria, $ahora, $finales),
         ];
 
         return [

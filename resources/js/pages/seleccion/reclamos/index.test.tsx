@@ -113,3 +113,47 @@ test('sin publicaciones dice que todavía no hay reclamos', () => {
 
     expect(html).toContain('Todavía no se publicó ninguna etapa');
 });
+
+test('un reclamo fundado ofrece «Corregir evaluación» hacia la pantalla de su etapa; uno infundado, no', () => {
+    const [curricular] = BASE.etapas;
+    const fundado = {
+        ...curricular.publicaciones[0].reclamos[0],
+        estado: 'fundado' as const,
+        estado_etiqueta: 'Fundado',
+        respuesta: 'Corresponde corregir.',
+    };
+    const conEtapa = (etapa: string) =>
+        renderToStaticMarkup(
+            <Reclamos
+                {...BASE}
+                pendientes={0}
+                etapas={[
+                    {
+                        ...curricular,
+                        etapa,
+                        publicaciones: [
+                            {
+                                ...curricular.publicaciones[0],
+                                reclamos: [fundado],
+                            },
+                        ],
+                    },
+                ]}
+            />,
+        );
+
+    expect(conEtapa('curricular')).toContain('Corregir evaluación');
+    expect(conEtapa('curricular')).toContain(
+        'href="/huamanga/seleccion/convocatorias/9/evaluacion/curricular/41"',
+    );
+    expect(conEtapa('entrevista')).toContain(
+        'href="/huamanga/seleccion/convocatorias/9/evaluacion/entrevista"',
+    );
+    // Un reclamo sobre los finales se corrige en la entrevista (o en las bonificaciones).
+    expect(conEtapa('finales')).toContain(
+        'href="/huamanga/seleccion/convocatorias/9/evaluacion/entrevista"',
+    );
+    expect(renderToStaticMarkup(<Reclamos {...BASE} />)).not.toContain(
+        'Corregir evaluación',
+    );
+});

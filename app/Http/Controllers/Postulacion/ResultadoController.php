@@ -97,7 +97,11 @@ class ResultadoController extends Controller
             'resultado' => $resultado->resultado,
             'resultado_etiqueta' => $etapa->etiquetaDelResultado($resultado->resultado),
             'publico' => $resultado->publico === [] ? new \stdClass : $resultado->publico,
-            'detalle' => $resultado->detalle,
+            // Siempre la misma forma: los finales no traen requisitos ni bonificaciones decididas.
+            'detalle' => [
+                'requisitos' => array_values((array) ($resultado->detalle['requisitos'] ?? [])),
+                'bonificaciones' => array_values((array) ($resultado->detalle['bonificaciones'] ?? [])),
+            ],
             'plazo' => [
                 'inicio' => $inicio?->utc()->format('Y-m-d\TH:i:s.u\Z'),
                 'fin' => $fin?->utc()->format('Y-m-d\TH:i:s.u\Z'),

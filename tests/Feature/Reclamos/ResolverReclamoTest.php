@@ -3,7 +3,11 @@
 use App\Enums\CargoComite;
 use App\Enums\EstadoMunicipalidad;
 use App\Enums\Rol;
+use App\Models\Acta;
 use App\Models\Municipalidad;
+use App\Models\Postulacion;
+use App\Models\Publicacion;
+use App\Models\ResultadoPublicado;
 use App\Models\User;
 use App\Services\MunicipalidadActual;
 use Illuminate\Support\Facades\Storage;
@@ -97,4 +101,34 @@ test('se audita reclamo.resuelto con el código y el estado, sin el texto del re
         ->and($auditoria->detalle['codigo'])->toBeString()
         ->and(json_encode($auditoria->detalle))->not->toContain('corresponde corregir')->not->toContain('Pido que se revise')
         ->and($auditoria->actor_id)->toBe($this->vocal->id);
+});
+
+test('contrato de props de «Mis resultados» con la curricular y los finales publicados: la misma forma en ambas etapas', function () {
+    $ahora = horaDeLaBd();
+    $acta = enContextoGlobal(fn () => Acta::factory()->de($this->convocatoria)->create(['etapa' => 'finales', 'numero' => 1]));
+    $finales = enContextoGlobal(fn () => Publicacion::factory()->de($this->convocatoria)->conPlazo($ahora->subHour(), $ahora->addDay())->create(['etapa' => 'finales', 'numero' => 1, 'acta_id' => $acta->id]));
+    $postulacion = consultarSinAislamiento(fn () => Postulacion::query()->where('postulante_id', $this->noApto->id)->firstOrFail());
+    // Los finales publican el detalle sin requisitos ni bonificaciones (solo el desempate).
+    enContextoGlobal(fn () => ResultadoPublicado::factory()->de($finales, $postulacion)->create([
+        'resultado' => 'accesitario',
+        'detalle' => ['justificacion_desempate' => null],
+        'publico' => ['curricular' => 10000, 'entrevista' => 8000, 'total' => 9000, 'bonificaciones' => (object) [], 'final' => 9000],
+    ]));
+    app(MunicipalidadActual::class)->limpiar();
+
+    $props = propsDeInertia($this->actingAs($this->noApto->user)->get(rutaDePostulacion('resultados.show', $this->convocatoria)));
+    $publicadas = array_values(array_filter($props['etapas'], fn (array $etapa): bool => $etapa['publicada']));
+
+    expect(array_column($publicadas, 'etapa'))->toBe(['curricular', 'finales']);
+
+    foreach ($publicadas as $etapa) {
+        expect($etapa['detalle'])->toHaveKeys(['requisitos', 'bonificaciones'])
+            ->and($etapa['detalle']['requisitos'])->toBeArray()
+            ->and($etapa['detalle']['bonificaciones'])->toBeArray()
+            ->and($etapa)->toHaveKeys(['publicacion_id', 'publicacion', 'plazo', 'puede_reclamar', 'reclamo', 'reclamos_anteriores', 'publico'])
+            ->and($etapa['reclamos_anteriores'])->toBeArray();
+    }
+
+    expect($publicadas[1]['detalle']['requisitos'])->toBe([])
+        ->and($publicadas[0]['detalle']['requisitos'])->not->toBe([]);
 });

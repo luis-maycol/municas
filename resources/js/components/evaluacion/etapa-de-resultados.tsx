@@ -155,7 +155,11 @@ export default function EtapaDeResultados({
                             maximoBytes={maximoBytes}
                         />
                     )}
-                    <Publicar etapa={etapa} argumentos={argumentos} />
+                    <Publicar
+                        key={`${etapa.acta?.id ?? 0}-${etapa.publicacion_vigente?.numero ?? 0}`}
+                        etapa={etapa}
+                        argumentos={argumentos}
+                    />
                 </div>
             ) : (
                 acta?.pdf_listo && (

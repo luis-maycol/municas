@@ -186,3 +186,49 @@ test('si el resultado no admite reclamo no hay formulario', () => {
 
     expect(html).not.toContain('Presentar reclamo');
 });
+
+test('la etapa de finales sin requisitos ni bonificaciones no rompe y muestra los puntajes', () => {
+    const [curricular] = PUBLICADA.etapas;
+    const finales = {
+        ...(curricular as Extract<
+            PropsDeMisResultados['etapas'][number],
+            { publicada: true }
+        >),
+        etapa: 'finales',
+        etiqueta: 'Resultados finales',
+        resultado: 'accesitario',
+        resultado_etiqueta: 'Accesitario',
+        publico: {
+            curricular: 10000,
+            entrevista: 8000,
+            total: 9000,
+            final: 9000,
+        },
+        detalle: { requisitos: [], bonificaciones: [] },
+    };
+    const html = renderToStaticMarkup(
+        <MisResultados {...PUBLICADA} etapas={[curricular, finales]} />,
+    );
+
+    expect(html).toContain('Resultado: Accesitario');
+    expect(html).toContain('Puntaje final: 90,00');
+    expect(html).toContain('Entrevista personal: 80,00');
+});
+
+test('una lista de detalle vacía o ausente no rompe la página', () => {
+    const [curricular] = PUBLICADA.etapas;
+    const sinDetalle = {
+        ...(curricular as Extract<
+            PropsDeMisResultados['etapas'][number],
+            { publicada: true }
+        >),
+        detalle: {} as never,
+        publico: undefined as never,
+    };
+
+    expect(() =>
+        renderToStaticMarkup(
+            <MisResultados {...PUBLICADA} etapas={[sinDetalle]} />,
+        ),
+    ).not.toThrow();
+});

@@ -210,8 +210,8 @@ export type ResultadoFinal = {
     final: number | null;
     empatado: boolean;
     justificacion_desempate: string | null;
-    /** Reclamo fundado que habilita corregir esta postulación (FR-031). */
-    reclamo_fundado: { id: number; numero: string } | null;
+    /** Reclamo fundado que habilita corregir esta postulación (FR-031); `corregido` si ya se cambió tras resolverlo. */
+    reclamo_fundado: { id: number; numero: string; corregido?: boolean } | null;
 };
 
 export type EmpateSinResolver = {

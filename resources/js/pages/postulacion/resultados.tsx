@@ -9,12 +9,21 @@ import {
     textoPlazoPorAbrir,
     textoPuedesReclamar,
 } from '@/lib/plazo-de-reclamos';
+import { formatearPuntaje } from '@/lib/puntajes-de-entrevista';
 import { index as misPostulaciones } from '@/routes/postulante/postulaciones';
 import type {
     EtapaDeMisResultados,
     PropsDeMisResultados,
     ReclamoDelPostulante,
 } from '@/types/postulacion';
+
+/** Puntajes que se muestran de los resultados finales, en centésimas. */
+const PUNTAJES = [
+    ['curricular', 'Evaluación curricular'],
+    ['entrevista', 'Entrevista personal'],
+    ['total', 'Puntaje total'],
+    ['final', 'Puntaje final'],
+] as const;
 
 type Publicada = Extract<EtapaDeMisResultados, { publicada: true }>;
 
@@ -100,7 +109,12 @@ function EtapaPublicada({
     horaServidor: string;
 }) {
     const estadoDelReclamo = estadoDelPlazo(etapa.plazo, horaServidor);
-    const incumplidos = etapa.detalle.requisitos.filter(
+    const requisitos = etapa.detalle?.requisitos ?? [];
+    const bonificaciones = etapa.detalle?.bonificaciones ?? [];
+    const puntajes = PUNTAJES.filter(
+        ([clave]) => typeof etapa.publico?.[clave] === 'number',
+    );
+    const incumplidos = requisitos.filter(
         (requisito) => requisito.cumple === false,
     );
 
@@ -126,47 +140,65 @@ function EtapaPublicada({
                 </p>
             </div>
 
-            <div className="grid gap-2">
-                <h3 className="text-etiqueta font-semibold">Requisitos</h3>
-                <ul className="grid gap-2">
-                    {etapa.detalle.requisitos.map((requisito) => (
-                        <li
-                            key={requisito.requisito_id}
-                            className="grid gap-0.5 text-cuerpo"
-                        >
-                            <span className="break-words">
-                                {requisito.texto}
-                            </span>
-                            <span className="font-semibold">
-                                {requisito.cumple === true
-                                    ? 'Cumple'
-                                    : requisito.cumple === false
-                                      ? 'No cumple'
-                                      : 'Sin marcar'}
-                            </span>
-                            {requisito.cumple === false &&
-                                requisito.observacion && (
-                                    <span className="text-ayuda text-muted-foreground">
-                                        Observación: {requisito.observacion}
-                                    </span>
+            {puntajes.length > 0 && (
+                <div className="grid gap-2">
+                    <h3 className="text-etiqueta font-semibold">Puntajes</h3>
+                    <ul className="grid gap-1">
+                        {puntajes.map(([clave, etiqueta]) => (
+                            <li key={clave} className="text-cuerpo">
+                                {etiqueta}:{' '}
+                                {formatearPuntaje(
+                                    etapa.publico[clave] as number,
                                 )}
-                        </li>
-                    ))}
-                </ul>
-                {incumplidos.length === 0 && (
-                    <p className="text-ayuda text-muted-foreground">
-                        No tienes requisitos observados.
-                    </p>
-                )}
-            </div>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
 
-            {etapa.detalle.bonificaciones.length > 0 && (
+            {requisitos.length > 0 && (
+                <div className="grid gap-2">
+                    <h3 className="text-etiqueta font-semibold">Requisitos</h3>
+                    <ul className="grid gap-2">
+                        {requisitos.map((requisito) => (
+                            <li
+                                key={requisito.requisito_id}
+                                className="grid gap-0.5 text-cuerpo"
+                            >
+                                <span className="break-words">
+                                    {requisito.texto}
+                                </span>
+                                <span className="font-semibold">
+                                    {requisito.cumple === true
+                                        ? 'Cumple'
+                                        : requisito.cumple === false
+                                          ? 'No cumple'
+                                          : 'Sin marcar'}
+                                </span>
+                                {requisito.cumple === false &&
+                                    requisito.observacion && (
+                                        <span className="text-ayuda text-muted-foreground">
+                                            Observación: {requisito.observacion}
+                                        </span>
+                                    )}
+                            </li>
+                        ))}
+                    </ul>
+                    {incumplidos.length === 0 && (
+                        <p className="text-ayuda text-muted-foreground">
+                            No tienes requisitos observados.
+                        </p>
+                    )}
+                </div>
+            )}
+
+            {bonificaciones.length > 0 && (
                 <div className="grid gap-2">
                     <h3 className="text-etiqueta font-semibold">
                         Bonificaciones
                     </h3>
                     <ul className="grid gap-1">
-                        {etapa.detalle.bonificaciones.map((bonificacion) => (
+                        {bonificaciones.map((bonificacion) => (
                             <li key={bonificacion.tipo} className="text-cuerpo">
                                 {bonificacion.tipo === 'discapacidad'
                                     ? 'Discapacidad'

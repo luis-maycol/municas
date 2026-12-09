@@ -9,6 +9,7 @@ use App\Enums\CondicionFinal;
 use App\Enums\EtapaDeResultados;
 use App\Enums\Rol;
 use App\Http\Controllers\Controller;
+use App\Models\Auditoria;
 use App\Models\Convocatoria;
 use App\Models\Evaluacion;
 use App\Models\Municipalidad;
@@ -55,6 +56,15 @@ class FinalesController extends Controller
 
         $conCalculo = $bloqueo === null;
         $reclamos = $guarda->reclamosPendientesDeCorregir($convocatoria, EtapaDeResultados::Finales);
+        // «Corregido por el reclamo»: la auditoría liga cada cambio hecho con un reclamo (FR-031).
+        $corregidos = $reclamos === [] ? [] : Auditoria::query()
+            ->where('accion', 'like', 'evaluacion.%')
+            ->whereIn('detalle->reclamo_id', array_map(fn (Reclamo $reclamo): int => $reclamo->id, array_values($reclamos)))
+            ->get()
+            ->map(fn (Auditoria $auditoria): int => (int) data_get($auditoria->detalle, 'reclamo_id'))
+            ->unique()
+            ->all();
+        $corregido = fn (Reclamo $reclamo): bool => in_array($reclamo->id, $corregidos, true);
         $instantanea = $conCalculo ? $resultados->instantanea($convocatoria, EtapaDeResultados::Finales) : null;
         $porPuesto = collect((array) ($instantanea['puestos'] ?? []))->keyBy('id');
 
@@ -86,7 +96,7 @@ class FinalesController extends Controller
                     'final' => $fila['final'],
                     'empatado' => $fila['empatado'],
                     'justificacion_desempate' => $fila['justificacion_desempate'],
-                    'reclamo_fundado' => isset($reclamos[$fila['postulacion_id']]) ? ['id' => $reclamos[$fila['postulacion_id']]->id, 'numero' => $reclamos[$fila['postulacion_id']]->numeroVisible()] : null,
+                    'reclamo_fundado' => isset($reclamos[$fila['postulacion_id']]) ? ['id' => $reclamos[$fila['postulacion_id']]->id, 'numero' => $reclamos[$fila['postulacion_id']]->numeroVisible(), 'corregido' => $corregido($reclamos[$fila['postulacion_id']])] : null,
                 ], array_values((array) data_get($porPuesto->get($puesto->id), 'resultados', []))),
             ])->all(),
             'empates' => $conCalculo ? $this->empates($convocatoria, $armado, $reclamos) : [],

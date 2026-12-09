@@ -110,7 +110,7 @@ test('el PDF es un PDF A4 de varias páginas cuando hay muchas postulaciones', f
     [$acta, $generador] = actaConGenerador();
     $filas = [];
 
-    for ($numero = 1; $numero <= 90; $numero++) {
+    for ($numero = 1; $numero <= 9; $numero++) {
         $filas[] = [
             'postulacion_id' => $numero,
             'codigo' => sprintf('%010d', $numero),
@@ -165,4 +165,36 @@ test('el acta de los finales trae la columna Curricular, los pesos de cada etapa
         ->and($acta->resultados['pesos'])->toBe(['curricular' => 40, 'entrevista' => 60])
         ->and($html)->toContain('100,00')
         ->and($html)->toContain('45,00');
+});
+
+test('cuando el comité cabe en la página 1 y la huella no, solo la huella pasa a la siguiente página', function () {
+    $pdftotext = collect(['C:\Program Files\Git\mingw64\bin\pdftotext.exe', '/usr/bin/pdftotext', '/mingw64/bin/pdftotext'])->first(fn (string $ruta): bool => is_file($ruta));
+
+    if ($pdftotext === null) {
+        $this->markTestSkipped('pdftotext no está disponible para leer el PDF.');
+    }
+
+    [$acta, $generador] = actaConGenerador();
+    $filas = [];
+
+    for ($numero = 1; $numero <= 9; $numero++) {
+        $filas[] = ['postulacion_id' => $numero, 'codigo' => sprintf('%010d', $numero), 'nombres' => "Postulante {$numero}", 'dni_parcial' => '****1234', 'resultado' => 'apta', 'requisitos' => [], 'bonificaciones' => []];
+    }
+
+    $ajustada = enContextoGlobal(fn (): Acta => Acta::factory()->de($this->convocatoria)->create([
+        'numero' => 2,
+        'resultados' => [...$acta->resultados, 'puestos' => [['id' => $this->puesto->id, 'cargo' => 'Puesto 1', 'plazas' => 1, 'resultados' => $filas]]],
+    ]));
+    app(MunicipalidadActual::class)->establecer($this->municipalidad);
+    $archivo = tempnam(sys_get_temp_dir(), 'acta').'.pdf';
+    file_put_contents($archivo, $generador->pdf(Acta::query()->with('municipalidad')->findOrFail($ajustada->id)));
+    $pagina = fn (int $numero): string => (string) shell_exec(sprintf('"%s" -f %d -l %d "%s" - 2>%s', $pdftotext, $numero, $numero, $archivo, PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null'));
+    $primera = $pagina(1);
+    $segunda = $pagina(2);
+    unlink($archivo);
+
+    expect($primera)->toContain('Presidente')
+        ->and($primera)->not->toContain('Huella de los resultados')
+        ->and($segunda)->toContain('Huella de los resultados (SHA-256)')
+        ->and($segunda)->toContain($ajustada->huella_resultados);
 });

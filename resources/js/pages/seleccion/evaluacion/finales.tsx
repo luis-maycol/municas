@@ -401,14 +401,11 @@ export default function Finales({
                                                         }
                                                         {fila.reclamo_fundado && (
                                                             <span className="block text-ayuda font-normal text-muted-foreground">
-                                                                {
-                                                                    fila
-                                                                        .reclamo_fundado
-                                                                        .numero
-                                                                }{' '}
-                                                                fundado: puedes
-                                                                corregir esta
-                                                                evaluación.
+                                                                {fila
+                                                                    .reclamo_fundado
+                                                                    .corregido
+                                                                    ? `Corregido por el ${fila.reclamo_fundado.numero}`
+                                                                    : `${fila.reclamo_fundado.numero} fundado: puedes corregir esta evaluación.`}
                                                             </span>
                                                         )}
                                                         {fila.empatado && (

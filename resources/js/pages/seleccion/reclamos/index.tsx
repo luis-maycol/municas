@@ -13,6 +13,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { formatearFechaHora } from '@/lib/fecha';
 import { index as seleccion } from '@/routes/seleccion';
 import { show as evaluarCurricular } from '@/routes/seleccion/curricular';
+import { index as entrevista } from '@/routes/seleccion/entrevista';
 import { index as panel } from '@/routes/seleccion/evaluacion';
 import { index, update } from '@/routes/seleccion/reclamos';
 import type {
@@ -231,6 +232,39 @@ export default function Reclamos({
                                                 {reclamo.codigo}
                                             </Link>
                                         )}
+
+                                        {reclamo.estado === 'fundado' &&
+                                            puedeResolver && (
+                                                <Button
+                                                    asChild
+                                                    variant="outline"
+                                                    className="w-fit"
+                                                >
+                                                    <Link
+                                                        href={
+                                                            etapa.etapa ===
+                                                            'curricular'
+                                                                ? evaluarCurricular(
+                                                                      {
+                                                                          ...argumentos,
+                                                                          postulacion:
+                                                                              reclamo.postulacion_id,
+                                                                      },
+                                                                  )
+                                                                : etapa.etapa ===
+                                                                    'entrevista'
+                                                                  ? entrevista(
+                                                                        argumentos,
+                                                                    )
+                                                                  : entrevista(
+                                                                        argumentos,
+                                                                    )
+                                                        }
+                                                    >
+                                                        Corregir evaluación
+                                                    </Link>
+                                                </Button>
+                                            )}
 
                                         {reclamo.estado === 'presentado' &&
                                             puedeResolver && (

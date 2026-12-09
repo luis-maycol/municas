@@ -30,7 +30,8 @@
         table.firmas td { width: 33%; padding: 0 8pt; text-align: center; vertical-align: bottom; }
         .linea { border-top: 0.75pt solid #111827; margin-top: 36pt; padding-top: 3pt; font-weight: bold; }
         .cargo { color: #5b6574; font-size: 8pt; }
-        .huella { margin-top: 18pt; padding-top: 6pt; border-top: 0.75pt solid #e2e6ec; font-size: 8pt; color: #5b6574; page-break-inside: avoid; }
+        .huella-bloque { padding-top: 18pt; }
+        .huella { padding-top: 6pt; border-top: 0.75pt solid #e2e6ec; font-size: 8pt; color: #5b6574; page-break-inside: avoid; }
         .huella .etiqueta { page-break-after: avoid; }
         .hash { font-family: 'DejaVu Sans Mono', monospace; font-size: 8pt; word-wrap: break-word; color: #111827; }
     </style>
@@ -149,10 +150,12 @@
         </table>
     </div>
 
+    <div class="huella-bloque">
     <div class="huella">
         <div class="etiqueta">Huella de los resultados (SHA-256)</div>
         <div class="hash">{{ $huella }}</div>
         <div class="nota">Esta huella liga el acta firmada en papel con los resultados registrados en MuniCAS. Si el comité cambia una marca después, la huella cambia y el acta deja de ser vigente.</div>
+    </div>
     </div>
 </body>
 </html>
