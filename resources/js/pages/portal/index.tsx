@@ -1,8 +1,10 @@
 import { Head } from '@inertiajs/react';
+import BotonAsistente from '@/components/portal/asistente/boton-asistente';
 import Filtros from '@/components/portal/filtros';
 import Resultados from '@/components/portal/resultados';
 import portal from '@/routes/portal';
 import type {
+    AsistenteDelPortal,
     FiltrosDelPortal,
     OpcionesDelPortal,
     PaginaDeConvocatorias,
@@ -13,6 +15,7 @@ type Props = {
     filtros: FiltrosDelPortal;
     opciones: OpcionesDelPortal;
     hora_servidor: string;
+    asistente: AsistenteDelPortal;
 };
 
 /**
@@ -23,6 +26,7 @@ export default function PortalIndex({
     convocatorias,
     filtros,
     opciones,
+    asistente,
 }: Props) {
     return (
         <>
@@ -51,6 +55,8 @@ export default function PortalIndex({
                 filtros={filtros}
                 rutaDe={(opciones) => portal.index(opciones)}
             />
+
+            <BotonAsistente asistente={asistente} />
         </>
     );
 }

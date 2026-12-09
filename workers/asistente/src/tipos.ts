@@ -58,6 +58,30 @@ export interface Respuesta {
     tipo: 'respuesta' | 'datos_personales';
 }
 
+/** Opciones de `fetch` del runtime de Workers: `cf` pide la caché del borde (R-126). */
+export interface OpcionesDeFetchDelBorde extends RequestInit {
+    cf?: { cacheTtl?: number; cacheEverything?: boolean };
+}
+
+/**
+ * Convocatoria del contexto público (contracts/asistente §1). Solo se tipan los campos que usa
+ * el Worker; el resto viaja tal cual a la IA.
+ */
+export interface ConvocatoriaDelContexto {
+    codigo: string;
+    municipalidad: string;
+    municipalidad_slug: string;
+    estado: string;
+    url: string;
+    [campo: string]: unknown;
+}
+
+/** Contexto público que entrega Laravel en `/convocatorias/contexto-asistente`. */
+export interface Contexto {
+    convocatorias: ConvocatoriaDelContexto[];
+    [campo: string]: unknown;
+}
+
 /** Respuestas de error (400, 403, 404, 413, 429 y 503). */
 export interface RespuestaDeError {
     error:

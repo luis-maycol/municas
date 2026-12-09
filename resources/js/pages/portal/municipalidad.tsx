@@ -1,10 +1,12 @@
 import { Head } from '@inertiajs/react';
 import LogoMunicipalidad from '@/components/logo-municipalidad';
+import BotonAsistente from '@/components/portal/asistente/boton-asistente';
 import AvisoMunicipalidad from '@/components/portal/aviso-municipalidad';
 import Filtros from '@/components/portal/filtros';
 import Resultados from '@/components/portal/resultados';
 import portal from '@/routes/portal';
 import type {
+    AsistenteDelPortal,
     FiltrosDelPortal,
     MunicipalidadPublica,
     OpcionesDelPortal,
@@ -20,6 +22,7 @@ type Props = {
     filtros: FiltrosDelPortal;
     opciones: OpcionesDelPortal;
     hora_servidor: string;
+    asistente: AsistenteDelPortal;
 };
 
 /**
@@ -33,6 +36,7 @@ export default function PortalMunicipalidad({
     convocatorias,
     filtros,
     opciones,
+    asistente,
 }: Props) {
     const ruta = (consulta?: Parameters<typeof portal.municipalidad>[1]) =>
         portal.municipalidad(municipalidad.slug, consulta);
@@ -81,6 +85,8 @@ export default function PortalMunicipalidad({
                 filtros={filtros}
                 rutaDe={ruta}
             />
+
+            <BotonAsistente asistente={asistente} />
         </>
     );
 }

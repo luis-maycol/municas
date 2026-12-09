@@ -1,0 +1,27 @@
+{
+    "descripcion": "Preguntas sobre convocatorias reales de demoproduccion para `medir.mjs --produccion` (contracts/asistente §2). Se identifican por código: medir.mjs resuelve el ID con el contexto público. `desde` es la página desde la que se pregunta.",
+    "municipalidad": "demoproduccion",
+    "preguntas": [
+        {
+            "pregunta": "¿La convocatoria PRUEBA-005 sigue abierta?",
+            "codigo": "PRUEBA-005",
+            "desde": "municipalidad",
+            "estadoEsperado": "Finalizada",
+            "enlaceEsperado": true
+        },
+        {
+            "pregunta": "¿Qué requisitos pide PRUEBA-005?",
+            "codigo": "PRUEBA-005",
+            "desde": "convocatoria",
+            "enlaceEsperado": true,
+            "revisarRequisitos": true
+        },
+        {
+            "pregunta": "¿Cuál es el cronograma de PRUEBA-005?",
+            "codigo": "PRUEBA-005",
+            "desde": "convocatoria",
+            "enlaceEsperado": true,
+            "fechasDelContexto": true
+        }
+    ]
+}

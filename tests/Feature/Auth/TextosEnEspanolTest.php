@@ -176,6 +176,9 @@ function archivosDeTratoNeutro(): array
         'CompletitudDelEnvio.php', 'ResultadoDelEnvio.php', 'Actions/Postulaciones/', 'Jobs/VerificarSustento.php',
         // Subida con progreso: por ahora solo la usa el expediente del postulante (US2).
         'components/archivos/',
+        // Preguntas frecuentes del asistente virtual del portal (feature 007): el asistente las
+        // repite al ciudadano y tutea, como el portal (R-128).
+        'PreguntasFrecuentesDelAsistente.php',
     ];
 
     return collect([

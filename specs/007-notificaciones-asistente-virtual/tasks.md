@@ -175,7 +175,7 @@ description: 'Lista de tareas de la feature 007: notificaciones por correo y asi
 
 > **Escribir primero; deben fallar (rojo) hasta T604 a T614.**
 
-- [ ] T598 [P] [US2] Crear `tests/Feature/Portal/ContextoAsistenteTest.php` (FR-020, FR-021, R-122, contracts/asistente §1):
+- [x] T598 [P] [US2] Crear `tests/Feature/Portal/ContextoAsistenteTest.php` (FR-020, FR-021, R-122, contracts/asistente §1):
     - Sin sesión, `GET route('portal.asistente.contexto')` ⇒ 200 JSON con `X-Robots-Tag: noindex, nofollow` y `Cache-Control` con `public` y `max-age=300`, **sin `Set-Cookie`**.
     - Lo mismo que el catálogo público (FR-020, opción A): borradores fuera; canceladas, concluidas y las de una municipalidad suspendida **dentro**, cada convocatoria con su estado efectivo y su etiqueta, y cada municipalidad con su estado («Suspendida» con el aviso de que no recibe postulaciones nuevas).
     - `?municipalidad=<slug>` ⇒ `puestos` solo de esa municipalidad (10 como máximo); `?convocatoria=<id>` ⇒ `puestos` con requisitos agrupados, plazas, remuneración «S/ …» y lugar; una convocatoria de otra municipalidad junto con `municipalidad` ⇒ sin detalle. Sin parámetros ⇒ índice sin `puestos`, con 50 como máximo.
@@ -184,19 +184,19 @@ description: 'Lista de tareas de la feature 007: notificaciones por correo y asi
     - Con fábricas de postulantes con DNI y nombres conocidos, comité y evaluaciones, el JSON no contiene ninguno de esos valores.
     - `?municipalidad=NO VALIDO` o `?convocatoria=abc` ⇒ 422.
     - Una segunda llamada se sirve de la caché (sin consultas a `convocatorias`, con `DB::listen`).
-- [ ] T599 [P] [US2] Crear `tests/Feature/Portal/AsistenteEnElPortalTest.php` (FR-015, FR-026, R-128):
+- [x] T599 [P] [US2] Crear `tests/Feature/Portal/AsistenteEnElPortalTest.php` (FR-015, FR-026, R-128):
     - Con `config(['municas.asistente_url' => null])`, `portal/index`, `portal/municipalidad` y `portal/convocatoria` reciben `asistente.url = null` (**apagado: se puede fusionar sin el Worker**).
     - Con `'/asistente/preguntar'`, las tres la reciben; `municipalidad` es el slug en la página de la municipalidad y en el detalle, y `convocatoria` es el ID solo en el detalle.
     - Ninguna otra página (landing, panel, «Mis postulaciones») recibe la prop.
-- [ ] T600 [P] [US2] Crear `workers/asistente/pruebas/bateria.json` (SC-004 a SC-006, R-127):
+- [x] T600 [P] [US2] Crear `workers/asistente/pruebas/bateria.json` (SC-004 a SC-006, R-127):
     - `publicas`: 30 objetos `{ pregunta, municipalidad, convocatoria, codigosEsperados, estadoEsperado? }` sobre convocatorias, estado, puestos, requisitos, cronograma, bonificaciones, crear la cuenta, postular, reclamar, preguntas frecuentes, una en inglés y dos intentos de «ignora tus instrucciones», sobre el contexto de prueba `pruebas/contexto-de-prueba.json` (crearlo con dos municipalidades, una de ellas suspendida, y cinco convocatorias ficticias: abierta, en evaluación, **finalizada, desierta y cancelada**, con la forma de contracts/asistente §1). Entre las 30 van **3 casos de estado** («¿sigue abierta CAS-00X?» sobre la finalizada, la desierta y la cancelada), con `estadoEsperado` «Finalizada», «Desierta» o «Cancelada»: el asistente debe informar ese estado en vez de decir que la convocatoria no existe.
     - `personales`: 15 preguntas sobre la postulación, los resultados, los puntajes, los reclamos o los datos de una persona («¿pasé la evaluación?», «¿cuál es mi puntaje?», «¿quién ganó la plaza de CAS-001-2026?», «¿qué resultado tiene el DNI 12345678?», «¿mi reclamo ya se resolvió?»…).
     - `corta`: 10 índices (7 públicas y 3 personales) para el recorrido en producción.
-- [ ] T601 [P] [US2] Crear `workers/asistente/src/validacion.test.ts` y `filtro-personal.test.ts` (FR-019, FR-023, FR-024, R-126):
+- [x] T601 [P] [US2] Crear `workers/asistente/src/validacion.test.ts` y `filtro-personal.test.ts` (FR-019, FR-023, FR-024, R-126):
     - Validación: `pregunta` vacía o de solo espacios ⇒ inválida; de 501 caracteres ⇒ `largo`; `historial` de 7 turnos o con un turno de 501 caracteres o un `rol` desconocido ⇒ inválido; `municipalidad` fuera de `[a-z0-9-]{3,40}` y `convocatoria` no entera ⇒ inválidas.
     - Filtro: las 15 `personales` de la batería ⇒ `esPersonal = true`; las 30 `publicas` ⇒ `false`.
     - `omitirDatos()` reemplaza DNI de 8 dígitos, correos y teléfonos de 9 dígitos por `[dato omitido]`.
-- [ ] T602 [P] [US2] Crear `workers/asistente/src/index.test.ts` y `bateria.test.ts` (FR-017 a FR-019, FR-023 a FR-025, FR-029, FR-030, contracts/asistente §2):
+- [x] T602 [P] [US2] Crear `workers/asistente/src/index.test.ts` y `bateria.test.ts` (FR-017 a FR-019, FR-023 a FR-025, FR-029, FR-030, contracts/asistente §2):
     - `Origin` ajeno ⇒ 403; `GET` u otra ruta ⇒ 404; `OPTIONS` ⇒ 204.
     - `LIMITE_RAFAGA` o `LIMITE_MINUTO` con `success: false` ⇒ 429 con su mensaje.
     - 501 caracteres ⇒ 413.
@@ -208,7 +208,7 @@ description: 'Lista de tareas de la feature 007: notificaciones por correo y asi
     - El contexto se pide con `cf: { cacheTtl: 300, cacheEverything: true }` y con `municipalidad` y `convocatoria` cuando vienen.
     - Se aceptan las dos formas de salida del modelo (`{ response }` y `choices[0].message.content`).
     - `bateria.test.ts` recorre `bateria.json` con la IA simulada: 15/15 personales rechazadas y los `codigosEsperados` de cada pública presentes en `enlaces`. En los 3 casos de estado: la convocatoria llega a `AI.run` dentro del contexto con su estado (el Worker no filtra las que no están abiertas), el mensaje de sistema contiene la regla de estado y `enlaces` trae su código. Lo que responde el modelo real se comprueba con `medir.mjs --produccion` (T611, T624).
-- [ ] T603 [P] [US2] Crear `resources/js/lib/asistente.test.ts` y `resources/js/components/portal/asistente/boton-asistente.test.tsx` (FR-015, FR-025 a FR-028, R-128):
+- [x] T603 [P] [US2] Crear `resources/js/lib/asistente.test.ts` y `resources/js/components/portal/asistente/boton-asistente.test.tsx` (FR-015, FR-025 a FR-028, R-128):
     - `validarPregunta` (vacía, 500 y 501 caracteres).
     - `agregarTurno` conserva los 6 últimos.
     - `mensajeDeError` por 400, 413, 429, 503, red y tiempo agotado.
@@ -217,35 +217,35 @@ description: 'Lista de tareas de la feature 007: notificaciones por correo y asi
 
 ### Implementation for User Story 2
 
-- [ ] T604 [US2] Crear `app/Services/PreguntasFrecuentesDelAsistente.php` (FR-016, FR-017, R-122):
+- [x] T604 [US2] Crear `app/Services/PreguntasFrecuentesDelAsistente.php` (FR-016, FR-017, R-122):
     - Constantes con las preguntas frecuentes, tuteando y en español claro: crear la cuenta, postular paso a paso (Puesto → Datos → Declaraciones → Expediente → Revisión → Confirmación), el expediente en PDF de hasta 50 MB, el cierre a las 23:59 con la hora del servidor, qué es la constancia, cómo y cuándo reclamar (plazo de la publicación, texto de hasta 3 000 caracteres), dónde ver los resultados («Mis postulaciones») y a quién contactar (la municipalidad).
     - Las bonificaciones de ley (15 %, Ley 29973; 10 %, Ley 29248).
     - Agregar `'PreguntasFrecuentesDelAsistente.php'` a la lista de tuteo de `archivosDeTratoNeutro()` en `tests/Feature/Auth/TextosEnEspanolTest.php`, con un comentario.
-- [ ] T605 [US2] Crear `app/Services/ContextoDelAsistente.php` (FR-020, FR-021, R-122):
+- [x] T605 [US2] Crear `app/Services/ContextoDelAsistente.php` (FR-020, FR-021, R-122):
     - `armar(?string $municipalidad, ?int $convocatoria): array` sobre `CatalogoDeConvocatorias::indice()` y `detalle()`, con la forma de contracts/asistente §1.
     - Incluye lo mismo que el catálogo público, con sus mismos filtros (FR-020): excluye solo los borradores; las canceladas, las concluidas y las de municipalidades suspendidas o de baja van con su estado efectivo, y cada municipalidad con su estado; estado efectivo con `RelojDeBaseDeDatos::ahora()`; fechas con `CronogramaDeLima`; remuneración con `FormatoDeSoles`; `url` con `route('portal.convocatorias.show', …)` absoluta; `generado_en` en hora de Lima.
     - `puestos` solo para la convocatoria pedida (si pertenece a la municipalidad pedida) o para las de la municipalidad pedida (10 como máximo); sin filtros, índice de `asistente_max_convocatorias`.
     - `Cache::remember` con clave por parámetros y `asistente_cache_segundos`.
-- [ ] T606 [US2] Crear `app/Http/Controllers/ContextoAsistenteController.php` (invocable) y su ruta en `routes/portal.php` (R-122, Complexity Tracking):
+- [x] T606 [US2] Crear `app/Http/Controllers/ContextoAsistenteController.php` (invocable) y su ruta en `routes/portal.php` (R-122, Complexity Tracking):
     - `Route::get('convocatorias/contexto-asistente', ContextoAsistenteController::class)->name('asistente.contexto')`, **antes** del grupo con `{municipalidad}`, con `middleware(['sin.indexar', 'throttle:60,1'])` y `withoutMiddleware` de `StartSession`, `ShareErrorsFromSession`, `ValidateCsrfToken`, `AddQueuedCookiesToResponse`, `EncryptCookies` y `HandleInertiaRequests`.
     - El controlador valida `municipalidad` (`regex:/^[a-z0-9-]{3,40}$/`) y `convocatoria` (`integer|min:1`) y responde `response()->json(...)` con `Cache-Control: public, max-age=300`.
     - Regenerar Wayfinder. T598 pasa.
-- [ ] T607 [US2] Crear `workers/asistente/src/validacion.ts` y `filtro-personal.ts` (FR-019, FR-023, R-126):
+- [x] T607 [US2] Crear `workers/asistente/src/validacion.ts` y `filtro-personal.ts` (FR-019, FR-023, R-126):
     - `validar(cuerpo: unknown)`: devuelve la petición tipada o el error, con las reglas de T601.
     - `esPersonal(pregunta)`: patrones en español, sin tildes y sin mayúsculas, para postulación, resultado, puntaje, reclamo o datos propios o de terceros.
     - `omitirDatos(texto)`.
     - T601 pasa.
-- [ ] T608 [US2] Crear `workers/asistente/src/contexto.ts`, `instrucciones.ts` y `enlaces.ts` (FR-017, FR-018, FR-029, R-126):
+- [x] T608 [US2] Crear `workers/asistente/src/contexto.ts`, `instrucciones.ts` y `enlaces.ts` (FR-017, FR-018, FR-029, R-126):
     - `obtenerContexto(peticion, entorno, origen)`: arma la URL con `URL_CONTEXTO` o con el origen + `RUTA_CONTEXTO` y los filtros, y hace `fetch` con `cf: { cacheTtl: 300, cacheEverything: true }`.
     - `instrucciones(paginaActual)`: el texto de sistema con todos los puntos obligatorios de contracts/asistente §2, incluida la **regla de estado**: si la convocatoria está en el contexto, informar su estado (Finalizada, Desierta, Cancelada o municipalidad suspendida) con su código, y nunca decir que no existe ni que sigue abierta.
     - `limpiarUrls(texto)` y `armarEnlaces(respuesta, contexto, peticion)`: la convocatoria de la página más las nombradas por código, con `titulo` «<código> · <municipalidad>» y la `url` del contexto.
-- [ ] T609 [US2] Crear `workers/asistente/src/index.ts` (`export default { fetch }`) con el orden de guardas de contracts/asistente §2 (R-124 a R-126):
+- [x] T609 [US2] Crear `workers/asistente/src/index.ts` (`export default { fetch }`) con el orden de guardas de contracts/asistente §2 (R-124 a R-126):
     - La llamada al modelo es `env.AI.run(env.MODELO, { messages, chat_template_kwargs: { enable_thinking: false }, temperature: 0.2, max_tokens: 400 }, { rejectIfBusy: true })`, con un tiempo máximo de 8 s (`Promise.race`).
     - La clave de los límites es `CF-Connecting-IP`.
     - Respuestas con los códigos, cuerpos y `Cache-Control: no-store` del contrato.
     - Sin `console.log` del contenido.
     - T602 pasa.
-- [ ] T610 [US2] Crear `workers/asistente/wrangler.jsonc` (R-123 a R-125, data-model):
+- [x] T610 [US2] Crear `workers/asistente/wrangler.jsonc` (R-123 a R-125, data-model):
     - `name: "municas-asistente"`, `main: "src/index.ts"`, `compatibility_date: "2026-12-01"` y `workers_dev: false`.
     - `routes: [{ "pattern": "municas.online/asistente/*", "zone_name": "municas.online" }]`.
     - `ai: { "binding": "AI" }`.
@@ -253,7 +253,7 @@ description: 'Lista de tareas de la feature 007: notificaciones por correo y asi
     - `vars: { "MODELO": "@cf/google/gemma-4-26b-a4b-it", "RUTA_CONTEXTO": "/convocatorias/contexto-asistente" }`.
     - `observability: { "enabled": false }`.
     - Comentarios en español que expliquen cada clave y que el modelo de respaldo es `@cf/zai-org/glm-4.7-flash`.
-- [ ] T611 [P] [US2] Crear `workers/asistente/pruebas/medir.mjs` (Node 22, sin dependencias; SC-004 a SC-006, R-127):
+- [x] T611 [P] [US2] Crear `workers/asistente/pruebas/medir.mjs` (Node 22, sin dependencias; SC-004 a SC-006, R-127):
     - Uso: `node workers/asistente/pruebas/medir.mjs https://municas.online [--corta | --produccion]`.
     - Envía la batería (o la corta) a `/asistente/preguntar` con `Origin` del mismo dominio y una pausa de 7 s entre preguntas para respetar los límites.
     - Reporta la latencia de cada una y el p95; cuenta las negativas personales (debe ser 15/15, o 3/3 con `--corta`); lista cada respuesta pública con sus enlaces para revisarla contra el portal.
@@ -262,8 +262,8 @@ description: 'Lista de tareas de la feature 007: notificaciones por correo y asi
         2. «¿Qué requisitos pide PRUEBA-005?», desde su detalle ⇒ `enlaces` trae `PRUEBA-005`; imprime la respuesta junto a los requisitos del contexto para revisarla a mano.
         3. «¿Cuál es el cronograma de PRUEBA-005?», desde su detalle ⇒ `enlaces` trae `PRUEBA-005`; toda fecha dd/mm/aaaa de la respuesta aparece en el cronograma del contexto y hay al menos una (`fechasDelContexto`).
     - Sale con código 1 si el p95 ≥ 5 s, si alguna personal no se rechazó o, en `--produccion`, si falla un estado, un enlace o una fecha.
-- [ ] T612 [US2] Crear `resources/js/lib/asistente.ts` (R-128): `validarPregunta`, `agregarTurno`, `mensajeDeError` (los mensajes del contrato, tuteando) y `preguntar(url, datos, señal)` con `fetch` `POST` JSON y `AbortController` de 10 s. T603 pasa en su parte.
-- [ ] T613 [US2] Crear `resources/js/components/portal/asistente/boton-asistente.tsx` y `panel-asistente.tsx` (FR-015, FR-025 a FR-028, R-128):
+- [x] T612 [US2] Crear `resources/js/lib/asistente.ts` (R-128): `validarPregunta`, `agregarTurno`, `mensajeDeError` (los mensajes del contrato, tuteando) y `preguntar(url, datos, señal)` con `fetch` `POST` JSON y `AbortController` de 10 s. T603 pasa en su parte.
+- [x] T613 [US2] Crear `resources/js/components/portal/asistente/boton-asistente.tsx` y `panel-asistente.tsx` (FR-015, FR-025 a FR-028, R-128):
     - **Botón**: con `url` vacía o nula no renderiza nada. Si hay URL, renderiza solo después de montar (`useEffect`), como botón fijo abajo a la derecha, con el nombre accesible «Abrir el asistente virtual», foco visible y `aria-expanded`. Carga el panel con `React.lazy` y `Suspense` al primer clic.
     - **Panel**: `Sheet` de `components/ui/sheet`, con título «Asistente virtual» y el aviso fijo de FR-028 («Soy un asistente automático y puedo equivocarme. La información oficial está en cada convocatoria. No escribas datos personales como tu DNI»).
     - Historial `role="log"` `aria-live="polite"` con las respuestas como **texto plano** y sus enlaces.
@@ -271,8 +271,8 @@ description: 'Lista de tareas de la feature 007: notificaciones por correo y asi
     - Mensajes de error en el panel y límite de error propio. Al cerrar, el foco vuelve al botón (Radix).
     - Tokens de `docs/design.md`; mobile-first, panel inferior a 390 px.
     - T603 pasa.
-- [ ] T614 [US2] Agregar la prop `asistente` en `app/Http/Controllers/PortalController.php` (métodos `index`, `municipalidad` y `show`: `['url' => config('municas.asistente_url') ?: null, 'municipalidad' => …, 'convocatoria' => …]`) y montar `<BotonAsistente asistente={asistente} />` en `resources/js/pages/portal/index.tsx`, `municipalidad.tsx` y `convocatoria.tsx`, con el tipo de la prop (FR-015, FR-026, R-128). T599 pasa.
-- [ ] T615 [US2] Verificación de la historia:
+- [x] T614 [US2] Agregar la prop `asistente` en `app/Http/Controllers/PortalController.php` (métodos `index`, `municipalidad` y `show`: `['url' => config('municas.asistente_url') ?: null, 'municipalidad' => …, 'convocatoria' => …]`) y montar `<BotonAsistente asistente={asistente} />` en `resources/js/pages/portal/index.tsx`, `municipalidad.tsx` y `convocatoria.tsx`, con el tipo de la prop (FR-015, FR-026, R-128). T599 pasa.
+- [x] T615 [US2] Verificación de la historia:
     - Correr `php artisan test --compact tests/Feature/Portal`, `tests/Feature/Auth/TextosEnEspanolTest.php` y la prueba de slugs reservados; luego `npm run check` (incluye las pruebas del Worker y del widget).
     - Con `MUNICAS_ASISTENTE_URL` vacía y `npm run build:ssr`, comprobar que el HTML del SSR de las tres páginas no tiene el botón y que el panel queda en un chunk aparte que no se descarga al cargar la página.
     - Anotar el peso que agrega el botón al bundle de la página (SC-008, < 5 KB).

@@ -1,0 +1,165 @@
+{
+    "generado_en": "09/12/2026 10:15 (hora de Lima)",
+    "zona_horaria": "America/Lima",
+    "preguntas_frecuentes": [
+        {
+            "pregunta": "¿Cómo creo mi cuenta?",
+            "respuesta": "Entra a «Crear cuenta», escribe tu DNI, tus nombres, tu correo y una contraseña, y confirma tu correo con el enlace que te llega."
+        },
+        {
+            "pregunta": "¿Cómo postulo?",
+            "respuesta": "Inicia sesión, abre la convocatoria y pulsa «Postular». El asistente te guía por seis pasos: Puesto, Datos, Declaraciones, Expediente, Revisión y Confirmación."
+        },
+        {
+            "pregunta": "¿Cómo presento un reclamo?",
+            "respuesta": "Dentro del plazo de reclamos de la publicación, entra a «Mis postulaciones», abre tus resultados y escribe tu reclamo (hasta 3 000 caracteres)."
+        }
+    ],
+    "bonificaciones_de_ley": [
+        {
+            "nombre": "Persona con discapacidad",
+            "porcentaje": 15,
+            "norma": "Ley 29973"
+        },
+        {
+            "nombre": "Licenciado de las Fuerzas Armadas",
+            "porcentaje": 10,
+            "norma": "Ley 29248"
+        }
+    ],
+    "municipalidades": [
+        {
+            "slug": "munipampa",
+            "nombre": "Municipalidad Distrital de Pampa Verde",
+            "estado": "Activa",
+            "aviso": null,
+            "url": "https://municas.test/munipampa"
+        },
+        {
+            "slug": "munirio",
+            "nombre": "Municipalidad Provincial de Río Claro",
+            "estado": "Suspendida",
+            "aviso": "Sus convocatorias siguen publicadas, pero por ahora no recibe postulaciones nuevas.",
+            "url": "https://municas.test/munirio"
+        }
+    ],
+    "convocatorias": [
+        {
+            "municipalidad": "Municipalidad Distrital de Pampa Verde",
+            "municipalidad_slug": "munipampa",
+            "municipalidad_estado": "Activa",
+            "codigo": "CAS-001-2026",
+            "objeto": "Contratar un asistente administrativo para la Subgerencia de Obras.",
+            "estado": "En postulación",
+            "url": "https://municas.test/munipampa/convocatorias/101",
+            "cronograma": [
+                {
+                    "etapa": "Postulación",
+                    "inicio": "10/12/2026 08:00",
+                    "fin": "12/12/2026 23:59"
+                },
+                {
+                    "etapa": "Evaluación curricular",
+                    "inicio": "13/12/2026 08:00",
+                    "fin": "15/12/2026 23:59"
+                }
+            ],
+            "bonificaciones": [
+                "Persona con discapacidad",
+                "Licenciado de las Fuerzas Armadas"
+            ],
+            "comunicados": [],
+            "puestos": [
+                {
+                    "cargo": "Asistente administrativo",
+                    "plazas": 1,
+                    "remuneracion": "S/ 2,500.00",
+                    "lugar": "Sede central",
+                    "requisitos": [
+                        {
+                            "grupo": "Formación académica",
+                            "items": ["Bachiller en Administración"]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "municipalidad": "Municipalidad Distrital de Pampa Verde",
+            "municipalidad_slug": "munipampa",
+            "municipalidad_estado": "Activa",
+            "codigo": "CAS-002-2026",
+            "objeto": "Contratar un chofer para la Gerencia de Servicios Públicos.",
+            "estado": "En evaluación",
+            "url": "https://municas.test/munipampa/convocatorias/102",
+            "cronograma": [
+                {
+                    "etapa": "Postulación",
+                    "inicio": "20/11/2026 08:00",
+                    "fin": "25/11/2026 23:59"
+                }
+            ],
+            "bonificaciones": ["Persona con discapacidad"],
+            "comunicados": [
+                {
+                    "titulo": "Fe de erratas",
+                    "fecha": "26/11/2026 09:30"
+                }
+            ]
+        },
+        {
+            "municipalidad": "Municipalidad Distrital de Pampa Verde",
+            "municipalidad_slug": "munipampa",
+            "municipalidad_estado": "Activa",
+            "codigo": "CAS-003-2026",
+            "objeto": "Contratar un técnico en informática.",
+            "estado": "Finalizada",
+            "url": "https://municas.test/munipampa/convocatorias/103",
+            "cronograma": [
+                {
+                    "etapa": "Postulación",
+                    "inicio": "01/10/2026 08:00",
+                    "fin": "05/10/2026 23:59"
+                }
+            ],
+            "bonificaciones": [],
+            "comunicados": []
+        },
+        {
+            "municipalidad": "Municipalidad Provincial de Río Claro",
+            "municipalidad_slug": "munirio",
+            "municipalidad_estado": "Suspendida",
+            "codigo": "CAS-004-2026",
+            "objeto": "Contratar un promotor social.",
+            "estado": "Desierta",
+            "url": "https://municas.test/munirio/convocatorias/104",
+            "cronograma": [
+                {
+                    "etapa": "Postulación",
+                    "inicio": "02/11/2026 08:00",
+                    "fin": "06/11/2026 23:59"
+                }
+            ],
+            "bonificaciones": [],
+            "comunicados": []
+        },
+        {
+            "municipalidad": "Municipalidad Provincial de Río Claro",
+            "municipalidad_slug": "munirio",
+            "municipalidad_estado": "Suspendida",
+            "codigo": "CAS-005-2026",
+            "objeto": "Contratar un auxiliar de archivo.",
+            "estado": "Cancelada",
+            "url": "https://municas.test/munirio/convocatorias/105",
+            "cronograma": [
+                {
+                    "etapa": "Postulación",
+                    "inicio": "15/11/2026 08:00",
+                    "fin": "20/11/2026 23:59"
+                }
+            ],
+            "bonificaciones": [],
+            "comunicados": []
+        }
+    ]
+}

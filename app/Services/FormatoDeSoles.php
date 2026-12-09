@@ -20,6 +20,16 @@ class FormatoDeSoles
     }
 
     /**
+     * Remuneración mensual de un puesto CAS: mismo formato, «S/ 2,500.00». Es un sueldo, no un
+     * precio de MuniCAS, así que no lleva la nota «incluye IGV» de los planes. Espejo de
+     * `formatearRemuneracion()` de resources/js/lib/moneda.ts; lo usa el asistente (feature 007).
+     */
+    public static function remuneracion(int $centimos): string
+    {
+        return self::formatear($centimos);
+    }
+
+    /**
      * Variante de la landing: «S/ 2,900» si los céntimos son 0; si no, igual que formatear().
      */
     public static function formatearCorto(int $centimos): string

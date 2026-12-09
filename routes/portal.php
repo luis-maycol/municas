@@ -1,10 +1,21 @@
 <?php
 
 use App\Http\Controllers\ConstanciaPublicaController;
+use App\Http\Controllers\ContextoAsistenteController;
 use App\Http\Controllers\DocumentoPublicoController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\ResultadosPublicosController;
+use App\Http\Middleware\ExigirDobleFactor;
+use App\Http\Middleware\ExpirarSesionPorInactividad;
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\ModoSoloLectura;
+use App\Http\Middleware\UsuarioActivo;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 /*
 |--------------------------------------------------------------------------
@@ -22,6 +33,25 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('convocatorias', [PortalController::class, 'index'])->name('index');
+
+// Contexto público del asistente virtual (feature 007, R-122): lo lee el Worker del borde. Sin
+// sesión, cookies, CSRF ni Inertia, para no emitir `Set-Cookie` y poder cachearse en el borde; sin
+// los middleware que leen la sesión del usuario. Antes del grupo con `{municipalidad}`.
+Route::get('convocatorias/contexto-asistente', ContextoAsistenteController::class)
+    ->middleware(['sin.indexar', 'throttle:60,1'])
+    ->withoutMiddleware([
+        StartSession::class,
+        ShareErrorsFromSession::class,
+        PreventRequestForgery::class,
+        AddQueuedCookiesToResponse::class,
+        EncryptCookies::class,
+        HandleInertiaRequests::class,
+        ExpirarSesionPorInactividad::class,
+        UsuarioActivo::class,
+        ModoSoloLectura::class,
+        ExigirDobleFactor::class,
+    ])
+    ->name('asistente.contexto');
 
 Route::where(['municipalidad' => '[a-z0-9-]{3,40}', 'convocatoria' => '[0-9]+', 'documento' => '[0-9]+'])->group(function (): void {
     Route::get('{municipalidad}/convocatorias/{convocatoria}', [PortalController::class, 'show'])->name('convocatorias.show');

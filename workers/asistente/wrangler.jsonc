@@ -1,0 +1,49 @@
+// Worker del asistente virtual del portal (feature 007, R-123 a R-126). Lo despliega el job
+// «workers» de .github/workflows/tests.yml con la versión fijada de wrangler; sin los secretos
+// de Cloudflare, el job salta el despliegue. El portal solo muestra el botón si el servidor
+// tiene MUNICAS_ASISTENTE_URL=/asistente/preguntar (R-128).
+{
+    "name": "municas-asistente",
+    // TypeScript sin dependencias: wrangler lo empaqueta solo (R-126).
+    "main": "src/index.ts",
+    "compatibility_date": "2026-12-01",
+    // Sin *.workers.dev: el Worker solo atiende en la ruta del dominio del portal.
+    "workers_dev": false,
+    // Ruta en la misma zona (R-123): el portal llama a /asistente/preguntar sin CORS. El
+    // contexto (/convocatorias/contexto-asistente) no coincide con la ruta y va al VPS.
+    "routes": [
+        {
+            "pattern": "municas.online/asistente/*",
+            "zone_name": "municas.online",
+        },
+    ],
+    // Workers AI dentro del plan gratuito (FR-030, R-124).
+    "ai": {
+        "binding": "AI",
+    },
+    // Límite por IP (FR-023, R-125): 10 por minuto y 4 cada 10 segundos. Aproximado y por
+    // ubicación del borde; los namespace_id son enteros propios de la cuenta.
+    "ratelimits": [
+        {
+            "name": "LIMITE_MINUTO",
+            "namespace_id": "7001",
+            "simple": { "limit": 10, "period": 60 },
+        },
+        {
+            "name": "LIMITE_RAFAGA",
+            "namespace_id": "7002",
+            "simple": { "limit": 4, "period": 10 },
+        },
+    ],
+    "vars": {
+        // Modelo de Workers AI (R-124). Respaldo documentado si falla la batería en
+        // producción: "@cf/zai-org/glm-4.7-flash". Se cambia aquí, sin tocar código.
+        "MODELO": "@cf/google/gemma-4-26b-a4b-it",
+        // Ruta del contexto público en Laravel, en el mismo origen de la petición.
+        "RUTA_CONTEXTO": "/convocatorias/contexto-asistente",
+    },
+    // Sin registros de las peticiones: no queda rastro de las conversaciones (FR-024).
+    "observability": {
+        "enabled": false,
+    },
+}

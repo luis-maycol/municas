@@ -99,6 +99,17 @@ class CronogramaDeLima
             .' y cierra el '.$ultimoSegundo->format('d/m/Y').' a las '.$ultimoSegundo->format('H:i:s').' (hora de Lima)';
     }
 
+    /**
+     * «12/12/2026 23:59» en hora de Lima, como lo lee el asistente virtual (feature 007, R-122).
+     * Con `$esFinDePlazo`, el último minuto incluido: la BD guarda el minuto siguiente.
+     */
+    public function paraLeer(CarbonImmutable $instante, bool $esFinDePlazo = false): string
+    {
+        $local = $instante->setTimezone(self::ZONA);
+
+        return ($esFinDePlazo ? $local->subMinute() : $local)->format('d/m/Y H:i');
+    }
+
     public function esFinDePlazo(string $campo): bool
     {
         return in_array($campo, Convocatoria::FINES_DE_PLAZO, true);

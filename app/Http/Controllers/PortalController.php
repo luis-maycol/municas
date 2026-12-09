@@ -30,6 +30,7 @@ class PortalController extends Controller
             'filtros' => $filtros,
             'opciones' => $catalogo->opciones(),
             'hora_servidor' => $this->horaServidor($ahora),
+            'asistente' => $this->asistente(),
         ]);
     }
 
@@ -53,6 +54,7 @@ class PortalController extends Controller
             'filtros' => $filtros,
             'opciones' => $catalogo->opciones($municipalidad),
             'hora_servidor' => $this->horaServidor($ahora),
+            'asistente' => $this->asistente($municipalidad),
         ]);
     }
 
@@ -76,7 +78,26 @@ class PortalController extends Controller
             'convocatoria' => $detalle,
             'mi_postulacion' => $estado === null ? null : ['estado' => $estado->value],
             'hora_servidor' => $this->horaServidor($ahora),
+            'asistente' => $this->asistente($municipalidad, $detalle['id']),
         ]);
+    }
+
+    /**
+     * Prop del asistente virtual (feature 007, FR-015, R-128): solo estas tres páginas la
+     * reciben. Con `MUNICAS_ASISTENTE_URL` vacía la URL es nula y el portal no muestra el botón.
+     * La municipalidad y la convocatoria de la página filtran el contexto que lee el Worker.
+     *
+     * @return array{url: string|null, municipalidad: string|null, convocatoria: int|null}
+     */
+    private function asistente(?string $municipalidad = null, ?int $convocatoria = null): array
+    {
+        $url = config('municas.asistente_url');
+
+        return [
+            'url' => is_string($url) && $url !== '' ? $url : null,
+            'municipalidad' => $municipalidad,
+            'convocatoria' => $convocatoria,
+        ];
     }
 
     /**
