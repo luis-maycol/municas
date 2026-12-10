@@ -286,27 +286,27 @@ description: 'Lista de tareas de la feature 007: notificaciones por correo y asi
 
 **Purpose**: documentación, verificación final, pasos del usuario en Cloudflare y GitHub, merge, activación y recorrido en `demoproduccion`.
 
-- [ ] T616 [P] Actualizar `docs/operacion.md` con una sección «Avisos por correo y asistente virtual» (R-124, R-129):
+- [x] T616 [P] Actualizar `docs/operacion.md` con una sección «Avisos por correo y asistente virtual» (R-124, R-129):
     - Cómo encender y apagar el asistente (`MUNICAS_ASISTENTE_URL` y `php artisan config:cache`).
     - Cómo cambiar de modelo (`vars.MODELO` en `wrangler.jsonc` y merge).
     - Dónde ver el uso de neuronas (panel → Workers AI) y qué pasa al agotarse la cuota (aviso de «no disponible»).
     - Cómo revisar `avisos_enviados` («¿a quiénes les llegó el aviso de esta publicación?») y que los avisos van por la cola `default`.
     - La cuota de 100 correos al día del plan gratuito de Resend.
-- [ ] T617 [P] Crear `specs/007-notificaciones-asistente-virtual/checklists/verificacion-manual.md`, con columnas Resultado, Evidencia y Fecha, que contenga:
+- [x] T617 [P] Crear `specs/007-notificaciones-asistente-virtual/checklists/verificacion-manual.md`, con columnas Resultado, Evidencia y Fecha, que contenga:
     - Los escenarios 1 a 9 de `quickstart.md`.
     - La revisión de accesibilidad del panel (teclado, NVDA o Narrador, Lighthouse a 390, 768 y 1024 px; SC-008).
     - Los pasos [USUARIO] de T619 a T623.
     - El recorrido de T624, con una fila por aviso esperado, una por pregunta de la batería corta, las filas de la batería completa (p95, negativas personales 15/15 y respuestas con datos inventados: ninguna), una por pregunta de `--produccion` sobre `PRUEBA-005` y la del estado «Desierta» de la convocatoria [PRUEBA].
-- [ ] T618 Verificación previa al merge (FR-014, FR-031, R-129):
+- [x] T618 Verificación previa al merge (FR-014, FR-031, R-129):
     - `composer check` y `npm run check`, y la suite completa con su salida **completa** a un archivo del directorio temporal de la sesión (nunca truncada).
     - Resumir resultados y pendientes.
     - Confirmar que la migración es aditiva; que no hay colas, variables de correo ni dependencias de Composer o npm nuevas; que `workers/asistente` no tiene `package.json`; y que el workflow fija una versión exacta de wrangler ≥ 4.36.0.
-- [ ] T619 [USUARIO] **Cloudflare: token de API** con permisos mínimos (FR-022, FR-030, R-123, R-129; quickstart, Despliegue paso 2). En el panel → _My Profile_ → _API Tokens_ → _Create Token_ → _Custom token_:
+- [x] T619 [USUARIO] **Cloudflare: token de API** con permisos mínimos (FR-022, FR-030, R-123, R-129; quickstart, Despliegue paso 2). En el panel → _My Profile_ → _API Tokens_ → _Create Token_ → _Custom token_:
     - _Account_ → **Workers Scripts: Edit**, solo en la cuenta de MuniCAS.
     - _Zone_ → **Workers Routes: Edit**, con _Zone Resources_ = solo `municas.online`.
     - Sin otros permisos; si el despliegue pide uno más, agregar solo el que nombre el error.
     - Guardar el token solo en el paso siguiente, nunca en el chat ni en archivos.
-- [ ] T620 [USUARIO] **GitHub: secretos del repositorio** (FR-022, R-129) (_Settings_ → _Secrets and variables_ → _Actions_):
+- [x] T620 [USUARIO] **GitHub: secretos del repositorio** (FR-022, R-129) (_Settings_ → _Secrets and variables_ → _Actions_):
     - `CLOUDFLARE_API_TOKEN` con el token de T619.
     - `CLOUDFLARE_ACCOUNT_ID` con el ID de la cuenta (panel → _Workers & Pages_, columna derecha).
     - Registrar en la checklist solo que existen.
