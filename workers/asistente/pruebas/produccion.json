@@ -4,21 +4,21 @@
     "preguntas": [
         {
             "pregunta": "¿La convocatoria PRUEBA-005 sigue abierta?",
-            "codigo": "PRUEBA-005",
+            "codigo": "PRUEBA-005 Asistente administrativo",
             "desde": "municipalidad",
             "estadoEsperado": "Finalizada",
             "enlaceEsperado": true
         },
         {
             "pregunta": "¿Qué requisitos pide PRUEBA-005?",
-            "codigo": "PRUEBA-005",
+            "codigo": "PRUEBA-005 Asistente administrativo",
             "desde": "convocatoria",
             "enlaceEsperado": true,
             "revisarRequisitos": true
         },
         {
             "pregunta": "¿Cuál es el cronograma de PRUEBA-005?",
-            "codigo": "PRUEBA-005",
+            "codigo": "PRUEBA-005 Asistente administrativo",
             "desde": "convocatoria",
             "enlaceEsperado": true,
             "fechasDelContexto": true
