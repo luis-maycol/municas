@@ -77,15 +77,25 @@ test('el bloque de firmas lista nombre, cargo y resolución de cada miembro vige
     [$acta, $generador] = actaConGenerador();
     $html = $generador->html($acta);
 
-    expect($html)->toContain($this->presidente->name)
+    expect($html)->toContain(e($this->presidente->name))
         ->and($html)->toContain('Presidente')
-        ->and($html)->toContain($this->vocal->name)
+        ->and($html)->toContain(e($this->vocal->name))
         ->and($html)->toContain('Vocal')
         ->and($html)->toContain('Resolución ')
-        ->and($html)->not->toContain($reemplazado->name)
+        ->and($html)->not->toContain(e($reemplazado->name))
         ->and($html)->toContain($acta->huella_resultados)
         ->and($generador->pie($acta))->toBe('Acta Evaluación curricular N.° 1 — huella '.substr($acta->huella_resultados, 0, 12))
         ->and(RenderizadorDePdf::textoDelPie($generador->pie($acta)))->toContain('Página {PAGE_NUM} de {PAGE_COUNT}');
+});
+
+test('un nombre con apóstrofo sale escapado en el bloque de firmas, nunca sin escapar', function () {
+    enContextoGlobal(fn () => $this->vocal->forceFill(['name' => "José D'Ángelo"])->save());
+    [$acta, $generador] = actaConGenerador();
+    $html = $generador->html($acta);
+
+    expect($html)->toContain('José D&#039;Ángelo')
+        ->and($html)->toContain(e("José D'Ángelo"))
+        ->and($html)->not->toContain("José D'Ángelo");
 });
 
 test('solo lee la instantánea congelada: cambiar las tablas vivas no cambia el acta ya generada', function () {

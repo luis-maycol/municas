@@ -82,6 +82,34 @@ class CronogramaDeLima
         return $ultimoSegundo->translatedFormat('j \d\e F \d\e Y').', hasta las '.$ultimoSegundo->format('H:i:s');
     }
 
+    /**
+     * «El plazo para reclamar abre el 10/12/2026 a las 08:00 y cierra el 10/12/2026 a las
+     * 11:59:59 (hora de Lima)»: la variante de `textoPlazoPorAbrir()` de
+     * resources/js/lib/plazo-de-reclamos.ts, con el mismo cálculo, para que el correo y la pantalla
+     * del postulante digan lo mismo. El inicio va con horas y minutos, como `formatearFechaHora()`;
+     * al fin guardado se le resta un segundo (`Date.parse(fin) - 1000`) y lleva segundos. Todo en
+     * hora de Lima. Lo usa el aviso de resultados publicados (feature 007, R-130).
+     */
+    public function plazoParaReclamar(CarbonImmutable $inicio, CarbonImmutable $fin): string
+    {
+        $abre = $inicio->setTimezone(self::ZONA);
+        $ultimoSegundo = $fin->setTimezone(self::ZONA)->subSecond();
+
+        return 'El plazo para reclamar abre el '.$abre->format('d/m/Y').' a las '.$abre->format('H:i')
+            .' y cierra el '.$ultimoSegundo->format('d/m/Y').' a las '.$ultimoSegundo->format('H:i:s').' (hora de Lima)';
+    }
+
+    /**
+     * «12/12/2026 23:59» en hora de Lima, como lo lee el asistente virtual (feature 007, R-122).
+     * Con `$esFinDePlazo`, el último minuto incluido: la BD guarda el minuto siguiente.
+     */
+    public function paraLeer(CarbonImmutable $instante, bool $esFinDePlazo = false): string
+    {
+        $local = $instante->setTimezone(self::ZONA);
+
+        return ($esFinDePlazo ? $local->subMinute() : $local)->format('d/m/Y H:i');
+    }
+
     public function esFinDePlazo(string $campo): bool
     {
         return in_array($campo, Convocatoria::FINES_DE_PLAZO, true);

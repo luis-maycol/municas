@@ -9,6 +9,7 @@ use App\Enums\EstadoPostulacion;
 use App\Enums\EstadoReclamo;
 use App\Enums\EtapaDeResultados;
 use App\Enums\TipoComunicado;
+use App\Jobs\AvisarConvocatoriaConcluida;
 use App\Models\Convocatoria;
 use App\Models\Evaluacion;
 use App\Models\Postulacion;
@@ -148,6 +149,8 @@ class DeclararDesierta
                 'estado_nuevo' => EstadoConvocatoria::Desierta->value,
                 'comunicado_id' => $comunicado->id,
             ]);
+
+            AvisarConvocatoriaConcluida::dispatch($convocatoria->tenant_id, $convocatoria->id);
 
             $this->catalogo->invalidarConvocatoria($convocatoria, siempre: true);
         });

@@ -18,6 +18,16 @@ export type MunicipalidadPublica = {
 
 export type ProvinciaPublica = { codigo: string; nombre: string };
 
+/**
+ * Prop del asistente virtual (feature 007, R-128): `url` nula o vacía apaga el botón; la
+ * municipalidad y la convocatoria son las de la página, para filtrar el contexto.
+ */
+export type AsistenteDelPortal = {
+    url: string | null;
+    municipalidad: string | null;
+    convocatoria: number | null;
+};
+
 export type TarjetaDeConvocatoria = {
     id: number;
     codigo: string;

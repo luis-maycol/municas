@@ -11,8 +11,10 @@ use App\Models\Invitacion;
 use App\Models\Municipalidad;
 use App\Models\Postulacion;
 use App\Models\Sustento;
+use App\Notifications\ReclamoResuelto;
 use App\Services\MunicipalidadActual;
 use Database\Factories\SustentoFactory;
+use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Notification;
@@ -142,7 +144,7 @@ it('GenerarConstancia sin tenantId falla cerrado y no genera nada', function () 
     expect($clave())->not->toBeNull();
 });
 
-test('presentar y resolver un reclamo no encolan nada: la petición hace todo el trabajo (feature 006, R-108)', function () {
+test('presentar y resolver un reclamo no encolan trabajo de la 006: la petición hace todo; resolver solo encola el aviso al postulante (R-108; feature 007, FR-004)', function () {
     Storage::fake('archivos');
     $municipalidad = Municipalidad::factory()->create();
     $convocatoria = convocatoriaEnEvaluacion($municipalidad);
@@ -154,7 +156,12 @@ test('presentar y resolver un reclamo no encolan nada: la petición hace todo el
 
     Bus::fake();
     presentarReclamoComo($noApto, $convocatoria, $publicacion)->assertSessionHasNoErrors();
-    resolverReclamoComo($vocal, $convocatoria, reclamoDe($publicacion, $noApto))->assertSessionHasNoErrors();
 
     Bus::assertNothingDispatched();
+
+    resolverReclamoComo($vocal, $convocatoria, reclamoDe($publicacion, $noApto))->assertSessionHasNoErrors();
+
+    // Lo único en cola es el correo «Reclamo resuelto» de la 007; la resolución ya quedó hecha en la petición.
+    Bus::assertDispatchedTimes(SendQueuedNotifications::class, 1);
+    Bus::assertDispatched(SendQueuedNotifications::class, fn (SendQueuedNotifications $trabajo): bool => $trabajo->notification instanceof ReclamoResuelto);
 });

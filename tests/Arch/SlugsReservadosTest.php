@@ -16,3 +16,9 @@ test('todo primer segmento estático de las rutas con formato de slug está en s
 
     expect($sinReservar)->toBe([]);
 });
+
+test('asistente está reservado aunque no sea una ruta de Laravel: lo ocupa la ruta del Worker en el borde', function () {
+    // R-123: `municas.online/asistente/*` va al Worker del asistente antes de llegar a Laravel, así
+    // que una municipalidad con ese identificador quedaría tapada.
+    expect(config('municas.slugs_reservados'))->toContain('asistente');
+});

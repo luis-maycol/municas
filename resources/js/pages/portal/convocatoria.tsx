@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import LogoMunicipalidad from '@/components/logo-municipalidad';
+import BotonAsistente from '@/components/portal/asistente/boton-asistente';
 import AvisoMunicipalidad from '@/components/portal/aviso-municipalidad';
 import Comunicados, { EnlaceDeDescarga } from '@/components/portal/comunicados';
 import Cronograma from '@/components/portal/cronograma';
@@ -18,13 +19,14 @@ import { finDePlazo, formatearFechaHoraLarga } from '@/lib/fecha';
 import { formatearRemuneracion } from '@/lib/moneda';
 import portal from '@/routes/portal';
 import { show as postulacion } from '@/routes/postulacion';
-import type { DetalleDeConvocatoria } from '@/types/portal';
+import type { AsistenteDelPortal, DetalleDeConvocatoria } from '@/types/portal';
 
 type Props = {
     convocatoria: DetalleDeConvocatoria;
     /** Solo con un postulante en sesión que ya tiene postulación en esta convocatoria (005). */
     mi_postulacion?: { estado: string } | null;
     hora_servidor: string;
+    asistente: AsistenteDelPortal;
 };
 
 type Cuenta = {
@@ -138,6 +140,7 @@ export default function PortalConvocatoria({
     convocatoria,
     mi_postulacion: miPostulacion = null,
     hora_servidor,
+    asistente,
 }: Props) {
     const { estado, etiqueta, cuenta } = useEstadoEnVivo(
         convocatoria,
@@ -415,6 +418,8 @@ export default function PortalConvocatoria({
                     </section>
                 </aside>
             </div>
+
+            <BotonAsistente asistente={asistente} />
         </>
     );
 }

@@ -7,6 +7,7 @@ use App\Enums\CondicionFinal;
 use App\Enums\EstadoConvocatoria;
 use App\Enums\EstadoReclamo;
 use App\Enums\EtapaDeResultados;
+use App\Jobs\AvisarConvocatoriaConcluida;
 use App\Models\Convocatoria;
 use App\Models\Publicacion;
 use App\Models\Reclamo;
@@ -131,6 +132,8 @@ class ConcluirConvocatoria
                 'publicacion_numero' => $publicacion->numero,
                 'actor' => $actor->id,
             ]);
+
+            AvisarConvocatoriaConcluida::dispatch($convocatoria->tenant_id, $convocatoria->id);
 
             $this->catalogo->invalidarConvocatoria($convocatoria, siempre: true);
 

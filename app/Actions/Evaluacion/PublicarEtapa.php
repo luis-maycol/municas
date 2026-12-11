@@ -5,6 +5,7 @@ namespace App\Actions\Evaluacion;
 use App\Enums\CondicionFinal;
 use App\Enums\EstadoReclamo;
 use App\Enums\EtapaDeResultados;
+use App\Jobs\AvisarResultadosPublicados;
 use App\Models\Acta;
 use App\Models\Convocatoria;
 use App\Models\Publicacion;
@@ -125,6 +126,8 @@ class PublicarEtapa
                 'reclamos_inicio_en' => $publicacion->reclamos_inicio_en?->utc()->format('Y-m-d\TH:i:s.u\Z'),
                 'reclamos_fin_en' => $publicacion->reclamos_fin_en?->utc()->format('Y-m-d\TH:i:s.u\Z'),
             ]);
+
+            AvisarResultadosPublicados::dispatch($convocatoria->tenant_id, $id);
 
             $this->catalogo->invalidarConvocatoria($convocatoria);
 

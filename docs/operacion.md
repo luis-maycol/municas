@@ -407,6 +407,86 @@ for i in 1 2 3 4 5; do curl -s -o /dev/null -w '%{time_starttransfer}\n' https:/
 
 Repite la medición con `true` (y `php artisan config:cache`) y compara los tiempos hasta el primer byte. Para una carga real, usa el script de k6 de la sesión de pruebas de carga (`tests/carga/portal.js`, P5 del quickstart de la 004) con cada valor. **Al terminar, deja el interruptor en `true`** y vuelve a correr `php artisan config:cache`.
 
+## Avisos por correo y asistente virtual
+
+Feature 007. Los avisos al postulante salen solos; el asistente del portal se enciende y se apaga con una variable del servidor, sin desplegar.
+
+### Encender y apagar el asistente
+
+El portal muestra el botón del asistente solo si `MUNICAS_ASISTENTE_URL` tiene valor (R-128). **Servidor**, como `deploy`, desde `/var/www/municas/current`:
+
+```bash
+# Encender
+sed -i 's|^MUNICAS_ASISTENTE_URL=.*|MUNICAS_ASISTENTE_URL=/asistente/preguntar|' /var/www/municas/shared/.env
+php artisan config:cache
+
+# Apagar (por ejemplo, ante un incidente o la cuota agotada)
+sed -i 's|^MUNICAS_ASISTENTE_URL=.*|MUNICAS_ASISTENTE_URL=|' /var/www/municas/shared/.env
+php artisan config:cache
+```
+
+Si la línea no existe en `shared/.env`, agrégala a mano la primera vez. Apagado, el catálogo, la página de la municipalidad y el detalle no muestran el botón; el Worker sigue desplegado pero nadie lo llama desde el portal.
+
+Comprobación, con el asistente encendido:
+
+```bash
+curl -sI https://<DOMINIO>/convocatorias/contexto-asistente     # 200, X-Robots-Tag: noindex, nofollow, Cache-Control: public, max-age=300, sin Set-Cookie
+curl -s -X POST https://<DOMINIO>/asistente/preguntar \
+  -H 'Origin: https://<DOMINIO>' -H 'Content-Type: application/json' \
+  -d '{"pregunta":"¿Qué convocatorias hay abiertas?"}'           # 200 con respuesta y enlaces; con otro Origin, 403
+```
+
+### Cambiar de modelo
+
+El modelo está en `workers/asistente/wrangler.jsonc`, en `vars.MODELO` (por defecto `@cf/google/gemma-4-26b-a4b-it`; respaldo `@cf/zai-org/glm-4.7-flash`, R-124). **PC**: cambia el valor en una rama, abre el PR y fusiónalo; el job `workers` del CI lo despliega con la versión fijada de wrangler. No hay que tocar código ni el servidor. Después, repite la batería: `node workers/asistente/pruebas/medir.mjs https://<DOMINIO>` (p95 < 5 s y 15/15 negativas personales).
+
+Sin los secretos `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` en el repositorio, el job `workers` avisa y no despliega: el cambio no llega a Cloudflare aunque el run quede verde.
+
+### Uso de neuronas y cuota de Workers AI
+
+El asistente usa el plan gratuito de Workers AI (10 000 neuronas al día, FR-030). Para ver el uso: panel de Cloudflare → _AI_ → _Workers AI_ → uso del día.
+
+Al agotarse la cuota, la IA rechaza las llamadas y el Worker responde 503 con «El asistente no está disponible en este momento. Revisa la convocatoria o vuelve a intentarlo más tarde.». El resto del portal no se ve afectado y la cuota se renueva al día siguiente (00:00 UTC). Si se agota seguido, apaga el asistente en el pico de cierres. Los límites por IP (10 por minuto y 4 cada 10 segundos, respuesta 429) son aproximados y por ubicación del borde: frenan el abuso casual, pero el tope real es la cuota.
+
+El Worker no guarda conversaciones ni registra las preguntas (`observability` desactivado, FR-024).
+
+### Revisar los avisos enviados
+
+Cada aviso deja una fila en `avisos_enviados` (sin correo ni contenido): `tipo`, `referencia`, `postulacion_id`, `created_at` (cuando se encoló) y `enviado_en` (cuando salió; nulo si aún no salió o falló). La `referencia` depende del tipo:
+
+| `tipo`                   | `referencia`          |
+| ------------------------ | --------------------- |
+| `postulacion_recibida`   | ID de la postulación  |
+| `resultados_publicados`  | ID de la publicación  |
+| `reclamo_resuelto`       | ID del reclamo        |
+| `convocatoria_concluida` | ID de la convocatoria |
+
+**«¿A quiénes les llegó el aviso de esta publicación?»**, con la consola de MySQL del servidor (solo lectura):
+
+```sql
+SELECT a.postulacion_id, a.created_at, a.enviado_en
+FROM avisos_enviados a
+WHERE a.tipo = 'resultados_publicados' AND a.referencia = <ID de la publicación>
+ORDER BY a.postulacion_id;
+```
+
+Para el ID de la publicación: `SELECT id, etapa, numero, publicada_en FROM publicaciones WHERE convocatoria_id = <ID> ORDER BY id;`. Resumen por tipo y estado:
+
+```sql
+SELECT tipo, referencia, COUNT(*) AS avisos, SUM(enviado_en IS NULL) AS sin_enviar
+FROM avisos_enviados
+GROUP BY tipo, referencia
+ORDER BY tipo, referencia;
+```
+
+Las horas están en UTC (réstales 5 horas para la hora de Lima).
+
+Los avisos van por la cola `default` (procesos `municas-cola` de Supervisor), con dos reintentos (a 1 y a 5 minutos). Una fila con `enviado_en` nulo después de varios minutos indica que el correo no salió: revisa `php artisan queue:failed` y sigue [Revisión de trabajos fallidos](#revisión-de-trabajos-fallidos). Reintentar un aviso fallido no lo duplica: solo sale si su fila sigue sin enviar.
+
+### Cuota de correos de Resend
+
+El plan gratuito de Resend permite **100 correos al día** (avisos, invitaciones y correos de la cuenta juntos). Alcanza para las pruebas y la presentación, pero una publicación con muchas postulaciones la agota: los correos que no caben fallan, quedan en `failed_jobs` y su fila de `avisos_enviados` queda con `enviado_en` nulo. Al día siguiente se pueden reintentar con `php artisan queue:retry`. Para una municipalidad real hace falta un plan de pago (fuera de alcance de la feature 007).
+
 ## Actualizar el catálogo de provincias del INEI
 
 Los 25 departamentos y las 196 provincias se cargan desde `database/data/ubigeo-provincias.csv` con la migración `2026_11_26_000003_cargar_catalogo_ubigeo`, que hace `upsert` por código (R-62). Si el INEI crea o renombra una provincia:
