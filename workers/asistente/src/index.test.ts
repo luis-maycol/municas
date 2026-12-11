@@ -474,3 +474,19 @@ test('una respuesta sin Markdown queda igual', async () => {
 
     expect((await cuerpoDe(respuesta)).respuesta).toBe(texto);
 });
+
+test('las viñetas «* » y «+ » al inicio de línea salen como guiones, con o sin sangría, y un asterisco dentro del texto queda', async () => {
+    const run = vi.fn<Entorno['AI']['run']>(async () => ({
+        response:
+            'Requisitos de CAS-001-2026:\n* Título de bachiller.\n  + Colegiatura vigente.\n+ **Experiencia:** 2 años.\n- Nota: la experiencia * 2 vale doble.',
+    }));
+
+    const respuesta = await trabajador.fetch(
+        crearPeticion(),
+        crearEntorno(run),
+    );
+
+    expect((await cuerpoDe(respuesta)).respuesta).toBe(
+        'Requisitos de CAS-001-2026:\n- Título de bachiller.\n- Colegiatura vigente.\n- Experiencia: 2 años.\n- Nota: la experiencia * 2 vale doble.',
+    );
+});
