@@ -212,6 +212,14 @@ test('lleva las preguntas frecuentes y las bonificaciones de ley', function () {
         ->and(convocatoriaDelContexto($contexto, 'CAS-008-2026')['bonificaciones'])->toBe(['Persona con discapacidad']);
 });
 
+test('la pregunta frecuente del cierre remite al cronograma de cada convocatoria, sin una hora fija', function () {
+    $preguntas = collect(contextoDelAsistente()['preguntas_frecuentes']);
+    $delCierre = $preguntas->firstWhere('pregunta', '¿Hasta qué hora puedo postular el último día?');
+
+    expect($delCierre['respuesta'] ?? null)->toBe('La postulación cierra en la fecha y hora que indica el cronograma de cada convocatoria, en hora de Lima. Vale la hora del servidor de MuniCAS, no la de tu celular, así que no esperes al último minuto.')
+        ->and($preguntas->pluck('respuesta')->implode(' '))->not->toContain('23:59');
+});
+
 test('no contiene datos de postulantes, del comité ni de evaluaciones', function () {
     $municipalidad = Municipalidad::factory()->create();
     $convocatoria = convocatoriaEnEvaluacion($municipalidad, ['codigo' => 'CAS-009-2026']);

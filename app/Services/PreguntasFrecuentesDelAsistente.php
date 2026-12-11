@@ -30,7 +30,7 @@ class PreguntasFrecuentesDelAsistente
         ],
         [
             'pregunta' => '¿Hasta qué hora puedo postular el último día?',
-            'respuesta' => 'La postulación cierra a las 23:59 del último día del cronograma, en hora de Lima. Vale la hora del servidor de MuniCAS, no la de tu celular, así que no esperes al último minuto.',
+            'respuesta' => 'La postulación cierra en la fecha y hora que indica el cronograma de cada convocatoria, en hora de Lima. Vale la hora del servidor de MuniCAS, no la de tu celular, así que no esperes al último minuto.',
         ],
         [
             'pregunta' => '¿Puedo postular a más de un puesto de la misma convocatoria?',
