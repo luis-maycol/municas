@@ -1,5 +1,5 @@
 import { obtenerContexto } from './contexto';
-import { armarEnlaces, limpiarUrls } from './enlaces';
+import { armarEnlaces, limpiarMarkdown, limpiarUrls } from './enlaces';
 import {
     esPersonal,
     NEGATIVA_DE_DATOS_PERSONALES,
@@ -19,8 +19,8 @@ import { validar } from './validacion';
  * Worker del asistente virtual del portal (feature 007, R-123 a R-126, contracts/asistente §2):
  * `POST /asistente/preguntar` en el mismo dominio del portal. Guardas en este orden: ruta y
  * método → Origin → límites por IP → validación → filtro de datos personales (sin IA) →
- * contexto → IA con 8 s como máximo → limpieza de URL y enlaces. No registra el contenido de
- * las preguntas ni de las respuestas (FR-024).
+ * contexto → IA con 8 s como máximo → limpieza de Markdown, URL y enlaces. No registra el
+ * contenido de las preguntas ni de las respuestas (FR-024).
  */
 
 const RUTA = '/asistente/preguntar';
@@ -220,7 +220,8 @@ export default {
             return noDisponible();
         }
 
-        const respuesta = texto === null ? '' : limpiarUrls(texto);
+        const respuesta =
+            texto === null ? '' : limpiarUrls(limpiarMarkdown(texto));
 
         if (respuesta === '') {
             return noDisponible();
