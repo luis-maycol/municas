@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import trabajador from './index';
-import { REGLA_DE_ESTADO } from './instrucciones';
+import { REGLA_DE_ESTADO, REGLA_DE_FORMATO } from './instrucciones';
 import type { Entorno } from './tipos';
 
 // Rojo esperado hasta T609: workers/asistente/src/index.ts con contexto.ts, instrucciones.ts y
@@ -441,4 +441,52 @@ test('no escribe en la consola el contenido de las preguntas ni de las respuesta
 
     expect(escrito).not.toContain('postular');
     espias.forEach((espia) => espia.mockRestore());
+});
+
+test('la respuesta sale sin Markdown: sin **, __, encabezados # ni backticks, con guiones y saltos de línea', async () => {
+    const run = vi.fn<Entorno['AI']['run']>(async () => ({
+        response:
+            '## Requisitos de CAS-001-2026\n**Formación académica:** título de __bachiller__.\n- Experiencia: `2 años`\n- Curso de **ofimática**',
+    }));
+    const entorno = crearEntorno(run);
+
+    const respuesta = await trabajador.fetch(crearPeticion(), entorno);
+    const cuerpo = await cuerpoDe(respuesta);
+    const [, entrada] = run.mock.calls[0];
+    const { messages } = entrada as { messages: { content: string }[] };
+
+    expect(respuesta.status).toBe(200);
+    expect(cuerpo.respuesta).toBe(
+        'Requisitos de CAS-001-2026\nFormación académica: título de bachiller.\n- Experiencia: 2 años\n- Curso de ofimática',
+    );
+    expect(messages[0].content).toContain(REGLA_DE_FORMATO);
+});
+
+test('una respuesta sin Markdown queda igual', async () => {
+    const texto =
+        'Para CAS-001-2026 necesitas:\n- Título de bachiller.\n- Dos años de experiencia.\nPuedes postular hasta el 12/12/2026 23:59.';
+    const run = vi.fn<Entorno['AI']['run']>(async () => ({ response: texto }));
+
+    const respuesta = await trabajador.fetch(
+        crearPeticion(),
+        crearEntorno(run),
+    );
+
+    expect((await cuerpoDe(respuesta)).respuesta).toBe(texto);
+});
+
+test('las viñetas «* » y «+ » al inicio de línea salen como guiones, con o sin sangría, y un asterisco dentro del texto queda', async () => {
+    const run = vi.fn<Entorno['AI']['run']>(async () => ({
+        response:
+            'Requisitos de CAS-001-2026:\n* Título de bachiller.\n  + Colegiatura vigente.\n+ **Experiencia:** 2 años.\n- Nota: la experiencia * 2 vale doble.',
+    }));
+
+    const respuesta = await trabajador.fetch(
+        crearPeticion(),
+        crearEntorno(run),
+    );
+
+    expect((await cuerpoDe(respuesta)).respuesta).toBe(
+        'Requisitos de CAS-001-2026:\n- Título de bachiller.\n- Colegiatura vigente.\n- Experiencia: 2 años.\n- Nota: la experiencia * 2 vale doble.',
+    );
 });

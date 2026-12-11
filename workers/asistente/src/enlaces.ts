@@ -22,6 +22,19 @@ export function limpiarUrls(texto: string): string {
         .trim();
 }
 
+/**
+ * Quita el Markdown que el modelo escriba aunque se le pida texto plano: negritas con ** y __,
+ * encabezados # al inicio de línea y backticks. Una viñeta «* » o «+ » al inicio de línea, con o
+ * sin sangría, pasa a «- »; un asterisco dentro del texto no se toca. Conserva los guiones de
+ * lista y los saltos de línea.
+ */
+export function limpiarMarkdown(texto: string): string {
+    return texto
+        .replace(/\*\*|__|`/g, '')
+        .replace(/^[ \t]*#{1,6}(?:[ \t]+|$)/gm, '')
+        .replace(/^[ \t]*[*+][ \t]+/gm, '- ');
+}
+
 function enlaceDe(convocatoria: ConvocatoriaDelContexto): Enlace {
     return {
         titulo: `${convocatoria.codigo} · ${convocatoria.municipalidad}`,
