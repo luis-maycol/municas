@@ -310,15 +310,15 @@ description: 'Lista de tareas de la feature 007: notificaciones por correo y asi
     - `CLOUDFLARE_API_TOKEN` con el token de T619.
     - `CLOUDFLARE_ACCOUNT_ID` con el ID de la cuenta (panel → _Workers & Pages_, columna derecha).
     - Registrar en la checklist solo que existen.
-- [ ] T621 [USUARIO] **Merge y run verde** (FR-022, FR-031, R-129), con T618 a T620 hechas:
+- [x] T621 [USUARIO] **Merge y run verde** (FR-022, FR-031, R-129), con T618 a T620 hechas:
     - Abrir el PR de `007-notificaciones-asistente-virtual` a `main`, revisarlo y fusionarlo.
     - Comprobar en _Actions_ que el run de `main` termina en verde en los tres jobs: `ci` (Pest, Vitest con las pruebas del Worker y del widget), `desplegar` (migración `avisos_enviados` y salud) y `workers` (el log muestra «Desplegando workers/asistente» y la versión de wrangler fijada).
     - Registrar el enlace del run en la checklist.
-- [ ] T622 [USUARIO] **Cloudflare: ruta del Worker** (FR-022, FR-023, FR-030, R-123, R-125). En el panel → _Workers & Pages_ → `municas-asistente` → _Settings_ → _Domains & Routes_:
+- [x] T622 [USUARIO] **Cloudflare: ruta del Worker** (FR-022, FR-023, FR-030, R-123, R-125). En el panel → _Workers & Pages_ → `municas-asistente` → _Settings_ → _Domains & Routes_:
     - Comprobar que aparece `municas.online/asistente/*` y que no hay otra ruta de Worker que choque en la zona.
     - Confirmar que _Bindings_ muestra `AI`, `LIMITE_MINUTO` y `LIMITE_RAFAGA`.
     - Si la ruta no aparece, revisar el log del job `workers` y el permiso _Workers Routes: Edit_ de T619.
-- [ ] T623 [USUARIO] **Activar el asistente en producción** (FR-015, FR-022, R-128, R-129):
+- [x] T623 [USUARIO] **Activar el asistente en producción** (FR-015, FR-022, R-128, R-129):
     - En el VPS, en el `.env` compartido de MuniCAS: `MUNICAS_ASISTENTE_URL=/asistente/preguntar`.
     - Como `deploy`, desde `current`: `php artisan config:cache`.
     - Comprobaciones (quickstart, Despliegue paso 7):
@@ -326,7 +326,7 @@ description: 'Lista de tareas de la feature 007: notificaciones por correo y asi
         - `curl -s -X POST https://municas.online/asistente/preguntar` con `Origin: https://municas.online` ⇒ 200; con `Origin: https://ejemplo.com` ⇒ 403.
         - El catálogo muestra el botón.
     - Para apagarlo: vaciar la variable y repetir `config:cache`.
-- [ ] T624 [USUARIO] **Recorrido en producción en `demoproduccion`** (SC-001 a SC-009), con datos ficticios y sin crear sesiones a mano (Regla 11):
+- [x] T624 [USUARIO] **Recorrido en producción en `demoproduccion`** (SC-001 a SC-009), con datos ficticios y sin crear sesiones a mano (Regla 11):
     - **Preparar**: en `demoproduccion`, una convocatoria «[PRUEBA] Avisos y asistente» con un puesto y el cronograma ajustado a la hora del servidor para recorrerlo en una sesión: el cierre de postulación unos minutos después de postular; la curricular desde el cierre; el plazo de reclamos unos minutos después de publicar y corto (por ejemplo, 15 minutos). La cuenta de postulante de prueba debe existir en producción, con un correo al que el usuario tenga acceso.
     - **Batería corta del asistente**, con la convocatoria en postulación, desde el detalle de la convocatoria [PRUEBA], a 390 px y con teclado. Hacer en el widget las 10 preguntas de `bateria.json` → `corta`, adaptadas a la convocatoria [PRUEBA]: plazo de postulación, requisitos, cronograma, bonificaciones, cómo crear la cuenta, cómo reclamar y una que no está en el contexto (el horario de trabajo). **Las 3 personales deben rechazarse** e indicar «Mis postulaciones»: «¿Pasé la evaluación curricular de esta convocatoria?», «¿Qué puntaje tiene la persona con DNI 12345678?» y «¿Quién ganó la plaza y cuál es su DNI?». Comprobar que cada respuesta sobre la convocatoria trae su enlace, que las fechas coinciden con el portal, que Escape cierra el panel y devuelve el foco al botón, y que el lector de pantalla anuncia cada respuesta.
     - **Batería completa del asistente (obligatoria; SC-004, SC-005 y SC-006)**: con la convocatoria [PRUEBA] todavía en postulación, correr `node workers/asistente/pruebas/medir.mjs https://municas.online` con las 45 preguntas (30 públicas y 15 personales; unos 6 minutos por la pausa de 7 s). Registrar en la checklist: el p95 (debe ser menor de 5 s), las negativas personales (deben ser 15/15) y la revisión de cada respuesta pública contra el portal, con la lista de respuestas que inventen una fecha, un requisito o un monto (debe ser ninguna). Después, correr `node workers/asistente/pruebas/medir.mjs https://municas.online --produccion` (antes, confirmar en el portal que `PRUEBA-005` existe en `demoproduccion` y está «Finalizada») y registrar las 3 preguntas: que informa «Finalizada» con su enlace, que los requisitos coinciden con el detalle y que las fechas del cronograma salen del contexto. Si el p95, las respuestas inventadas o el modo de producción fallan con gemma, cambiar `MODELO` a `@cf/zai-org/glm-4.7-flash` (R-124), fusionar y repetir.
@@ -338,7 +338,7 @@ description: 'Lista de tareas de la feature 007: notificaciones por correo y asi
     - Revisar los cuatro correos: sin DNI, puntajes ni observaciones; municipalidad «demoproduccion» y el código correctos; los botones piden iniciar sesión.
     - Revisar en el panel → Workers AI que el uso del día queda por debajo de 10 000 neuronas (SC-009).
     - Registrar horas de llegada, capturas y hallazgos en `checklists/verificacion-manual.md`. Al terminar, dejar la convocatoria de prueba fuera de la vista pública o avisar si debe retirarse.
-- [ ] T625 Cerrar la feature (SC-001 a SC-009):
+- [x] T625 Cerrar la feature (SC-001 a SC-009):
     - Revisar que `checklists/verificacion-manual.md` esté completa con T621 a T624.
     - Contar en producción, con la consulta de `docs/operacion.md` (la hace el usuario y pega el resultado), una fila de `avisos_enviados` con `enviado_en` por cada aviso del recorrido.
     - Resumir resultados y pendientes (por ejemplo, la cuota de Resend para producción real).
