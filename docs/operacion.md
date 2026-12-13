@@ -407,6 +407,53 @@ for i in 1 2 3 4 5; do curl -s -o /dev/null -w '%{time_starttransfer}\n' https:/
 
 Repite la medición con `true` (y `php artisan config:cache`) y compara los tiempos hasta el primer byte. Para una carga real, usa el script de k6 de la sesión de pruebas de carga (`tests/carga/portal.js`, P5 del quickstart de la 004) con cada valor. **Al terminar, deja el interruptor en `true`** y vuelve a correr `php artisan config:cache`.
 
+## Sesión de pruebas de carga
+
+Los scripts de k6 son `tests/carga/portal.js` (SC-003 de la 004, 1 000 visitantes) y `tests/carga/resultados.js` (SC-008 de la 006, 500 visitantes). La cabecera de cada uno explica sus variables y los datos que necesita.
+
+**Nunca durante el cierre real de una convocatoria ni en horas de uso**: la carga compite con los postulantes por el mismo servidor. Antes de empezar, comprueba en `/convocatorias` que ninguna convocatoria real cierra ese día.
+
+La página pública de resultados acepta 60 peticiones por minuto de cada IP (`MUNICAS_LIMITE_RESULTADOS`). Desde una sola PC, todos los visitantes de k6 comparten IP, así que hay que ampliar el límite durante la sesión. Solo hace falta para `resultados.js`: las páginas de `portal.js` no tienen límite.
+
+1. **Ampliar el límite. Servidor**, como `deploy`. La primera línea agrega la variable si aún no existe:
+
+    ```bash
+    cd /var/www/municas/current
+    grep -q '^MUNICAS_LIMITE_RESULTADOS=' /var/www/municas/shared/.env || printf '\nMUNICAS_LIMITE_RESULTADOS=60\n' >> /var/www/municas/shared/.env
+    sed -i 's/^MUNICAS_LIMITE_RESULTADOS=.*/MUNICAS_LIMITE_RESULTADOS=20000/' /var/www/municas/shared/.env
+    php artisan config:cache
+    ```
+
+    Con 500 visitantes, el script hace hasta unas 12 000 peticiones por minuto a esa página (unas 24 por visitante); 20 000 deja margen. Si subes `VUS`, sube el límite en proporción.
+
+2. **Comprobarlo. PC**: la cabecera debe decir `20000`.
+
+    ```bash
+    curl -sI https://<DOMINIO>/<SLUG>/convocatorias/<ID>/resultados | grep -i x-ratelimit-limit
+    ```
+
+3. **Correr k6. PC**, desde la raíz del repositorio. Empieza con pocos visitantes y sigue solo si no hay errores:
+
+    ```bash
+    k6 run -e BASE_URL=https://<DOMINIO> -e SLUG=<SLUG> -e CONVOCATORIA_ID=<ID> -e VUS=50 -e RAMPA=1 tests/carga/resultados.js
+    k6 run -e BASE_URL=https://<DOMINIO> -e SLUG=<SLUG> -e CONVOCATORIA_ID=<ID> -e RAMPA=1 tests/carga/resultados.js
+    k6 run -e BASE_URL=https://<DOMINIO> -e SLUG=<SLUG> -e CONVOCATORIA_ID=<ID> -e RAMPA=1 tests/carga/portal.js
+    ```
+
+    `portal.js` necesita una convocatoria en postulación y `resultados.js`, una con resultados publicados: el `<ID>` no es el mismo. Si el sitio deja de responder, corta k6 con Ctrl+C.
+
+4. **Restaurar el límite a 60. Servidor**, como `deploy`, siempre, también si la prueba falló o se cortó: con el límite ampliado, cualquiera puede descargar en masa los nombres publicados.
+
+    ```bash
+    cd /var/www/municas/current
+    sed -i 's/^MUNICAS_LIMITE_RESULTADOS=.*/MUNICAS_LIMITE_RESULTADOS=60/' /var/www/municas/shared/.env
+    php artisan config:cache
+    ```
+
+    Repite la comprobación del paso 2: la cabecera debe decir `60`.
+
+5. Anota las cifras (p95, errores y visitantes) en la `checklists/verificacion-manual.md` de la 004 (P5) y de la 006 (T575).
+
 ## Avisos por correo y asistente virtual
 
 Feature 007. Los avisos al postulante salen solos; el asistente del portal se enciende y se apaga con una variable del servidor, sin desplegar.

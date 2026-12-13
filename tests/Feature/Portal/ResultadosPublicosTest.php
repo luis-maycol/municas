@@ -177,12 +177,31 @@ test('pagina de a 50 por puesto con ?puesto= y ?page=, y la siguiente carga refl
         ->and(collect($segunda['puestos'])->pluck('total', 'cargo')->all())->toBe(['Puesto 1' => 2, 'Chofer' => 120]);
 });
 
-test('la ruta limita a 60 pedidos por minuto', function () {
-    publicarConDosPostulaciones();
-
+test('la ruta lleva el límite de resultados, sin indexar, sin caché y del Primary', function () {
     $ruta = collect(Route::getRoutes()->getRoutesByName())->get('portal.resultados.show');
 
-    expect($ruta->gatherMiddleware())->toContain('throttle:60,1', 'sin.indexar', 'sin.cache', 'leer.primary', 'municipalidad');
+    expect($ruta->gatherMiddleware())->toContain('throttle:resultados', 'sin.indexar', 'sin.cache', 'leer.primary', 'municipalidad');
+});
+
+test('con el límite por defecto, la petición 61 en un minuto responde 429', function () {
+    publicarConDosPostulaciones();
+    $this->freezeTime();
+
+    for ($peticion = 1; $peticion <= 60; $peticion++) {
+        verResultados()->assertOk();
+    }
+
+    verResultados()->assertTooManyRequests();
+});
+
+test('con el límite configurado en 1000, la petición 61 en un minuto responde 200', function () {
+    config()->set('municas.limite_resultados_por_minuto', 1000);
+    publicarConDosPostulaciones();
+    $this->freezeTime();
+
+    for ($peticion = 1; $peticion <= 61; $peticion++) {
+        verResultados()->assertOk();
+    }
 });
 
 test('sin ?etapa abre en la última etapa publicada; con ?etapa, en la pedida; y los finales traen los pesos de cada etapa', function () {

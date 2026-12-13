@@ -372,7 +372,7 @@ description: 'Lista de tareas de la feature 006: evaluación, resultados y recla
 
 **Purpose**: carga, operación, verificación manual y cierre.
 
-- [ ] T571 [P] Crear `tests/carga/resultados.js` (k6, SC-008, R-107): escenario de 500 visitantes simultáneos a la página pública de resultados, con umbrales `http_req_duration: p(95)<1000` y 0 % de errores, junto a `portal.js`, con instrucciones en la cabecera para preparar los datos (una convocatoria con unas 1 000 filas publicadas).
+- [x] T571 [P] Crear `tests/carga/resultados.js` (k6, SC-008, R-107): escenario de 500 visitantes simultáneos a la página pública de resultados, con umbrales `http_req_duration: p(95)<1000` y 0 % de errores, junto a `portal.js`, con instrucciones en la cabecera para preparar los datos (una convocatoria con unas 1 000 filas publicadas).
 - [ ] T572 [P] Actualizar `docs/operacion.md`: la cabecera `X-Robots-Tag` y `no-store` de la página pública de resultados detrás de Cloudflare y cómo comprobarlas con `curl -I`, que `GenerarActa` corre en la cola `constancias`, y el aviso de memoria de dompdf con actas de más de 1 000 filas (si supera 256 MB, partir el acta por puesto).
 - [ ] T573 Completar `checklists/verificacion-manual.md` con los escenarios de la US6 (si se hizo) y el resultado de T563.
 - [ ] T574 🧑 USUARIO Recorrer los escenarios 1 a 27 de `quickstart.md` que falten, con teclado, NVDA o Narrador y Lighthouse a 390, 768 y 1024 px en las pantallas de evaluación, de resultados públicos y de reclamos (SC-009), y registrar en `checklists/verificacion-manual.md`.
