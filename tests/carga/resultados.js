@@ -24,11 +24,12 @@
  * entre la etapa curricular y la de finales. Si una de las dos no está publicada, la página
  * muestra la última que sí lo está: responde 200, pero se mide una sola etapa.
  *
- * Límite por IP: la ruta de resultados lleva `throttle:60,1` (routes/portal.php). Desde una sola
- * máquina todos los visitantes comparten IP, así que a partir de 60 peticiones por minuto
- * responde 429 y la prueba falla por el límite, no por el rendimiento. El resumen lo muestra en
- * el check «resultados sin límite por IP (429)». Para medir SC-008 hay que repartir la carga
- * entre muchas IP o ejecutarla contra un entorno de pruebas con ese límite ampliado.
+ * Límite por IP: la página de resultados acepta 60 peticiones por minuto de cada IP. Desde una
+ * sola máquina todos los visitantes comparten IP, así que antes de la prueba hay que ampliar
+ * MUNICAS_LIMITE_RESULTADOS en el servidor y, al terminar, restaurarlo a 60: sigue la sección
+ * «Sesión de pruebas de carga» de docs/operacion.md. Si no, responde 429 y la prueba falla por
+ * el límite, no por el rendimiento: el resumen lo muestra en el check «resultados sin límite por
+ * IP (429)».
  *
  * Para comprobar el script sin ejecutarlo: `k6 inspect tests/carga/resultados.js`.
  */

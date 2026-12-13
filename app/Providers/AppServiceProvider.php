@@ -86,6 +86,10 @@ class AppServiceProvider extends ServiceProvider
      * Límite del formulario público de demo (FR-018, R-26): 3 envíos por hora por IP y 3 por
      * hora por correo normalizado. Cuenta todos los envíos, también los que descarta el
      * anti-spam, porque el middleware `throttle:demo` actúa antes del controlador.
+     *
+     * Límite de los resultados públicos (R-107): por cuenta o, sin sesión, por IP. Lee la
+     * configuración en cada petición, y no en el archivo de rutas, porque `route:cache` dejaría
+     * el valor fijo hasta el siguiente despliegue.
      */
     protected function configureRateLimiting(): void
     {
@@ -97,6 +101,9 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perHour(3)->by('correo:'.$correo)->response($this->respuestaDeDemoLimitada(...)),
             ];
         });
+
+        RateLimiter::for('resultados', fn (Request $request): Limit => Limit::perMinute(config()->integer('municas.limite_resultados_por_minuto'))
+            ->by($request->user() === null ? 'ip:'.$request->ip() : 'cuenta:'.$request->user()->getAuthIdentifier()));
     }
 
     /**

@@ -64,8 +64,9 @@ Route::where(['municipalidad' => '[a-z0-9-]{3,40}', 'convocatoria' => '[0-9]+', 
         ->name('constancias.show');
 
     // Resultados publicados (FR-025, FR-028, R-107): sin sesión, del Primary, sin caché y sin indexar.
+    // El límite `resultados` (AppServiceProvider) lee `municas.limite_resultados_por_minuto`.
     Route::get('{municipalidad}/convocatorias/{convocatoria}/resultados', [ResultadosPublicosController::class, 'show'])
-        ->middleware(['municipalidad', 'sin.indexar', 'sin.cache', 'leer.primary', 'throttle:60,1'])
+        ->middleware(['municipalidad', 'sin.indexar', 'sin.cache', 'leer.primary', 'throttle:resultados'])
         ->name('resultados.show');
 
     // Página de cada municipalidad (FR-033): la última, para que no tape ninguna ruta de primer nivel.
